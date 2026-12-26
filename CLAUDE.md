@@ -36,7 +36,7 @@ If a feature would let a player get through without reading, don't add it.
 - **The map marks only where they've walked and treasure they found.** Not paths chosen, not what's ahead.
 - **Achievements, treasure at home, decorations and saved maps are never taken away.**
 - **Whole voice clips only, never joined.** Sumgeon's listening test found joined clips choppy.
-- **Up and down must be real in the room** (stairs, a ladder), so "up" isn't taken for the top of the map.
+- **Up and down must be real in the room** (stairs up, a slide down), so "up" isn't taken for the top of the map.
 - **Avoid left and right** until the last level: many kindergartners still mix them up, and that isn't reading.
 - Respect `prefers-reduced-motion`: cut between rooms instead of gliding.
 - The repo is public. No real names or personal details about the players, in code, docs or commits.

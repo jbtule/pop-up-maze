@@ -42,6 +42,9 @@ their place **(proposed)**.
   Four paths, so a guess is no better than even.
 - Warnings go first, last or in the middle. Never the same kind twice in a row.
 - Treasure words are never also path words.
+- **"Up" is stairs; "down" is a paper slide,** its top standing up where it can be seen from across the room
+  (stairs down just look like a hole). The player slides down it. It's the most tempting path, so it must
+  show up as a trap too, including "Do not go down." Being a slide must never hint at right or wrong.
 
 **Words by level (proposed).** Each level keeps the earlier words.
 1. go, to, the, up, down, red, blue, big, cat, dog
@@ -193,6 +196,5 @@ See `prototype/` and `design/room-sketch.jpg`.
 
 ## 12. Still open
 - Who runs the shop. The kids get to pick.
-- What "down" looks like: a ladder or a slide sticking up. Stairs down look like a hole from across a room.
 - Whether an iPad runs the 3D smoothly.
 - Whether the sight-word levels move up by themselves, or a grown-up picks.
