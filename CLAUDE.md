@@ -17,7 +17,7 @@ It must not feel babyish to the older one. Both modes share the same labyrinth, 
 through. So:
 1. **No hints, ever.** No tap-to-hear, no sounding out, no "try again" on the same clue.
 2. **The voice never says a clue word before the choice is locked in.** Spoken instructions are fine.
-   Asked for help, it only repeats the rules.
+   Asked for help, it only repeats the rules. The enchantress stays quiet while a clue or gift sign waits.
 3. **After the choice**, right or wrong, the map reads the clue aloud and lights each word as it's said.
 4. **Nothing in the room or on the map gives the answer away.** Every path gets the same size, light,
    motion and sound. No glow, arrow, pointer change or preload difference by path. The right path's
@@ -53,7 +53,7 @@ writing any of this new. Plain static files and browser ES modules, no build ste
 | Voice playback, sprites, offline | Sumgeon `js/speech.js`, `js/ranges.js`, `sw.js`, `scripts/audio/` |
 | Highlighting in time with a clip | Sound Box `js/speech.js` (`playClip`'s `cues`) |
 | Sync | Sumgeon `js/sync.js`, `js/seal.js`, `js/merge.js`, `sync/` |
-| Shop | Sumgeon `js/shop.js`, for how it works only: a new shopkeeper, and nothing is bought here |
+| Choosing a gift | Sumgeon `js/shop.js`, for how it works only: the enchantress gives gifts, and nothing is bought |
 | Checks, stamping, deploy | Sumgeon `scripts/`, `.github/workflows/ci.yml` |
 
 **Do not copy** Sound Box's *Hear it* and *Break it down*, Sumgeon's hints, or Sound Box's "no lost

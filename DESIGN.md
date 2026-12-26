@@ -10,7 +10,7 @@ Marked **(proposed)** where it was suggested but not confirmed. Change those fre
 5. **Right:** walk the passage, around its turns, to the next room. The map inks the way walked.
 6. **Wrong:** *SNAP!* The walls fold flat. With treasure in the bag: "Give it up to stay, or take it
    home and start again?" Otherwise it reforms and they're back at the start.
-7. **The center is the win.** They get one pick from the shop, and the finished map is saved.
+7. **The center is the win.** The enchantress lets them choose one gift, and the finished map is saved.
 
 Spoken lines are few: "Read the map. Pick a path." / "It's a trap! ..." / "You found a treasure!" /
 "You made it!"
@@ -87,7 +87,7 @@ choices looked good on a map, but too small for a small screen without zoom).
 
 The lost crown is the last treasure, and the final goal.
 
-## 5. The overlook, the cottage and the shop
+## 5. The overlook, the cottage and the enchantress
 **The start screen is a hill overlooking the labyrinth,** in the same moonlit pop-up style. Each profile
 has its own.
 - **Before the first win** the hill is empty. Treasure brought back waits in a pile on the grass
@@ -103,7 +103,8 @@ has its own.
   plaster, a stone foot and crooked chimney, diamond-pane windows, an arched plank door.
 - **A tower stands at the center of the labyrinth,** seen from the hill with its top window lit. It has warm
   stone and a red roof, with the big moon behind it, so it stands out from the purple night. Reaching it
-  is the win, and the shop is inside. Someone's shadow shows in the window, not who **(proposed)**.
+  is the win. The enchantress lives at the top; from the hill only her shadow shows, and now and then it
+  waves **(proposed)**.
 - **The tower can't be seen from inside the maze until the last room (proposed),** since it would show which
   way the center lies.
 
@@ -115,12 +116,21 @@ Inside the cottage:
   spot shows only a faint outline. Treasure with no place yet sits in a pile on the floor.
 - **Decorations** are free-form: as many as they like, anywhere, moved any time. Each does something small
   when tapped, found out only at home **(proposed)**.
-- **The shop is in the tower at the center of the labyrinth.** Reaching it earns one free pick. **Treasure is never
-  traded there.**
-- Three signs, words only, no pictures: a treasure place and two decorations **(proposed)**. A place is
+- **Gifts come from the enchantress** (below). Solving her labyrinth earns one, chosen by the player.
+  **Treasure is never traded for them.**
+- Three wrapped gifts, all alike, each with a sign in words only, no pictures: a treasure place and two decorations **(proposed)**. A place is
   offered once they've found a treasure for it, and comes back if not picked. No wrong pick. The voice
   reads the sign after the choice.
 - A wall for their favorite finished maps **(proposed)**.
+
+**The enchantress** folds the labyrinth. She has fairy wings of folded paper, and lives in the tower. Sketch:
+`design/enchantress.jpg` (and `.svg`); her look isn't approved yet.
+- **Voice:** `af_bella`, the quip voice in the other two games. The map's voice stays `af_heart`, so it's
+  clear who is talking: the map reads, she reacts.
+- **At the tower** she welcomes them and offers the gifts: "You found me! Pick a gift."
+- **When the labyrinth folds** she's heard laughing from far off **(proposed)**: "Oh! Let me fold that again."
+- Playful, never mean. She wants visitors who can read their way to her.
+- **She never speaks while a clue or a gift sign is waiting to be read,** and never hints.
 
 ## 6. Maps and achievements
 - Every finished map is saved to a **map book**, and that's an achievement in itself.
@@ -167,7 +177,8 @@ See `prototype/` and `design/room-sketch.jpg`.
 - **Title:** could pop up off the page.
 
 ## 9. Voice
-- Recorded with Kokoro (`af_heart`), as in the other games.
+- Recorded with Kokoro, as in the other games: `af_heart` for the map and instructions, `af_bella` for the
+  enchantress.
 - **A pool of about 3,000 whole clues (proposed),** made by the build from the patterns and word lists. The
   game draws from the pool, so every clue has a recording. That's about 150 labyrinths of 20.
 - In sprites by level and mode, loaded only as needed, as Sumgeon does. At about 8 KB a second and 3 seconds
@@ -190,11 +201,10 @@ See `prototype/` and `design/room-sketch.jpg`.
 3. Voice and highlighting.
 4. Profiles, saving, treasure and spending it to stay.
 5. The map book and achievements.
-6. The overlook, cottage and shop. (A plain start screen will do until then.)
+6. The overlook, cottage and enchantress. (A plain start screen will do until then.)
 7. Offline and sync.
 8. Riddles mode.
 
 ## 12. Still open
-- Who runs the shop. The kids get to pick.
 - Whether an iPad runs the 3D smoothly.
 - Whether the sight-word levels move up by themselves, or a grown-up picks.
