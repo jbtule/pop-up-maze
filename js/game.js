@@ -1,9 +1,9 @@
 // Walks the player through a planned maze.
 import * as T from 'three';
-import { CAM, ENTRY, SLIDE, slideAt, hallLine, entranceLine, placeRoom } from './lines.js';
+import { CAM, ENTRY, SLIDE, slideAt, exitLine, hallLine, entranceLine, placeRoom } from './lines.js';
 import { EYE, V, dirOf, view, scene, cam, gl, sky, moon, lamp, swing, pieces, clock, tick, pop, movePieces, newSet, drop, passage } from './paper.js';
 import { room, court } from './room.js';
-import { track, drawMap, wipe, fade, addTreasure } from './map.js';
+import { track, drawMap, wipe, fade, addTreasure, addPassed } from './map.js';
 import { chooseClue, newMemory, rest } from './clue.js';
 import { LEVELS } from './words.js';
 import { TREASURES, pickTreasure, nowFound } from './treasure.js';
@@ -151,7 +151,7 @@ function walk(dt) {
   if (w.done < 1 && w.d >= w.in) { w.done = 1; w.from?.branches.forEach(x => drop(x.stub)); w.h.visible = true; }
   if (w.done < 2 && w.d >= w.away) {
     w.done = 2;
-    if (w.from) { drop(w.from.set); drop(hall); }
+    if (w.from) { drop(w.from.set); drop(hall); addPassed(w.from.branches.map(x => [w.from.C, ...exitLine(maze, w.from.k, x.i).points])); }
     if (w.last) w.to = court(lineEnd(w), w.next.heading, w.y);
     else { const clue = chooseClue(level, maze.rooms[w.k].exits, memory, random, pickTreasure(found, random)); w.to = room(maze, w.k, w.y, clue.items); w.to.clue = clue; }
     pieces.forEach(p => { if (p.set !== w.h) p.o.visible = false; });

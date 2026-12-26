@@ -188,7 +188,8 @@ See `prototype/` and `design/room-sketch.jpg`.
   round the last corner.
 - **Wrong:** everything folds flat, then new walls pop up.
 - **The map** is always at the side (on top on a phone held upright): torn parchment, hand-inked walls with
-  scratch marks, a gold path, new ink glowing purple before it dries. The clue is at the top in large plain
+  scratch marks, a gold path, new ink glowing purple before it dries. Once a room is behind them, a short
+  stub of each path they passed inks in and fades out, all alike. The clue is at the top in large plain
   letters with nothing behind it.
 - **Title:** could pop up off the page.
 
