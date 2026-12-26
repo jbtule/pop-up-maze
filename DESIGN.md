@@ -96,12 +96,21 @@ has its own.
 - **The view gives nothing away.** The labyrinth seen from the hill is scenery, not the maze about to be
   played.
 
+- **The cottage looks old and European:** thatch in overlapping rows of snipped paper, dark oak beams and
+  plaster, a stone foot and crooked chimney, diamond-pane windows, an arched plank door.
+- **A tower stands at the center of the labyrinth,** seen from the hill with its top window lit. Reaching it
+  is the win, and the shop is inside. Someone's shadow shows in the window, not who **(proposed)**.
+- **The tower can't be seen from inside the maze until the last room (proposed),** since it would show which
+  way the center lies.
+
+See `design/hill-before-first-win.jpg` and `design/hill-with-cottage.jpg`.
+
 Inside the cottage:
 - **Treasure places** (one of each, ever) have **fixed spots** and can't be moved. Before it's owned, a
   spot shows only a faint outline. Treasure with no place yet sits in a pile on the floor.
 - **Decorations** are free-form: as many as they like, anywhere, moved any time. Each does something small
   when tapped, found out only at home **(proposed)**.
-- **The shop is at the center of the labyrinth.** Reaching it earns one free pick. **Treasure is never
+- **The shop is in the tower at the center of the labyrinth.** Reaching it earns one free pick. **Treasure is never
   traded there.**
 - Three signs, words only, no pictures: a treasure place and two decorations **(proposed)**. A place is
   offered once they've found a treasure for it, and comes back if not picked. No wrong pick. The voice
