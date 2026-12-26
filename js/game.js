@@ -8,6 +8,7 @@ import { chooseClue, newMemory, rest } from './clue.js';
 import { LEVELS } from './words.js';
 import { TREASURES, pickTreasure, nowFound } from './treasure.js';
 import { trinket } from './trinket.js';
+import { warm } from './warm.js';
 import { seeded } from './maze.js';
 
 const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
@@ -22,6 +23,7 @@ let seed = new URLSearchParams(location.search).get('seed'); // for testing: the
 if (seed !== null) seed = +seed;
 const plan = () => new Promise(done => { worker.addEventListener('message', e => done(e.data), { once: true }); worker.postMessage({ choices: CHOICES, seed: seed === null ? null : seed++ }); });
 let coming = plan();
+const ready = coming.then(warm).catch(e => console.error(e)); // the game still plays without it
 const random = seed === null ? Math.random : seeded(seed + 1);
 const nextMaze = async () => { const m = await coming; coming = plan(); return m; };
 
@@ -48,6 +50,7 @@ const popRoom = r => { pop(r.set); r.branches?.forEach(b => pop(b.stub)); };
 const dropRoom = r => { if (!r) return; r.branches?.forEach(b => drop(b.stub)); drop(r.set); };
 
 async function begin() {
+  await ready;
   maze = await nextMaze();
   const line = entranceLine(maze).map(p => V(p.x, 0, p.z)), h = newSet();
   passage(h, line, 0);
