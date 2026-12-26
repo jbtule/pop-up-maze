@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Maze planner</title>
+<style>body{margin:0;padding:12px;background:#f0dfb8;color:#3b2616;font:16px system-ui;text-align:center}svg{display:block;margin:10px auto;width:min(94vw,86vh)}button{font:inherit;padding:8px 16px}</style>
+<button data-n="15">15 choices</button> <button data-n="20">20 choices</button> <span id="t"></span><div id="out"></div>
+<script type="module">
+// For looking at planned mazes while building. Not part of the game. Gold: the route. Blue: treasure.
+import { planMaze, footprint } from '../../js/maze.js';
+const draw = choices => {
+  const t = performance.now(), m = planMaze({ choices }), n = m.size, ms = performance.now() - t;
+  const X = i => i % n + .5, Y = i => n - .5 - (i / n | 0), line = (c, col, w) => `<polyline points="${c.map(i => X(i) + ',' + Y(i)).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const halls = [...m.links].map(l => l.split(',').map(Number)), rooms = m.rooms.map(r => footprint(r, n));
+  const open = m.rooms.flatMap((r, k) => r.exits.map(e => [rooms[k].find(c => Math.abs(X(c) - X(e.cells[0])) + Math.abs(Y(c) - Y(e.cells[0])) === 1), e.cells[0]]));
+  const mouth = m.rooms.map((r, k) => [k ? m.rooms[k - 1].exits.find(e => e.right).cells.at(-1) : m.entrance.at(-1), r.y * n + r.x]);
+  const heart = r => footprint(r, n)[Math.floor(4 + 2)];
+  let s = `<rect width="${n}" height="${n}" fill="#3b2616"/>`;
+  for (const h of [...halls, ...open, ...mouth]) s += line(h, '#f0dfb8', .74);
+  for (const c of rooms.flat()) s += `<rect x="${X(c) - .5}" y="${Y(c) - .5}" width="1.02" height="1.02" fill="#e3c88f"/>`;
+  s += line(m.entrance, '#d99a13', .3);
+  m.rooms.forEach((r, k) => { for (const e of r.exits) if (e.treasure) s += line([heart(r), ...e.cells], '#3f7fd0', .22);
+    const e = r.exits.find(e => e.right), to = m.rooms[k + 1]; s += line([mouth[k][0], heart(r), ...e.cells, ...(to ? [] : [m.center])], '#d99a13', .3); });
+  m.rooms.forEach((r, k) => { const c = heart(r); s += `<circle cx="${X(c)}" cy="${Y(c)}" r=".95" fill="#b3261e"/><text x="${X(c)}" y="${Y(c) + .4}" font-size="1.15" fill="#fff" text-anchor="middle">${k + 1}</text>`; });
+  s += `<circle cx="${X(m.center)}" cy="${Y(m.center)}" r="1.4" fill="#ffcf33" stroke="#3b2616" stroke-width=".2"/>`;
+  document.getElementById('out').innerHTML = `<svg viewBox="0 0 ${n} ${n}">${s}</svg>`;
+  document.getElementById('t').textContent = `${Math.round(ms)} ms, ${m.restarts} tries`;
+};
+document.querySelectorAll('button').forEach(b => b.onclick = () => draw(+b.dataset.n));
+draw(+new URLSearchParams(location.search).get('n') || 15);
+</script></html>
