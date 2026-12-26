@@ -1,7 +1,8 @@
 # Pop-Up Maze
 
 A reading game: read the clue on a magic map, pick a path through a pop-up-book labyrinth, reach the
-center. Nothing is built yet except `prototype/`. Read `DESIGN.md` before starting; it has the build
+center. Built so far: `prototype/` and the maze planner,
+`js/maze.js` (run its checks with `node --test 'test/*.test.js'`). Read `DESIGN.md` before starting; it has the build
 order.
 
 ## Who it's for

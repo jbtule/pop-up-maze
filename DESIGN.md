@@ -141,23 +141,28 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
   finishing after three or more resets. Named in simple words. Never taken away.
 
 ## 7. The maze
-Plan the whole maze before the first room.
-1. Carve a winding route from the edge to the center, covering a bit under half the grid, that visits
-   every part of the page.
-2. Space the choice rooms along it, about 5 steps apart.
-3. Fill the rest with dead ends growing from those rooms (recursive backtracker). These are the wrong paths.
-4. On treasure clues, one wrong path becomes a small loop that rejoins the route.
-5. Throw out a poor one and try again. Have the next maze ready, so a reset never waits.
+`js/maze.js` plans the whole maze before the first room. `design/maze/planner.html` draws them to look at.
+1. **Draw the choices first:** how many paths each room has, which is right, where the treasure is. The layout
+   is then made to fit and never changes them; otherwise the positions that are easier to build would be
+   right more often.
+2. **Lay the rooms from the center outward,** last room first, ending at any edge, then turn the page so the
+   way in is at the bottom. Going inward, the route had to find the center when the page was fullest, and
+   rarely did.
+3. On treasure clues, one path is a small loop that rejoins the route. It leaves from the **same side** as
+   the right path, or it would have to wrap the whole room. Each position is still equally likely.
+4. Fill the rest with dead ends growing from the rooms. These are the wrong paths.
+5. Start over if it gets stuck. Usually well under a second, now and then several, so **make the next maze ahead
+   of time** (a web worker), and a reset never waits.
 
-`design/maze/maze_samples.py` does 1, 2, 3 and 5 and drew `design/sample-maps.png`. 15 choices on a 13 × 13
-grid and 20 on 15 × 15 looked best. It keeps trying at random until one fits, which took hundreds of tries
-at 15 choices and thousands at 20, so **the game needs a smarter way to pick the route** or a web worker
-making them ahead.
+**From grid to rooms:** a cell is 4 units. A choice room is a fixed footprint, 5 cells by 5 with the corners by
+the way in cut off. It's sized to hold the prototype's fan of three or four passages and the first turn of each,
+which leave through its two sides. The map and the 3D use the same coordinates, so the map stays true. 15 choices
+use 31 x 31 cells and 20 use 37 x 37. Stairs only change the height you see; the maze is flat.
 
-**From grid to rooms:** a grid cell has only three ways on, and treasure clues need four, so choice rooms
-must be bigger than passages. The prototype fans its branches out at 34 to 42 degrees, then turns each one
-out of sight. The real game has to join that to the planned maze so the map stays true. Stairs only change
-the height you see; plan the maze flat.
+The older `design/maze/maze_samples.py` drew `design/sample-maps.png`, where a room is only a dot.
+
+**Still to do:** spending a treasure keeps their place but needs new paths, so the planner must be able to
+replan everything past the current room.
 
 **Clues and rooms:** draw a clue from the recorded pool, then put the matching things on the paths. Only
 "up" and "down" clues need the room built to suit them.
@@ -206,5 +211,5 @@ See `prototype/` and `design/room-sketch.jpg`.
 8. Riddles mode.
 
 ## 12. Still open
-- Whether an iPad runs the 3D smoothly.
+- Whether an iPad runs the 3D smoothly. The prototype ran smoothly on an iPhone.
 - Whether the sight-word levels move up by themselves, or a grown-up picks.
