@@ -188,9 +188,9 @@ See `prototype/` and `design/room-sketch.jpg`.
 - **Moving:** WebGL (three.js), first person, gliding around every turn. The next room pops up as you come
   round the last corner.
 - **Wrong:** everything folds flat, then new walls pop up.
-- **The map** is always at the side (on top on a phone held upright): torn parchment, hand-inked walls with
-  scratch marks, a gold path, new ink glowing purple before it dries. Once a room is behind them, a short
-  stub of each path they passed inks in and fades out, all alike. The clue is at the top in large plain
+- **The map** is always at the side (on top on a phone held upright): parchment, a gold path, new ink
+  glowing purple before it dries. It uncovers the maze's real walls around them as they walk, fading at the edge:
+  their own passage, and nearby dead ends of rooms already solved (`js/map.js`). It's the finished map's drawing. The clue is at the top in large plain
   letters with nothing behind it.
 - **Title:** could pop up off the page.
 

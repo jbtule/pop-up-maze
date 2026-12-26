@@ -36,3 +36,18 @@ test('the finished map shows every passage of the maze and nothing outside it', 
     }));
   }
 });
+
+test('the map has nothing to uncover from a room until it is solved', async () => {
+  const { parts } = await import('../js/plan.js');
+  for (let s = 0; s < 30; s++) {
+    const maze = planMaze({ choices: 15, random: seeded(s) }), all = parts(maze), n = maze.size;
+    assert.equal(all.length, 16);
+    maze.rooms.forEach((r, k) => {                        // choosing in room k: the way in and rooms before it are open
+      const hidden = new Set(maze.rooms.slice(k).flatMap(q => [...footprint(q, n), ...q.exits.flatMap(e => e.cells)]));
+      for (const h of all.slice(0, k + 1).flatMap(p => p.halls)) for (const p of h) {
+        const x = Math.floor(p.x / CELL + n / 2), y = Math.floor(-p.z / CELL + n / 2), off = Math.abs(p.x / CELL + n / 2 - Math.round(p.x / CELL + n / 2)) < .01 || Math.abs(-p.z / CELL + n / 2 - Math.round(-p.z / CELL + n / 2)) < .01;
+        if (!off) assert.ok(!hidden.has(y * n + x), `seed ${s}: room ${k} shows too early`); // (off: right on the line between two cells, at a way in)
+      }
+    });
+  }
+});
