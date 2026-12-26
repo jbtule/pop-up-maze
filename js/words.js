@@ -1,10 +1,14 @@
-// The sight words, by level. Each level keeps the earlier ones. A clue uses only its level's words.
+// The sight words, by level. Each level keeps the earlier ones, and brings longer sentences (js/clue.js).
+// Level 1 has the whole year's kindergarten high-frequency words, the same two lists as Sound Box Crosswords;
+// all of them are fine at any stage. Treasure words aren't by level: see js/treasure.js.
+export const CLASS = ('my the go like to we see can is she put he has come said and little play ' +
+  'two me this are big for here of saw what with jump look want you one have').split(' ');
 export const LEVELS = [
-  'go to the up down red blue big cat dog pig door or get gem',
-  'in is a not do run stop bad box frog green yellow',
-  'trap egg hid little jump over owl',
-  'lost dark gold crown cave left right',
-].map(s => s.split(' '));
+  [...CLASS, ...'up down cat dog pig red blue door or'.split(' ')],
+  'in box frog green yellow'.split(' '),
+  'a trap do not run bad owl'.split(' '),
+  'left right cave'.split(' '),
+];
 
 const at = new Map(LEVELS.flatMap((words, i) => words.map(w => [w, i + 1])));
 export const wordsOf = text => text.toLowerCase().match(/[a-z]+/g);
