@@ -1,0 +1,73 @@
+# Pop-Up Maze
+
+A reading game: read the clue on a magic map, pick a path through a pop-up-book labyrinth, reach the
+center. Nothing is built yet except `prototype/`. Read `DESIGN.md` before starting; it has the build
+order.
+
+## Who it's for
+Two profiles on shared devices (iPad first):
+- **Sight words:** a kindergartner learning to read. This is the first version.
+- **Riddles:** a 3rd grader reading at about a 5th grade level. Later, but keep clues separate from
+  the maze and the rooms so it only needs a new set of clues.
+
+It must not feel babyish to the older one. Both modes share the same labyrinth, traps and win.
+
+## The rule everything else serves
+**The player has to read.** This game doesn't teach reading; it makes sure reading is the only way
+through. So:
+1. **No hints, ever.** No tap-to-hear, no sounding out, no "try again" on the same clue.
+2. **The voice never says a clue word before the choice is locked in.** Spoken instructions are fine.
+   Asked for help, it only repeats the rules.
+3. **After the choice**, right or wrong, the map reads the clue aloud and lights each word as it's said.
+4. **Nothing in the room or on the map gives the answer away.** Every path gets the same size, light,
+   motion and sound. No glow, arrow, pointer change or preload difference by path. The right path's
+   position is random. Nothing about the answer goes in accessible names or element ids either.
+5. **Every clue needs its whole sentence.** Traps share words with the clue (red door / blue door). At
+   least one path isn't mentioned at all. Warnings move around, so "pick the last thing named" fails.
+6. **A wrong path reforms the labyrinth**: new maze, new clues, back to the start. Spending a treasure
+   to stay keeps their place but gives a **new** clue and paths, never a second try.
+7. **A clue that was read aloud rests** for a while before it can come up again.
+
+If a feature would let a player get through without reading, don't add it.
+
+## Other rules
+- **No timers, and no story to explain.** The goal is "Read the map. Find the center!"
+- **One look throughout** (moonlit stone, paper pop-up book). The environment doesn't change by level.
+- **The map marks only where they've walked and treasure they found.** Not paths chosen, not what's ahead.
+- **Achievements, treasure at home, decorations and saved maps are never taken away.**
+- **Whole voice clips only, never joined.** Sumgeon's listening test found joined clips choppy.
+- **Up and down must be real in the room** (stairs, a ladder), so "up" isn't taken for the top of the map.
+- **Avoid left and right** until the last level: many kindergartners still mix them up, and that isn't reading.
+- Respect `prefers-reduced-motion`: cut between rooms instead of gliding.
+- The repo is public. No real names or personal details about the players, in code, docs or commits.
+
+## Reuse from the other two games
+Same author, same license: [sumgeon](https://github.com/jbtule/sumgeon) and
+[sound-box-crosswords](https://github.com/jbtule/sound-box-crosswords). Look at how they work before
+writing any of this new. Plain static files and browser ES modules, no build step, like them.
+
+| For | Start from |
+| --- | --- |
+| Profiles and saving | Sumgeon `js/store.js` (`OWN_KEYS`, `openStore`). Names stay on the device |
+| Achievements | Sumgeon `js/achievements.js` (`catalog`, `award`), its cards and 🏆 sheet |
+| Voice playback, sprites, offline | Sumgeon `js/speech.js`, `js/ranges.js`, `sw.js`, `scripts/audio/` |
+| Highlighting in time with a clip | Sound Box `js/speech.js` (`playClip`'s `cues`) |
+| Sync | Sumgeon `js/sync.js`, `js/seal.js`, `js/merge.js`, `sync/` |
+| Shop | Sumgeon `js/shop.js`, for how it works only: a new shopkeeper, and nothing is bought here |
+| Checks, stamping, deploy | Sumgeon `scripts/`, `.github/workflows/ci.yml` |
+
+**Do not copy** Sound Box's *Hear it* and *Break it down*, Sumgeon's hints, or Sound Box's "no lost
+progress" goal. Resets are the point here.
+
+## The prototype is the reference for feel
+`prototype/index.html` was played and approved: **walking speed, turning, branching rooms, pop-up
+walls and paper style. Match them.** Its walking speed is 6.6 units a second, easing in and out. It is
+a style test, not the game: rooms are made one at a time with no planned maze, so its map can cross
+itself, there's no voice, and its words light up on a fixed timer. Its performance hasn't been measured
+on an iPad.
+
+## Checks worth having early
+- Every clue the game can make has a recording, and uses only its level's words.
+- A clue fits exactly one path in its room, or exactly two for a treasure clue.
+- Every maze reaches the center, with the right number of choices.
+- Over many generated rooms, the right path's position is evenly spread.

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Pop-Up Maze walk test</title>
+<meta name="claude:search" content="A first-person 3D labyrinth style test, like a pop-up paper book by moonlight. The player reads a short clue on a parchment map, taps one of the branching passages and glides through its turns to the next room while the map inks itself in. A wrong pick folds the room flat and a new one pops up.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#241f4d;color:#fff6de;font:700 16px/1.4 Nunito,ui-rounded,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#game{display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,30%,380px);height:100dvh}
+#view{position:relative;overflow:hidden;background:#171a45;border-right:4px solid #efe8f4;touch-action:manipulation}
+#view canvas{display:block;width:100%;height:100%}
+#paths{position:absolute;inset:auto 0 8px;display:flex;justify-content:center;gap:8px;pointer-events:none}
+#paths button{position:absolute;width:1px;height:1px;opacity:0}
+#paths button:focus-visible{position:static;width:auto;height:44px;opacity:1;padding:0 18px;border-radius:22px;border:3px solid #fff6de;background:#5b3d7e;color:#fff6de;font:inherit;pointer-events:auto}
+#side{display:flex;flex-direction:column;padding:12px 14px;background:#241f4d}
+.roll{flex:none;height:24px;margin:0 -4px;border-radius:12px;border:2px solid #fff0cc;background:linear-gradient(#a8743c,#f3d79c 40%,#93612f);box-shadow:0 5px 8px #0a0b2a88;position:relative;z-index:1}
+#paper{flex:1;display:flex;flex-direction:column;margin:-6px 4px;background:radial-gradient(circle at 50% 45%,#fbecc6,#f0d9a4 62%,#cf9f5d);border-inline:3px solid #fff3d2;color:#38225e}
+#clue{margin:0;padding:26px 20px 14px;min-height:7.4em;font-weight:800;font-size:clamp(22px,2.7vw,34px);line-height:1.32;border-bottom:3px solid #a87b4155}
+#clue span{border-radius:.3em;padding:0 .08em}
+#clue .on{background:#b99aff}
+#map{flex:1;width:100%;min-height:0;display:block}
+#note{margin:8px 4px 0;font-size:14px;color:#d5cdf2;text-align:center}
+@media(max-width:700px),(orientation:portrait){#game{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}#view{order:2;border:0;border-top:4px solid #efe8f4}#side{height:36dvh;padding:8px 12px}#paper{flex-direction:row}.roll{height:14px}#clue{flex:1;padding:18px 12px 10px;font-size:clamp(20px,6vw,28px);line-height:1.22;border:0;border-right:3px solid #a87b4155;min-height:0}#map{flex:1;height:100%}#note{margin:5px 0 0;font-size:13px}}
+</style></head><body>
+<main id="game">
+<div id="view"><div id="paths"></div></div>
+<aside id="side"><div class="roll"></div><div id="paper"><p id="clue" aria-live="polite">Unfolding the labyrinth</p><canvas id="map" aria-label="Map of the path walked so far"></canvas></div><div class="roll"></div><p id="note">Read the map. Tap a path.</p></aside>
+</main>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+const $=i=>document.getElementById(i),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
+const shuffle=a=>{a=[...a];for(let i=a.length;i--;){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,PI=Math.PI,wait=ms=>new Promise(r=>setTimeout(r,ms));
+const H=4.3,W=2.9,ENTRY=6.4,CAM=5.4,EYE=1.75,L1=6.6,L2=7.5,L3=6; // wall height, passage width, room sizes, passage lengths
+
+/* ---- scene ---- */
+const view=$('view'),scene=new T.Scene(),cam=new T.PerspectiveCamera(70,1,.05,160);
+const gl=new T.WebGLRenderer({antialias:true});gl.setPixelRatio(Math.min(devicePixelRatio,2));
+gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;view.prepend(gl.domElement);
+scene.background=new T.Color('#1c1f50');scene.fog=new T.Fog('#23265c',13,34);
+scene.add(new T.HemisphereLight('#cfd0ff','#6d659c',2.1));
+const moon=new T.DirectionalLight('#fff0cf',2);moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);
+Object.assign(moon.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:60});moon.shadow.bias=-.0008;moon.shadow.normalBias=.04;scene.add(moon,moon.target);
+const lamp=new T.PointLight('#ffcf7a',9,13,1.6);scene.add(lamp);
+
+/* ---- paper textures ---- */
+function tex(w,h,draw,world){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;if(world){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(1/world,1/world)}return t}
+function grain(g,w,h,n=9000){for(let i=0;i<n;i++){g.fillStyle=Math.random()<.5?'#ffffff10':'#1a1a5010';g.fillRect(rnd(0,w),rnd(0,h),2,2)}}
+const stone=base=>tex(512,512,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);for(let r=0;r<8;r++)for(let q=0;q<5;q++)if(Math.random()<.5){g.fillStyle=pick(['#ffffff22','#ffffff18','#2a2d6a1c']);g.beginPath();g.roundRect(12+q*100+(r%2)*34,14+r*64,pick([52,66]),32,10);g.fill()}grain(g,w,h)},3.4);
+const mat=(o)=>new T.MeshLambertMaterial(o),cream=mat({color:'#f1eaf5'}),cap=mat({color:'#c3c1e2'});
+const walls=['#7b86bb','#6a75ae','#7280b8'].map(c=>mat({map:stone(c),side:T.DoubleSide}));
+const floorM=mat({map:tex(512,512,(g,w,h)=>{g.fillStyle='#b3b0d6';g.fillRect(0,0,w,h);grain(g,w,h);g.strokeStyle='#7f7bae';g.lineWidth=5;for(let i=0;i<=2;i++){g.beginPath();g.moveTo(i*256,0);g.lineTo(i*256,512);g.moveTo(0,i*256);g.lineTo(512,i*256);g.stroke()}},3.2),side:T.DoubleSide});
+const ivyT=tex(160,512,(g,w)=>{for(let i=0;i<46;i++){const y=i*10.4+14;g.save();g.translate(w/2+Math.sin(i*.6)*18+rnd(-26,26),y);g.rotate(rnd(0,7));g.scale(1.5,1.5);g.fillStyle=pick(['#4e9a63','#3b8055','#6cb377']);g.strokeStyle='#d7efd0';g.lineWidth=1.4;g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(9,-11,20,0);g.quadraticCurveTo(9,11,0,0);g.fill();g.stroke();g.restore()}});
+const ivyM=mat({map:ivyT,alphaTest:.5,side:T.DoubleSide});
+const glowT=tex(128,128,g=>{const r=g.createRadialGradient(64,64,2,64,64,64);r.addColorStop(0,'#ffe9a6cc');r.addColorStop(1,'#ffd97000');g.fillStyle=r;g.fillRect(0,0,128,128)});
+
+/* cut-paper animals, all drawn to the same size */
+const eye=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="none"/><circle cx="${x+1}" cy="${y+1}" r="${r*.5}" fill="#1c2036" stroke="none"/>`;
+const ART={
+frog:`<ellipse cx="42" cy="150" rx="26" ry="19" fill="#4f9f4c"/><ellipse cx="138" cy="150" rx="26" ry="19" fill="#4f9f4c"/><ellipse cx="90" cy="126" rx="46" ry="42" fill="#66bb58"/><circle cx="60" cy="58" r="20" fill="#66bb58"/><circle cx="120" cy="58" r="20" fill="#66bb58"/><ellipse cx="90" cy="86" rx="54" ry="34" fill="#66bb58"/><ellipse cx="90" cy="142" rx="27" ry="20" fill="#c9e8a8" stroke="none"/>${eye(60,58,12)}${eye(120,58,12)}<path d="M60 90Q90 112 120 90" fill="none" stroke="#2c5c2e"/>`,
+cat:`<path d="M134 150Q176 140 160 96" fill="none" stroke="#fff6ee" stroke-width="22"/><path d="M134 150Q176 140 160 96" fill="none" stroke="#e58a3c" stroke-width="13"/><ellipse cx="90" cy="134" rx="42" ry="38" fill="#f09a48"/><path d="M44 78L42 20L72 42H108L138 20L136 78Q132 110 90 110Q48 110 44 78Z" fill="#f09a48"/><ellipse cx="90" cy="142" rx="22" ry="22" fill="#ffe3c0" stroke="none"/>${eye(70,68,11)}${eye(110,68,11)}<path d="M84 84H96L90 91Z" fill="#a8453a" stroke="none"/><path d="M90 91V96M76 97Q84 103 90 96Q96 103 104 97" fill="none" stroke="#7a3d1c" stroke-width="3.5"/>`,
+dog:`<ellipse cx="90" cy="136" rx="42" ry="36" fill="#b98456"/><path d="M46 62Q46 24 90 24Q134 24 134 62V84Q132 112 90 112Q48 112 46 84Z" fill="#c9935f"/><path d="M50 34Q22 34 24 84Q28 104 44 92Q54 70 58 42Z" fill="#7d5230"/><path d="M130 34Q158 34 156 84Q152 104 136 92Q126 70 122 42Z" fill="#7d5230"/><ellipse cx="90" cy="88" rx="25" ry="19" fill="#f3dcbf" stroke="none"/>${eye(71,62,10)}${eye(109,62,10)}<ellipse cx="90" cy="79" rx="9" ry="6.5" fill="#33222a" stroke="none"/><path d="M90 86V93M78 94Q85 101 90 93Q95 101 102 94" fill="none" stroke="#5a3820" stroke-width="3.5"/>`,
+pig:`<ellipse cx="90" cy="134" rx="48" ry="38" fill="#f0a0b4"/><path d="M50 50L44 20L76 34ZM130 50L136 20L104 34Z" fill="#dd7f98"/><ellipse cx="90" cy="70" rx="50" ry="44" fill="#f6b3c4"/>${eye(68,58,10)}${eye(112,58,10)}<ellipse cx="90" cy="82" rx="20" ry="14" fill="#e58aa2" stroke="none"/><ellipse cx="83" cy="82" rx="3.5" ry="5.5" fill="#8e4359" stroke="none"/><ellipse cx="97" cy="82" rx="3.5" ry="5.5" fill="#8e4359" stroke="none"/>`,
+owl:`<path d="M38 24L62 46H118L142 24L146 116Q142 170 90 172Q38 170 34 116Z" fill="#a8744a"/><path d="M36 86Q16 128 46 160Q60 122 52 94ZM144 86Q164 128 134 160Q120 122 128 94Z" fill="#87582f"/><ellipse cx="90" cy="134" rx="28" ry="28" fill="#efd5a8" stroke="none"/>${eye(68,70,20)}${eye(112,70,20)}<path d="M80 86H100L90 103Z" fill="#ffb93e" stroke="none"/>`};
+const beast={};
+await Promise.all(Object.entries(ART).map(async([k,s])=>{const im=new Image();im.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 180 180"><g stroke="#fffaf4" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">${s}</g></svg>`);await im.decode();const t=tex(512,512,g=>g.drawImage(im,0,0,512,512));beast[k]=mat({map:t,emissiveMap:t,alphaTest:.5,side:T.DoubleSide,emissive:'#8a86a8'})}));
+
+/* ---- sky, hung on strings; it travels with the reader ---- */
+const sky=new T.Group();scene.add(sky);
+{const basic=o=>new T.MeshBasicMaterial({fog:false,...o});
+const hang=(m,az,y,d)=>{m.position.set(Math.sin(az)*d,y,-Math.cos(az)*d);m.lookAt(0,0,0);const s=new T.Mesh(new T.BoxGeometry(.05,60,.05),basic({color:'#aaa7d6'}));s.position.copy(m.position);s.position.y+=30;sky.add(s,m);return m};
+const st=new T.Shape();for(let i=0;i<10;i++){const r=i%2?.46:1,a=i*PI/5;st[i?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r)}
+const sg=new T.ExtrudeGeometry(st,{depth:.15,bevelEnabled:false});
+for(let i=0;i<30;i++){const m=hang(new T.Mesh(sg,[basic({color:'#ffe08a'}),basic({color:'#fffaf0'})]),i*PI/15+rnd(-.08,.08),rnd(23,40),62);m.scale.setScalar(rnd(.8,1.6));m.userData.spin=rnd(.2,.6);}
+for(const az of[.35,2.4,4.5]){const mt=tex(256,256,g=>{g.fillStyle='#fffaf0';g.beginPath();g.arc(128,128,126,0,7);g.fill();g.fillStyle='#fff1c4';g.beginPath();g.arc(128,128,118,0,7);g.fill();g.fillStyle='#f0dca0';for(const[x,y,r]of[[86,92,22],[170,160,32],[156,70,14],[90,178,12]]){g.beginPath();g.arc(x,y,r,0,7);g.fill()}});hang(new T.Mesh(new T.CircleGeometry(5.5,48),basic({map:mt,transparent:true,side:T.DoubleSide})),az,35,60)}
+for(const[c,r,y,s]of[['#3c4189',54,25,3],['#4d53a0',46,18.5,8]]){const n=40,m=tex(4096,256,(g,w,h)=>{let x=0;const q=[];for(let i=0;i<n;i++)q.push(h*(.12+((i*s*7919)%13)/13*.55));g.beginPath();g.moveTo(0,h);q.forEach((v,i)=>{g.lineTo(i*w/n,v);g.lineTo((i+1)*w/n,v)});g.lineTo(w,h);g.fillStyle=c;g.fill();g.strokeStyle='#a9a6d4';g.lineWidth=5;g.stroke();g.fillStyle='#ffdc80';q.forEach((v,i)=>{if((i*s)%5<2){g.beginPath();g.roundRect((i+.4)*w/n,v+22,20,32,10);g.fill()}})});
+const cy=new T.Mesh(new T.CylinderGeometry(r,r,y,64,1,true),basic({map:m,transparent:true,side:T.BackSide}));cy.position.y=y/2;cy.renderOrder=-1;sky.add(cy)}}
+
+/* ---- pop-up pieces: everything hinges at the floor ---- */
+const dirOf=a=>new T.Vector3(Math.sin(a),0,-Math.cos(a)),V=(x,y,z)=>new T.Vector3(x,y,z);
+let pieces=[];                                            // {o, sign, delay, t0}
+const back=x=>{const c=1.5;return 1+(c+1)*(x-1)**3+c*(x-1)**2};
+function hinge(set,delay,sign=1){const p=new T.Group();p.rotation.x=sign*PI/2;const it={o:p,sign,delay,set};pieces.push(it);return p}
+let clock=0;
+function pop(set,down){for(const p of pieces)if(p.set===set){p.t0=clock+(down?p.delay*.35:p.delay);p.down=down}}
+function movePieces(){for(const p of pieces){if(p.t0==null)continue;const k=Math.min(1,Math.max(0,(clock-p.t0)/(p.down?.32:.6)));const e=p.down?k*k:back(k);p.o.rotation.x=p.sign*PI/2*(p.down?e:1-e);p.o.visible=p.down?k<1:k>0;if(k>=1&&!p.down)p.t0=null}}
+function newSet(){const g=new T.Group();scene.add(g);return g}
+function drop(set){if(!set)return;scene.remove(set);set.traverse(o=>o.geometry?.dispose());pieces=pieces.filter(p=>p.set!==set)}
+const mesh=(g,m,par,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;par.add(o);return o};
+function archPath(p,x,w,h,cw){const r=w/2;p.moveTo(x-r,0);p.lineTo(x-r,h-r);p.absarc(x,h-r,r,PI,0,true);p.lineTo(x+r,0);return p}
+const AW=2.5,AH=3.15;
+// A wall from a to b. out: a point outside it, the way it folds. arch: cut a doorway in the middle
+function wall(set,a,b,y,h,out,delay,arch,m=pick(walls)){
+  const L=Math.hypot(b.x-a.x,b.z-a.z),g=new T.Group();g.position.set(a.x,y,a.z);g.rotation.y=Math.atan2(-(b.z-a.z),b.x-a.x);
+  const n=V(Math.sin(g.rotation.y),0,Math.cos(g.rotation.y)),sign=n.dot(V(out.x-a.x,0,out.z-a.z))>0?1:-1,p=hinge(set,delay,sign);
+  const s=new T.Shape();s.moveTo(0,0);if(arch){s.lineTo(L/2-AW/2,0);s.lineTo(L/2-AW/2,AH-AW/2);s.absarc(L/2,AH-AW/2,AW/2,PI,0,true);s.lineTo(L/2+AW/2,0)}s.lineTo(L,0);s.lineTo(L,h);s.lineTo(0,h);s.closePath();
+  mesh(new T.ExtrudeGeometry(s,{depth:.14,bevelEnabled:false,curveSegments:20}),[m,cream],p,0,0,-.07);
+  mesh(new T.BoxGeometry(L+.12,.42,.36),cap,p,L/2,h+.05,0);mesh(new T.BoxGeometry(L+.14,.06,.4),cream,p,L/2,h+.28,0);mesh(new T.BoxGeometry(L+.14,.05,.4),cream,p,L/2,h-.18,0);
+  for(const x of[0,L])mesh(new T.BoxGeometry(.09,h,.2),cream,p,x,h/2,0);
+  if(arch){const q=new T.Shape(),r=AW/2+.2;q.moveTo(L/2-r,0);q.lineTo(L/2-r,AH-AW/2);q.absarc(L/2,AH-AW/2,r,PI,0,true);q.lineTo(L/2+r,0);q.lineTo(L/2+AW/2,0);q.lineTo(L/2+AW/2,AH-AW/2);q.absarc(L/2,AH-AW/2,AW/2,0,PI,false);q.lineTo(L/2-AW/2,0);q.closePath();mesh(new T.ExtrudeGeometry(q,{depth:.3,bevelEnabled:false,curveSegments:20}),cream,p,0,0,-.15)}
+  g.add(p);set.add(g);return{p,L,inside:-sign}}
+function floor(set,pts,y){const s=new T.Shape(pts.map(p=>new T.Vector2(p.x,-p.z))),m=mesh(new T.ShapeGeometry(s),floorM,set,0,y,0);m.rotation.x=-PI/2;m.castShadow=false}
+// The two sides of a passage, mitred at each turn
+function sides(pts){const out=[[],[]];pts.forEach((p,i)=>{const a=i?p.clone().sub(pts[i-1]).setY(0).normalize():null,b=i<pts.length-1?pts[i+1].clone().sub(p).setY(0).normalize():null,na=a&&V(-a.z,0,a.x),nb=b&&V(-b.z,0,b.x);let n=na||nb;if(na&&nb){n=na.clone().add(nb);n.multiplyScalar(2/n.lengthSq())}for(const s of[0,1])out[s].push(p.clone().addScaledVector(n,(s?1:-1)*W/2))});return out}
+function passage(set,pts,rise,from=0){
+  const[l,r]=sides(pts);
+  for(let i=from;i<pts.length-1;i++){const mid=pts[i].clone().add(pts[i+1]).multiplyScalar(.5),lo=Math.min(pts[i].y,pts[i+1].y),h=H+Math.abs(pts[i+1].y-pts[i].y);
+    for(const s of[l,r]){const c=s[i].clone().add(s[i+1]).multiplyScalar(.5);wall(set,s[i],s[i+1],lo,h,c.clone().multiplyScalar(2).sub(mid),.1+i*.12)}
+    if(i<pts.length-2)endLamp(set,pts[i],pts[i+1],.35+i*.12);
+    if(i===0&&rise){const n=9,d=pts[1].clone().sub(pts[0]).setY(0),L=d.length(),u=d.clone().normalize();for(let k=0;k<n;k++){const g=new T.Group();g.position.copy(pts[0]).addScaledVector(u,.8+(k+.5)*(L-2.2)/n);g.rotation.y=Math.atan2(-u.x,-u.z);set.add(g);const y=(k+1)*rise/n;mesh(new T.BoxGeometry(W,y,(L-2.2)/n+.02),k%2?cap:floorM,g,0,y/2,0);mesh(new T.BoxGeometry(W,.05,.08),cream,g,0,y+.01,(L-2.2)/n/2)}
+      floor(set,[l[0],l[1],r[1],r[0]],pts[0].y);const e=pts[1].clone().addScaledVector(u,-1.4),z=V(-u.z,0,u.x).multiplyScalar(W/2);floor(set,[e.clone().sub(z),l[1],r[1],e.clone().add(z)],pts[1].y+.005)}
+    else floor(set,[l[i],l[i+1],r[i+1],r[i]],pts[i+1].y)}}
+function endLamp(set,a,b,delay){const u=b.clone().sub(a).setY(0).normalize(),g=new T.Group();g.position.copy(b).addScaledVector(u,W/2-.12);g.rotation.y=Math.atan2(-u.x,-u.z);set.add(g);const p=hinge(set,delay,-1);g.add(p);lantern(p,0,2.5,.3);const v=mesh(new T.PlaneGeometry(1.3,2.2),ivyM,p,-W/2+.35,H-.9,.06);v.castShadow=false}
+function lantern(p,x,y,z){const g=new T.Group();g.position.set(x,y,z);p.add(g);const glow=new T.MeshBasicMaterial({color:'#ffd876'});mesh(new T.CylinderGeometry(.2,.13,.42,4),glow,g).castShadow=false;mesh(new T.ConeGeometry(.3,.24,4),mat({color:'#5b3d7e'}),g,0,.32,0);const s=new T.Sprite(new T.SpriteMaterial({map:glowT,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.6}));s.scale.setScalar(2.6);g.add(s);swing.push(g)}
+let swing=[];
+
+/* ---- clues ---- */
+const DOOR={red:'#d6453f',blue:'#3f7fd0',green:'#3f9a5b',yellow:'#eab63a'},doors=Object.keys(DOOR).map(c=>c+' door'),beasts=Object.keys(ART);
+let last='';
+function clue(){
+  const n=pick([3,3,4]),D=shuffle(doors),B=shuffle(beasts),kind=pick(['go','go','not','trap','gem','up'].filter(k=>k!==last&&(k!=='gem'||n===4)));last=kind;
+  let good,extra=[],text;const x=pick([D[0],B[0]]),near=x.includes('door')?D[1]:B[1];
+  if(kind==='go'){good=[x];extra=[near];text=`Go to the ${x}.`}
+  if(kind==='not'){good=[near];extra=[x];text=pick([`Do not go to the ${x}. Go to the ${near}.`,`Go to the ${near}. Do not go to the ${x}.`])}
+  if(kind==='trap'){good=[near];extra=[x];text=pick([`The ${x} is a trap. Go to the ${near}.`,`Go to the ${near}. The ${x} is a trap.`])}
+  if(kind==='gem'){good=[B[0],D[0]];extra=[D[1]];text=pick([`Go to the ${B[0]}. Or go to the ${D[0]} to get a gem.`,`Go to the ${D[0]} to get a gem. Or go to the ${B[0]}.`])}
+  if(kind==='up'){good=['up'];text='Go up.'}
+  const items=[...good,...extra],rest=shuffle([...doors,...beasts,...(kind==='up'?[]:['up'])]).filter(i=>!items.includes(i));
+  while(items.length<n)items.push(rest.pop());
+  return{text,good,gem:kind==='gem'?D[0]:null,items:shuffle(items)}}
+
+/* ---- a room with real branches ---- */
+function room(C,heading){
+  const set=newSet(),c=clue(),n=c.items.length,step=(n===3?42:34)*PI/180,R=n===3?4.6:5.5,f=dirOf(heading),at=a=>C.clone().addScaledVector(dirOf(heading+a),R);
+  const rm={set,C,heading,clue:c,branches:[]},edge=[];swing=[];
+  for(let i=0;i<=n;i++)edge.push(at((i-n/2)*step));
+  const side=V(-f.z,0,f.x),back=C.clone().addScaledVector(f,-ENTRY),el=back.clone().addScaledVector(side,-W/2),er=back.clone().addScaledVector(side,W/2);
+  floor(set,[el,...edge,er],C.y);
+  const crease=mesh(new T.BoxGeometry(.05,.015,R+ENTRY-1),mat({color:'#8480b2'}),set,C.x,C.y+.008,C.z);crease.position.addScaledVector(f,(R-1-ENTRY)/2);crease.rotation.y=-heading;
+  const far=p=>p.clone().multiplyScalar(2).sub(C),piece=(a,b,t)=>wall(set,a,b,C.y,H,far(a.clone().add(b).multiplyScalar(.5)),t);
+  piece(el,edge[0],0);piece(edge[n],er,0);
+  c.items.forEach((name,i)=>{
+    const a=(i-(n-1)/2)*step,h=heading+a,d=dirOf(h),x=V(-d.z,0,d.x),mid=edge[i].clone().add(edge[i+1]).multiplyScalar(.5),up=name==='up',rise=up?2.1:0;
+    // no wall across the passage: it's an open fork, so you see right down it
+    piece(edge[i],mid.clone().addScaledVector(x,-W/2),.1+i*.1);piece(mid.clone().addScaledVector(x,W/2),edge[i+1],.1+i*.1);
+    // each passage turns out of sight: outer ones outward, the middle one either way
+    const turn=(Math.abs(a)<.1?pick([-1,1]):Math.sign(a))*PI/2,P=[mid.clone(),mid.clone().addScaledVector(d,L1)];P[1].y+=rise;
+    P.push(P[1].clone().addScaledVector(dirOf(h+turn),L2));P.push(P[2].clone().addScaledVector(d,L3));
+    const stub=newSet(),short=[P[0],P[1],P[1].clone().addScaledVector(dirOf(h+turn),3.4)];passage(stub,short,rise);
+    const b={name,h,d,P,rise,stub,good:c.good.includes(name),gem:c.gem===name};
+    if(!up){const g=new T.Group();g.position.copy(mid).addScaledVector(d,.75);g.rotation.y=-h;set.add(g);const p=hinge(set,.4+i*.11,-1);g.add(p);
+      if(name.includes('door')){const col=DOOR[name.split(' ')[0]],paint=mat({color:col,emissive:col,emissiveIntensity:.35,side:T.DoubleSide}),q=new T.Shape(),r=AW/2+.19;q.moveTo(-r,0);q.lineTo(-r,AH-AW/2);q.absarc(0,AH-AW/2,r,PI,0,true);q.lineTo(r,0);q.lineTo(AW/2,0);q.lineTo(AW/2,AH-AW/2);q.absarc(0,AH-AW/2,AW/2,0,PI,false);q.lineTo(-AW/2,0);q.closePath();mesh(new T.ExtrudeGeometry(q,{depth:.3,bevelEnabled:false,curveSegments:20}),cream,p,0,0,-.15);
+        const hg=new T.Group();hg.position.set(-AW/2,0,0);hg.rotation.y=.6;p.add(hg);const l=archPath(new T.Shape(),AW/2,AW-.06,AH-.04);l.closePath();mesh(new T.ExtrudeGeometry(l,{depth:.12,bevelEnabled:false,curveSegments:16}),[paint,cream],hg,0,0,-.06);
+        for(const k of[.65,1.25,1.85])mesh(new T.BoxGeometry(.045,2.3,.15),mat({color:'#101030',transparent:true,opacity:.3}),hg,k,1.2,0);for(const y of[.6,2.05])mesh(new T.BoxGeometry(.9,.13,.18),cream,hg,.5,y,0);mesh(new T.SphereGeometry(.12,14,10),mat({color:'#ffd45e',emissive:'#7a5a10'}),hg,AW-.35,1.35,.14);b.door=hg;b.open=1.5}
+      else{mesh(new T.CylinderGeometry(.78,.88,.26,28),cap,g,0,.13,0);mesh(new T.CylinderGeometry(.8,.8,.04,28),cream,g,0,.27,0);p.position.y=.27;mesh(new T.PlaneGeometry(2,2),beast[name],p,0,.95,0);b.beast=g}}
+    const hit=new T.Mesh(new T.BoxGeometry(W+.6,H,3.4),new T.MeshBasicMaterial());hit.visible=false;hit.position.copy(mid);hit.position.y+=H/2;hit.rotation.y=-h;hit.userData.i=i;set.add(hit);b.hit=hit;
+    rm.branches.push(b)});
+  // the same lantern and ivy at every fold, so the light gives nothing away
+  edge.forEach((e,i)=>{const g=new T.Group();g.position.copy(e).lerp(C,.035);g.position.y=C.y;const t=g.position.clone().sub(C);g.rotation.y=Math.atan2(-t.x,-t.z);set.add(g);const p=hinge(set,.3+i*.08,-1);g.add(p);const v=mesh(new T.PlaneGeometry(1.25,2.3),ivyM,p,0,H-.9,.08);v.castShadow=false;lantern(p,0,2.15,.3)});
+  return rm}
+
+/* ---- the map ---- */
+const cv=$('map'),g2=cv.getContext('2d');let ink=[],scratch=[],gems=[],inkFade=1,mapFrom=0;
+function track(x,z){const l=ink.at(-1);if(l&&Math.hypot(l[0]-x,l[1]-z)<.35)return;ink.push([x,z,clock]);if(ink.length%2===0){const q=ink.at(-2),dx=x-q[0],dz=z-q[1],l=Math.hypot(dx,dz)||1;for(const s of[-1,1])scratch.push([x-dz/l*s*rnd(1.75,2.5),z+dx/l*s*rnd(1.75,2.5),rnd(0,PI)])}}
+function drawMap(me){
+  const d=Math.min(devicePixelRatio,2),w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==(w*d|0)||cv.height!==(h*d|0)){cv.width=w*d;cv.height=h*d}
+  g2.setTransform(d,0,0,d,0,0);g2.clearRect(0,0,w,h);if(ink.length<2)return;const k=Math.min(w,h*1.2)/36;
+  g2.globalAlpha=inkFade;g2.translate(w/2,h*.45);g2.scale(k,k);g2.translate(-me.x,-me.z);
+  const near=(x,z)=>ink.some(p=>(p[0]-x)**2+(p[1]-z)**2<2.1);
+  g2.strokeStyle='#5a3820aa';g2.lineWidth=.16;g2.lineCap='round';g2.beginPath();
+  for(const s of scratch){if(s[3]==null||s[4]!==ink.length){s[3]=near(s[0],s[1]);s[4]=ink.length}if(s[3])continue;const c=Math.cos(s[2])*.55,n=Math.sin(s[2])*.55;for(const o of[-.42,0,.42]){g2.moveTo(s[0]-c-n*o,s[1]-n+c*o);g2.lineTo(s[0]+c-n*o,s[1]+n+c*o)}}g2.stroke();
+  const line=(a,c,lw)=>{g2.strokeStyle=c;g2.lineWidth=lw;g2.lineJoin='round';g2.beginPath();a.forEach((p,i)=>g2[i?'lineTo':'moveTo'](p[0]+Math.sin(p[1]*1.7)*.09,p[1]+Math.sin(p[0]*1.9)*.09));g2.stroke()};
+  line(ink,'#3f2614',2.7);line(ink,'#fdf1d0',2);const fresh=ink.filter(p=>clock-p[2]<3.5);if(fresh.length>1)line(fresh,'#a884ff66',2);line(ink,'#a96a10',.72);line(ink,'#f0b429',.42);
+  for(const[x,z]of gems){g2.fillStyle='#fff6de';g2.strokeStyle='#5a3820';g2.lineWidth=.22;g2.beginPath();g2.arc(x,z,1.5,0,7);g2.fill();g2.stroke();g2.fillStyle='#4aa3e8';g2.strokeStyle='#24527c';g2.beginPath();g2.moveTo(x-.9,z-.25);g2.lineTo(x-.45,z-.8);g2.lineTo(x+.45,z-.8);g2.lineTo(x+.9,z-.25);g2.lineTo(x,z+.95);g2.closePath();g2.fill();g2.stroke()}
+  g2.fillStyle='#c22f28';g2.strokeStyle='#fff6de';g2.lineWidth=.35;g2.beginPath();g2.arc(me.x,me.z,.95,0,7);g2.fill();g2.stroke();g2.globalAlpha=1}
+
+/* ---- play ---- */
+let now,busy=true,route=null,look=V(0,0,-1);
+const spot=r=>r.C.clone().addScaledVector(dirOf(r.heading),-CAM).setY(r.C.y+EYE);
+function showClue(r){$('clue').innerHTML=r.clue.text.split(' ').map(w=>`<span>${w}</span>`).join(' ');$('paths').innerHTML='';r.branches.forEach((b,i)=>{const e=document.createElement('button');e.textContent='Path '+(i+1);e.onclick=()=>choose(i);$('paths').append(e)});busy=false}
+function popRoom(r,d=0){pop(r.set);r.branches.forEach(b=>pop(b.stub))}
+async function read(){for(const s of $('clue').children){s.className='on';await wait(270)}await wait(350)}
+async function choose(i){
+  if(busy)return;busy=true;const r=now,b=r.branches[i];$('note').textContent='The map reads itself';await read();
+  if(!b.good){$('note').textContent='A trap! The labyrinth reforms.';pop(r.set,true);r.branches.forEach(x=>pop(x.stub,true));const t=setInterval(()=>inkFade=Math.max(0,inkFade-.06),40);await wait(850);clearInterval(t);r.branches.forEach(x=>drop(x.stub));drop(r.set);ink=[];scratch=[];gems=[];inkFade=1;now=room(r.C,r.heading);origin();popRoom(now);await wait(1100);$('note').textContent='Read the map. Tap a path.';showClue(now);return}
+  $('note').textContent=b.gem?'This way, to the gem!':'This way!';
+  // round every corner so the walk really follows the turns
+  const s=spot(r),P=b.P,next={C:P[3].clone().addScaledVector(b.d,ENTRY),heading:b.h},end=spot(next),raw=[s,P[0].clone().addScaledVector(b.d,-2.6),P[0],P[0].clone().addScaledVector(b.d,.7),P[1].clone().addScaledVector(b.d,-1.3),P[1],P[2],P[3],end];
+  raw.forEach((p,k)=>{if(k&&k<8)p=raw[k]=p.clone().setY((k<4?r.C.y:P[1].y)+EYE)});
+  const pts=[raw[0]];for(let k=1;k<raw.length-1;k++){const A=raw[k-1],B=raw[k],C=raw[k+1],q=Math.min(1.35,A.distanceTo(B)/2,B.distanceTo(C)/2),u=B.clone().add(A.clone().sub(B).setLength(q)),v=B.clone().add(C.clone().sub(B).setLength(q));for(let t=0;t<=8;t++){const f=t/8;pts.push(u.clone().multiplyScalar((1-f)**2).addScaledVector(B,2*f*(1-f)).addScaledVector(v,f*f))}}pts.push(end);
+  const len=[0];for(let k=1;k<pts.length;k++)len.push(len[k-1]+pts[k].distanceTo(pts[k-1]));
+  const mark=p=>{let m=1e9,l=0;pts.forEach((q,k)=>{const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<m){m=d;l=len[k]}});return l};
+  if(b.gem){const g=new T.Mesh(new T.OctahedronGeometry(.42),new T.MeshLambertMaterial({color:'#4aa3e8',emissive:'#1d5fa8',flatShading:true}));g.position.copy(P[1]).lerp(P[2],.55);g.position.y+=1.35;b.gemMesh=g}
+  route={b,r,next,pts,len,d:0,total:len.at(-1),in:mark(P[0])+1.2,seg2:mark(P[1])+2.2,gem:mark(P[1].clone().lerp(P[2],.55)),pop:mark(P[2])-2.2,done:0}}
+function along(d){const{pts,len}=route;let k=1;while(k<len.length-1&&len[k]<d)k++;const f=Math.min(1,Math.max(0,(d-len[k-1])/((len[k]-len[k-1])||1)));return pts[k-1].clone().lerp(pts[k],f)}
+function walk(dt){
+  const w=route,b=w.b,ease=Math.min(1,.25+w.d/3,.18+(w.total-w.d)/4);w.d=calm?w.total:Math.min(w.total,w.d+dt*6.6*ease);
+  if(b.door)b.door.rotation.y+=(b.open-b.door.rotation.y)*Math.min(1,dt*5);
+  if(b.beast){b.beast.position.y+=(-1.9-b.beast.position.y)*Math.min(1,dt*3.2)}
+  if(w.done<1&&w.d>=w.in){w.done=1;w.r.branches.forEach(x=>drop(x.stub));w.hall=newSet();passage(w.hall,b.P,b.rise);if(b.gemMesh)w.hall.add(b.gemMesh);pieces.forEach(p=>{if(p.set===w.hall){p.o.rotation.x=0}})}
+  if(w.done<2&&w.d>=w.seg2){w.done=2;drop(w.r.set);w.to=room(w.next.C,w.next.heading);pieces.forEach(p=>{if(p.set!==w.hall)p.o.visible=false})}
+  if(b.gemMesh&&b.gemMesh.visible){b.gemMesh.rotation.y+=dt*2;if(w.d>=w.gem-.7){b.gemMesh.visible=false;gems.push([b.gemMesh.position.x,b.gemMesh.position.z]);$('note').textContent='You got a gem!'}}
+  if(w.done<3&&w.d>=w.pop){w.done=3;popRoom(w.to)}
+  const p=along(w.d);cam.position.copy(p);if(!calm)cam.position.y+=Math.sin(w.d*2.4)*.035;
+  const ah=along(Math.min(w.total,w.d+2.3)),dy=(ah.y-p.y)*.5,t=w.total-w.d<2.4?dirOf(w.next.heading):ah.sub(p).setY(dy).normalize();look.lerp(t,calm?1:Math.min(1,dt*6)).normalize();
+  track(p.x,p.z);
+  if(w.d>=w.total){drop(old);old=w.hall;now=w.to;route=null;look.copy(dirOf(now.heading));setTimeout(()=>{$('note').textContent='Read the map. Tap a path.';showClue(now)},calm?0:500)}}
+let old=null;
+function origin(){const p=spot(now).addScaledVector(dirOf(now.heading),-4);for(let k=0;k<10;k++)track(p.x+dirOf(now.heading).x*k*.42,p.z+dirOf(now.heading).z*k*.42)}
+const ray=new T.Raycaster(),hitAt=e=>{const b=gl.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),cam);const h=ray.intersectObjects(now.branches.map(x=>x.hit).map(o=>(o.visible=true,o)))[0];now.branches.forEach(x=>x.hit.visible=false);return h?h.object.userData.i:-1};
+gl.domElement.addEventListener('click',e=>{if(!busy){const i=hitAt(e);if(i>=0)choose(i)}});
+gl.domElement.addEventListener('pointermove',e=>{gl.domElement.style.cursor=!busy&&hitAt(e)>=0?'pointer':''});
+addEventListener('keydown',e=>{const i=+e.key-1;if(!busy&&now.branches[i])choose(i)});
+function size(){const w=view.clientWidth,h=view.clientHeight,a=w/h;gl.setSize(w,h,false);cam.aspect=a;cam.fov=Math.min(82,2*Math.atan(Math.tan(37*PI/180)/a)*180/PI);cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(view);size();
+let prev=performance.now();
+function frame(t){const dt=Math.min(.05,(t-prev)/1000);prev=t;clock+=dt;if(route)walk(dt);movePieces();
+  if(!route)cam.position.lerp(spot(now),.1);
+  cam.lookAt(cam.position.clone().add(look).add(V(0,.03,0)));sky.position.set(cam.position.x,cam.position.y-EYE,cam.position.z);
+  moon.position.copy(cam.position).add(V(9,20,9));moon.target.position.copy(cam.position).addScaledVector(look,5);lamp.position.copy(cam.position).addScaledVector(look,3.2).add(V(0,1,0));
+  if(!calm)swing.forEach((g,i)=>g.rotation.z=Math.sin(clock*1.3+i)*.07);
+  gl.render(scene,cam);drawMap(cam.position);requestAnimationFrame(frame)}
+now=room(V(0,0,0),0);cam.position.copy(spot(now));origin();requestAnimationFrame(frame);
+setTimeout(()=>popRoom(now),250);setTimeout(()=>showClue(now),1500);
+</script></body></html>

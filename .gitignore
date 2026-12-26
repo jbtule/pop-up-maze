@@ -1,0 +1,8 @@
+node_modules/
+__pycache__/
+.DS_Store
+.wrangler/
+_site/
+_audio/
+_clips/
+audio.json

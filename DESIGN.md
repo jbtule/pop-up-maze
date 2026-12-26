@@ -1,0 +1,176 @@
+# Pop-Up Maze: design
+
+Marked **(proposed)** where it was suggested but not confirmed. Change those freely if play says so.
+
+## 1. A run
+1. A new labyrinth is planned in secret, start to center. The bag is empty.
+2. In each room a clue inks itself onto the map. No timer.
+3. The player taps a path. The choice is locked.
+4. The map reads the clue aloud and lights each word.
+5. **Right:** walk the passage, around its turns, to the next room. The map inks the way walked.
+6. **Wrong:** *SNAP!* The walls fold flat. With treasure in the bag: "Give it up to stay, or take it
+   home and start again?" Otherwise it reforms and they're back at the start.
+7. **The center is the win.** They get one pick from the shop, and the finished map is saved.
+
+Spoken lines are few: "Read the map. Pick a path." / "It's a trap! ..." / "You found a treasure!" /
+"You made it!"
+
+**Length:** long; the center should not be easy to reach. 15 choices for the first few wins, then 20
+**(proposed)**. For a player who reads 9 clues in 10 correctly:
+
+| Choices | With no treasure | With three to spend |
+| --- | --- | --- |
+| 15 | about 1 in 5 | about 9 in 10 |
+| 20 | about 1 in 8 | about 8 in 10 |
+
+So treasure is what makes the center reachable. Put a treasure clue in the first five rooms
+**(proposed)**. If a player keeps getting reset, add more treasure on the way rather than shortening
+the maze or easing the reading **(proposed; wait and see if it's needed)**. Leaving mid-run keeps
+their place **(proposed)**.
+
+## 2. Clues, sight words mode
+| Kind | Example | Paths |
+| --- | --- | --- |
+| Go | Go to the frog. | 3 or more |
+| Way | Go up. | 3 or more |
+| Warning | Do not go to the cat. Go to the dog. | 3 or more |
+| Trap | The red door is a trap. Go to the blue door. | 3 or more |
+| Left to work out | The frog is a trap. The pig is not. | 3 or more |
+| Treasure | Go to the frog. Or go to the red door to get a gem. | 4 |
+
+- **Treasure clues have two right answers.** The clue says which one has the treasure. Both go on.
+  Four paths, so a guess is no better than even.
+- Warnings go first, last or in the middle. Never the same kind twice in a row.
+- Treasure words are never also path words.
+
+**Words by level (proposed).** Each level keeps the earlier words.
+1. go, to, the, up, down, red, blue, big, cat, dog
+2. in, is, a, not, do, run, stop, bad, box, frog
+3. trap, or, get, gem, egg, hid, little, jump, over
+4. lost, dark, gold, crown, door, cave, left, right
+
+The prototype also uses green, yellow, pig and owl; place them in a level or leave them out. More words
+are needed for the treasures (section 4).
+
+## 3. Clues, riddles mode (later)
+About 5th grade reading. The challenge is working out the meaning. The read-back also says why.
+- Vocabulary: "Avoid the ancient and the fragile. Choose the path that is neither." (a crumbling arch,
+  a glass bridge, a **new iron gate**)
+- Riddle: "I run but never walk. I have a mouth but never speak." (**a river**, a clock, a cave)
+- Treasure: "The bird that hunts by night will lead you on. The one who weaves her own home guards a
+  silver coin." (**an owl**, **a spider**, a rooster, a squirrel)
+- Logic: "One door is safe. Only one sign is true." Red: "I am safe." Blue: "Red is a trap." Green:
+  "I am a trap." (**green**)
+
+Facts about each thing can make riddles by rule; wordplay ones are written by hand. More turns too (30
+choices looked good on a map, but too small for a small screen without zoom).
+
+## 4. Treasure
+- Found only on treasure paths. The bag holds three **(proposed)**.
+- **During a run** one can be spent to stay after a wrong path. Any treasure works; none has powers.
+- **When a run ends, any way it ends,** what's left goes home to its place for good. It can't be taken
+  back out to spend. A spent one doesn't go home, but can be found again.
+- Treasure is found **by type, in order**, so the words get harder:
+
+| Set | Treasures | Its place at home |
+| --- | --- | --- |
+| 1 Gems | red gem, blue gem, big gem | a glowing case |
+| 2 Eggs | red egg, big egg, dragon egg | a warm nest |
+| 3 Cups | red cup, little cup, gold cup | a tall shelf |
+| 4 Coins | old coin, big coin, gold coin | a big chest |
+| 5 Rings | red ring, gold ring, moon ring | a little tree with branches |
+| 6 Wands | black wand, star wand, magic wand | a rack that hums |
+| 7 Crowns | gold crown, star crown, the lost crown | a pillow on a stand, in the middle |
+
+The lost crown is the last treasure, and the final goal.
+
+## 5. Home and the shop
+Each profile has a home.
+- **Treasure places** (one of each, ever) have **fixed spots** and can't be moved. Before it's owned, a
+  spot shows only a faint outline. Treasure with no place yet sits in a pile on the floor.
+- **Decorations** are free-form: as many as they like, anywhere, moved any time. Each does something small
+  when tapped, found out only at home **(proposed)**.
+- **The shop is at the center of the labyrinth.** Reaching it earns one free pick. **Treasure is never
+  traded there.**
+- Three signs, words only, no pictures: a treasure place and two decorations **(proposed)**. A place is
+  offered once they've found a treasure for it, and comes back if not picked. No wrong pick. The voice
+  reads the sign after the choice.
+- A wall for their favorite finished maps **(proposed)**.
+
+## 6. Maps and achievements
+- Every finished map is saved to a **map book**, and that's an achievement in itself.
+- At the center, the rest of the labyrinth inks in around the path: walls, dead ends and all.
+- A spent treasure leaves a faint outline on the map **(proposed)**. A map finished with no wrong paths gets
+  a gold star **(proposed)**. Clues are not kept on saved maps.
+- Other achievements **(proposed)**: first find of each type, a full set, 5/10/25 maps, best room reached,
+  finishing after three or more resets. Named in simple words. Never taken away.
+
+## 7. The maze
+Plan the whole maze before the first room.
+1. Carve a winding route from the edge to the center, covering a bit under half the grid, that visits
+   every part of the page.
+2. Space the choice rooms along it, about 5 steps apart.
+3. Fill the rest with dead ends growing from those rooms (recursive backtracker). These are the wrong paths.
+4. On treasure clues, one wrong path becomes a small loop that rejoins the route.
+5. Throw out a poor one and try again. Have the next maze ready, so a reset never waits.
+
+`design/maze/maze_samples.py` does 1, 2, 3 and 5 and drew `design/sample-maps.png`. 15 choices on a 13 × 13
+grid and 20 on 15 × 15 looked best. It keeps trying at random until one fits, which took hundreds of tries
+at 15 choices and thousands at 20, so **the game needs a smarter way to pick the route** or a web worker
+making them ahead.
+
+**From grid to rooms:** a grid cell has only three ways on, and treasure clues need four, so choice rooms
+must be bigger than passages. The prototype fans its branches out at 34 to 42 degrees, then turns each one
+out of sight. The real game has to join that to the planned maze so the map stays true. Stairs only change
+the height you see; plan the maze flat.
+
+**Clues and rooms:** draw a clue from the recorded pool, then put the matching things on the paths. Only
+"up" and "down" clues need the room built to suit them.
+
+## 8. The look
+See `prototype/` and `design/room-sketch.jpg`.
+- **A moonlit stone labyrinth built like a pop-up book.** White cut-paper edges, shadows between layers,
+  moon and stars on strings, lanterns and ivy at every fold.
+- **Rooms are real forks:** you see down each passage to where it bends. Animals and doors stand at the
+  mouths. Same lantern at every fold, so light gives nothing away.
+- **Moving:** WebGL (three.js), first person, gliding around every turn. The next room pops up as you come
+  round the last corner.
+- **Wrong:** everything folds flat, then new walls pop up.
+- **The map** is always at the side (on top on a phone held upright): torn parchment, hand-inked walls with
+  scratch marks, a gold path, new ink glowing purple before it dries. The clue is at the top in large plain
+  letters with nothing behind it.
+- **Title:** could pop up off the page.
+
+## 9. Voice
+- Recorded with Kokoro (`af_heart`), as in the other games.
+- **A pool of about 3,000 whole clues (proposed),** made by the build from the patterns and word lists. The
+  game draws from the pool, so every clue has a recording. That's about 150 labyrinths of 20.
+- In sprites by level and mode, loaded only as needed, as Sumgeon does. At about 8 KB a second and 3 seconds
+  a clue, roughly 70 MB in all, under 20 MB a level.
+- **Save when each word starts** beside each clip, for the highlighting. Kokoro's per-token durations are
+  already exposed in both games' `scripts/audio/kokoro_core.py`. **Try this first:** it's the least proven part.
+
+## 10. Saving and sync
+- Reuse Sumgeon's sealed sync (a QR code links devices, no login), as **its own Worker with its own labels,
+  name and limits**. It shares the Cloudflare account's free limits with the other two.
+- **Maps are small.** Packed layouts measured about 150 bytes each at 20 choices (`design/maze/map_size.py`),
+  so 300 a player is about 45 KB of Sumgeon's 64 KB limit. If a book fills, keep favorites, gold stars and
+  the newest.
+- **Save the layout, not the random seed,** or improving the maze maker would change old maps.
+- A finished map never changes, so merging is a union by id. A run in progress stays on its device.
+
+## 11. Build order
+1. The planned maze, walked in the prototype's style, with a map that stays true.
+2. Clues, traps, resets, and a center to reach. **Playable: try it with the kids here.**
+3. Voice and highlighting.
+4. Profiles, saving, treasure and spending it to stay.
+5. The map book and achievements.
+6. Home and shop.
+7. Offline and sync.
+8. Riddles mode.
+
+## 12. Still open
+- What kind of home, and who runs the shop. The kids get to pick.
+- What "down" looks like: a ladder or a slide sticking up. Stairs down look like a hole from across a room.
+- Whether an iPad runs the 3D smoothly.
+- Whether the sight-word levels move up by themselves, or a grown-up picks.
