@@ -123,8 +123,8 @@ Inside the cottage:
   reads the sign after the choice.
 - A wall for their favorite finished maps **(proposed)**.
 
-**The enchantress** folds the labyrinth. She has fairy wings of folded paper, and lives in the tower. Sketch:
-`design/enchantress.jpg` (and `.svg`); her look isn't approved yet.
+**The enchantress** folds the labyrinth. She has fairy wings of folded paper, and lives in the tower. Her look is
+approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
 - **Voice:** `af_bella`, the quip voice in the other two games. The map's voice stays `af_heart`, so it's
   clear who is talking: the map reads, she reacts.
 - **At the tower** she welcomes them and offers the gifts: "You found me! Pick a gift."

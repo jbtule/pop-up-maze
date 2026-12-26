@@ -67,7 +67,8 @@ itself, there's no voice, and its words light up on a fixed timer. Its performan
 on an iPad.
 
 **The start screen** (the hill, cottage and tower) is approved too: `design/hill-*.jpg`, with the drawings as
-`.svg`. In the game it should be 3D in the prototype's paper style.
+`.svg`. In the game it should be 3D in the prototype's paper style. So is **the enchantress** and her gift table:
+`design/enchantress.jpg` and `.svg`.
 
 ## Checks worth having early
 - Every clue the game can make has a recording, and uses only its level's words.
