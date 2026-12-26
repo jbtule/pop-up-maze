@@ -4,19 +4,21 @@ A reading game set in a magical labyrinth built like a pop-up book. A magic map 
 words; the player reads it and picks a path. Right, and the map inks in the way they walked. Wrong,
 and the whole labyrinth folds flat and pops up new.
 
-**Status:** being built. You can walk a planned labyrinth to its center, with stand-in clues and no voice yet.
+**Status:** being built. You can read your way through a labyrinth to its center. There's no voice yet, and
+treasure can be found but not kept.
 
 | Where | What |
 | --- | --- |
 | [CLAUDE.md](CLAUDE.md) | The rules to follow when building it |
 | [DESIGN.md](DESIGN.md) | The full design, the build order, and what's still open |
 | [prototype/](prototype/) | The walk test: branching rooms, walking the turns, the live map |
-| [js/](js/) | The game's code. The maze planner, the walk, and the map |
+| [js/](js/) | The game's code. The maze planner, the clues, the walk, and the map |
 | [design/](design/) | A room sketch, sample maps, and the code that made the mazes |
 
 To try the walk test, run `python3 -m http.server 8000` here, then open
 http://localhost:8000/prototype/. The game so far is at http://localhost:8000/. Both load three.js and a font from
-the web. Adding `?seed=3` to the game gives the same mazes each time, for testing.
+the web. Adding `?seed=3` to the game gives the same mazes each time and
+`?level=3` starts at that level, for testing.
 
 ## License
 

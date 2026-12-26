@@ -1,7 +1,7 @@
 // The paper world: scene, light, sky, and the walls that hinge up from the floor.
 // Taken from prototype/index.html, which is the approved look. Match it.
 import * as T from 'three';
-import { W } from './lines.js';
+import { W, DROP, SLIDE, slideAt } from './lines.js';
 export const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
 const PI=Math.PI;
 export const H=4.3,EYE=1.75; // wall height, eye height
@@ -82,9 +82,21 @@ export function passage(set,pts,rise,from=0){
   for(let i=from;i<pts.length-1;i++){const mid=pts[i].clone().add(pts[i+1]).multiplyScalar(.5),lo=Math.min(pts[i].y,pts[i+1].y),h=H+Math.abs(pts[i+1].y-pts[i].y);
     for(const s of[l,r]){const c=s[i].clone().add(s[i+1]).multiplyScalar(.5);wall(set,s[i],s[i+1],lo,h,c.clone().multiplyScalar(2).sub(mid),.1+i*.12)}
     if(i<pts.length-2)endLamp(set,pts[i],pts[i+1],pts[i+2],.35+i*.12);
-    if(i===0&&rise){const n=9,d=pts[1].clone().sub(pts[0]).setY(0),L=d.length(),u=d.clone().normalize();for(let k=0;k<n;k++){const g=new T.Group();g.position.copy(pts[0]).addScaledVector(u,.8+(k+.5)*(L-2.2)/n);g.rotation.y=Math.atan2(-u.x,-u.z);set.add(g);const y=(k+1)*rise/n;mesh(new T.BoxGeometry(W,y,(L-2.2)/n+.02),k%2?cap:floorM,g,0,y/2,0);mesh(new T.BoxGeometry(W,.05,.08),cream,g,0,y+.01,(L-2.2)/n/2)}
+    if(i===0&&rise<0)slide(set,pts[0],pts[1],l[1],r[1]);
+    else if(i===0&&rise){const n=9,d=pts[1].clone().sub(pts[0]).setY(0),L=d.length(),u=d.clone().normalize();for(let k=0;k<n;k++){const g=new T.Group();g.position.copy(pts[0]).addScaledVector(u,.8+(k+.5)*(L-2.2)/n);g.rotation.y=Math.atan2(-u.x,-u.z);set.add(g);const y=(k+1)*rise/n;mesh(new T.BoxGeometry(W,y,(L-2.2)/n+.02),k%2?cap:floorM,g,0,y/2,0);mesh(new T.BoxGeometry(W,.05,.08),cream,g,0,y+.01,(L-2.2)/n/2)}
       floor(set,[l[0],l[1],r[1],r[0]],pts[0].y);const e=pts[1].clone().addScaledVector(u,-1.4),z=V(-u.z,0,u.x).multiplyScalar(W/2);floor(set,[e.clone().sub(z),l[1],r[1],e.clone().add(z)],pts[1].y+.005)}
     else floor(set,[l[i],l[i+1],r[i+1],r[i]],pts[i+1].y)}}
+// A paper slide: a few steps up to a hoop, then down. The top stands up so it can be seen from across the room
+function slide(set,a,b,l,r){
+  const u=b.clone().sub(a).setY(0),L=u.length(),g=new T.Group(),plum=mat({color:'#8f62b8'}),run=mat({color:'#fbe3ee'});u.normalize();
+  g.position.copy(a);g.rotation.y=Math.atan2(-u.z,u.x);set.add(g);
+  const N=36,end=L-SLIDE.stop,strip=(from,up,wide,z,m)=>{const s=new T.Shape();s.moveTo(from,-DROP);for(let k=0;k<=N;k++){const t=from+(end-from)*k/N;s.lineTo(t,Math.max(-DROP,slideAt(t,L))+up)}s.lineTo(end,-DROP);s.closePath();mesh(new T.ExtrudeGeometry(s,{depth:wide,bevelEnabled:false}),m,g,0,0,z-wide/2)};
+  strip(SLIDE.climb[1],0,W,0,cap);strip(SLIDE.climb[1],.04,1.7,0,run);for(const z of[-.95,.95]){strip(SLIDE.climb[1],.42,.16,z,plum);strip(SLIDE.climb[1],.47,.05,z,cream)}
+  const[c0,c1]=SLIDE.climb,n=3,w=(c1-c0)/n;for(let k=0;k<n;k++){const y=(k+1)*SLIDE.top/n;mesh(new T.BoxGeometry(w+.01,y+DROP,W),k%2?cap:floorM,g,c0+(k+.5)*w,(y-DROP)/2,0);mesh(new T.BoxGeometry(.08,.05,W),cream,g,c0+k*w,y+.01,0)}
+  mesh(new T.BoxGeometry(c0+.02,DROP,W),cap,g,c0/2,-DROP/2-.01,0);
+  const hoop=(R,d,m)=>{const q=new T.Shape(),h=2.45;archPath(q,0,R*2,h);q.lineTo(R-.16,0);q.lineTo(R-.16,h-R);q.absarc(0,h-R,R-.16,0,PI,false);q.lineTo(-R+.16,0);q.closePath();const o=mesh(new T.ExtrudeGeometry(q,{depth:d,bevelEnabled:false,curveSegments:18}),m,g,1.08,SLIDE.top,0);o.rotation.y=PI/2;o.position.x-=d/2};
+  hoop(1.08,.2,plum);hoop(1.13,.08,cream);
+  const e=a.clone().addScaledVector(u,end-.05),z=V(-u.z,0,u.x).multiplyScalar(W/2);e.y=b.y+.005;floor(set,[e.clone().sub(z),l,r,e.clone().add(z)],b.y+.005)}
 function endLamp(set,a,b,c,delay){                       // on the far wall of a turn, facing back down the passage
   const u=b.clone().sub(a).setY(0).normalize(),w=c.clone().sub(b).setY(0).normalize(),n=u.clone().addScaledVector(w,-u.dot(w)).normalize(),g=new T.Group();
   g.position.copy(b).addScaledVector(u,W/2/u.dot(n)).addScaledVector(n,-.12);g.rotation.y=Math.atan2(-n.x,-n.z);set.add(g);
