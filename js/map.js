@@ -6,6 +6,7 @@ import { inkTrinket } from './trinket.js';
 const cv=document.getElementById('map'),g2=cv.getContext('2d');let ink=[],scratch=[],gems=[],stubs=[],inkFade=1;
 const close=(p,s)=>(p[0]-s[0])**2+(p[1]-s[1])**2<2.1;
 export const wipe=()=>{ink=[];scratch=[];gems=[];stubs=[];inkFade=1};
+export const treasures=()=>gems;
 export const fade=by=>inkFade=Math.max(0,inkFade-by);
 export const addTreasure=(x,z,name)=>gems.push([x,z,name]);
 // lines: the corners of each path, from the middle of the room. The map shows the same length of every one
