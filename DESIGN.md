@@ -145,7 +145,8 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
 
 ## 6. Maps and achievements
 - Every finished map is saved to a **map book**, and that's an achievement in itself.
-- At the center, the rest of the labyrinth inks in around the path: walls, dead ends and all.
+- At the center, a card shows the finished map: the rest of the labyrinth inks in around the path, walls, dead ends
+  and all, just as it was planned (`js/card.js`). It's drawn from the plan alone, so saved maps can use it too.
 - A spent treasure leaves a faint outline on the map **(proposed)**. A map finished with no wrong paths gets
   a gold star **(proposed)**. Clues are not kept on saved maps.
 - Other achievements **(proposed)**: first find of each type, a full set, 5/10/25 maps, best room reached,

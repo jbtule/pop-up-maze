@@ -3,12 +3,13 @@ import * as T from 'three';
 import { CAM, ENTRY, SLIDE, slideAt, exitLine, hallLine, entranceLine, placeRoom } from './lines.js';
 import { EYE, V, dirOf, view, scene, cam, gl, sky, moon, lamp, swing, pieces, clock, tick, pop, movePieces, newSet, drop, passage } from './paper.js';
 import { room, court } from './room.js';
-import { track, drawMap, wipe, fade, addTreasure, addPassed } from './map.js';
+import { track, drawMap, wipe, fade, addTreasure, addPassed, treasures } from './map.js';
 import { chooseClue, newMemory, rest } from './clue.js';
 import { LEVELS } from './words.js';
 import { TREASURES, pickTreasure, nowFound } from './treasure.js';
 import { trinket } from './trinket.js';
 import { warm } from './warm.js';
+import { drawCard } from './card.js';
 import { seeded } from './maze.js';
 
 const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
@@ -44,7 +45,7 @@ function unlock() {
   if (testing === null) save(KEY, level);
   return true;
 }
-let maze, now = null, hall = null, route = null, busy = true, look = V(0, 0, -1), whole = 0, won = false;
+let maze, now = null, hall = null, route = null, busy = true, look = V(0, 0, -1), whole = 0, won = false, went = [];
 const stand = r => r.C.clone().addScaledVector(dirOf(r.heading), -CAM).setY(r.C.y + EYE);
 const popRoom = r => { pop(r.set); r.branches?.forEach(b => pop(b.stub)); };
 const dropRoom = r => { if (!r) return; r.branches?.forEach(b => drop(b.stub)); drop(r.set); };
@@ -54,7 +55,7 @@ async function begin() {
   maze = await nextMaze();
   const line = entranceLine(maze).map(p => V(p.x, 0, p.z)), h = newSet();
   passage(h, line, 0);
-  drop(hall); hall = null; wipe(); whole = 0; won = false;
+  drop(hall); hall = null; wipe(); whole = 0; won = false; went = [];
   cam.position.copy(line[0]).setY(EYE); look.copy(line[1]).sub(line[0]).normalize();
   if (calm) pieces.forEach(p => { if (p.set === h) { p.o.rotation.x = 0; } }); else { pop(h); await wait(1100); }
   say('Find the center!');
@@ -79,6 +80,7 @@ async function choose(i) {
   await readAloud();
   rest(memory, r.clue.text);
   if (!line) return trap(r);
+  went[r.k] = i;
   const gem = maze.rooms[r.k].exits[i].treasure && r.clue.treasure;
   say(gem ? `This way, to the ${gem}!` : 'This way!');
   const y = r.C.y + b.rise, P = line.map((p, j) => V(p.x, j ? y : r.C.y, p.z)), h = newSet();
@@ -170,15 +172,26 @@ function walk(dt) {
   track(p.x, p.z);
   if (w.d >= w.total) {
     now = w.to; route = null;
-    if (w.last) { won = true; $('clue').textContent = 'You made it!'; say(unlock() ? 'New words! Tap to play again.' : 'Tap to play again.'); setTimeout(() => { busy = false; }, 1200); return; }
+    if (w.last) { won = true; $('clue').textContent = 'You made it!'; say('Find the center!'); finish(unlock()); return; }
     look.copy(dirOf(now.heading));
     setTimeout(() => { say(RULES); showClue(now); }, calm ? 0 : 500);
   }
 }
 const lineEnd = w => { const p = w.pts.at(-1).clone().addScaledVector(dirOf(w.next.heading), -.9); return p; };
 
+/* ---- the card for finishing: the whole maze inks in around the way they walked ---- */
+async function finish(more) {
+  await wait(calm ? 600 : 2600);                          // time to look up at the tower
+  $('more').hidden = !more; $('card').hidden = false; $('again').focus({ preventScroll: true });
+  const found = [...treasures()], draw = k => drawCard($('whole'), maze, went, found, k), t0 = performance.now();
+  if (calm) { draw(1); return; }
+  const step = t => { const k = Math.min(1, Math.max(0, (t - t0 - 700) / 1800)); draw(k); if (k < 1 && !$('card').hidden) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+$('again').onclick = () => { $('card').hidden = true; $('start').hidden = false; };
+addEventListener('resize', () => { if (!$('card').hidden) drawCard($('whole'), maze, went, treasures()); });
+
 /* ---- a plain start screen, until the hill is built ---- */
-function again() { busy = true; $('start').hidden = false; }
 $('go').onclick = () => { $('start').hidden = true; dropRoom(now); now = null; $('clue').textContent = ''; say('Unfolding the labyrinth'); begin(); };
 
 /* ---- touch, mouse, keys. The pointer changes the same way over every path ---- */
@@ -192,9 +205,9 @@ function hitAt(e) {
   boxes.forEach(o => { o.visible = false; });
   return h ? h.object.userData.i : -1;
 }
-gl.domElement.addEventListener('click', e => { if (busy) return; if (won) return again(); const i = hitAt(e); if (i >= 0) choose(i); });
+gl.domElement.addEventListener('click', e => { if (busy) return; const i = hitAt(e); if (i >= 0) choose(i); });
 gl.domElement.addEventListener('pointermove', e => { gl.domElement.style.cursor = !busy && !won && hitAt(e) >= 0 ? 'pointer' : ''; });
-addEventListener('keydown', e => { if (busy) return; if (won) { if (e.key === 'Enter' || e.key === ' ') again(); return; } const i = +e.key - 1; if (now.branches[i]) choose(i); });
+addEventListener('keydown', e => { if (busy) return; const i = +e.key - 1; if (now.branches[i]) choose(i); });
 
 function size() {
   const w = view.clientWidth, h = view.clientHeight, a = w / h;
