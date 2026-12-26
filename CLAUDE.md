@@ -26,7 +26,8 @@ through. So:
 5. **Every clue needs its whole sentence.** Traps share words with the clue (red door / blue door). At
    least one path isn't mentioned at all. Warnings move around, so "pick the last thing named" fails.
 6. **A wrong path reforms the labyrinth**: new maze, new clues, back to the start. Spending a treasure
-   to stay keeps their place but gives a **new** clue and paths, never a second try.
+   to stay puts them back before the wrong turn, in the same maze with the same right path. They've heard
+   which one it is, so the treasure buys them past that room. That's the one exception to reading.
 7. **A clue that was read aloud rests** for a while before it can come up again.
 
 If a feature would let a player get through without reading, don't add it.

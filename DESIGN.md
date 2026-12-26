@@ -71,6 +71,8 @@ choices looked good on a map, but too small for a small screen without zoom).
 ## 4. Treasure
 - Found only on treasure paths. The bag holds three **(proposed)**.
 - **During a run** one can be spent to stay after a wrong path. Any treasure works; none has powers.
+  The clue read aloud has already told them which path is right, so in effect **a treasure buys them past that
+  room**. That's decided, and it's the one way on without reading.
 - **When a run ends, any way it ends,** what's left goes home to its place for good. It can't be taken
   back out to spend. A spent one doesn't go home, but can be found again.
 - Treasure is found **by type, in order**, so the words get harder:
@@ -161,7 +163,8 @@ use 31 x 31 cells and 20 use 37 x 37. Stairs only change the height you see; the
 
 The older `design/maze/maze_samples.py` drew `design/sample-maps.png`, where a room is only a dot.
 
-**Spending a treasure** puts them back before the wrong turn: same room, same maze, nothing planned again.
+**Spending a treasure** puts them back before the wrong turn: same room, same maze, same right path, nothing
+planned again.
 
 **Clues and rooms:** draw a clue from the recorded pool, then put the matching things on the paths. Only
 "up" and "down" clues need the room built to suit them.
@@ -211,6 +214,4 @@ See `prototype/` and `design/room-sketch.jpg`.
 
 ## 12. Still open
 - Whether an iPad runs the 3D smoothly. The prototype ran smoothly on an iPhone.
-- After a treasure is spent, the clue just read aloud has told them which path was right. If the new clue's
-  answer is in the same place, they can take it without reading.
 - Whether the sight-word levels move up by themselves, or a grown-up picks.
