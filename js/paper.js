@@ -64,8 +64,11 @@ export function drop(set){if(!set)return;scene.remove(set);set.traverse(o=>o.geo
 export const mesh=(g,m,par,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;par.add(o);return o};
 export function archPath(p,x,w,h,cw){const r=w/2;p.moveTo(x-r,0);p.lineTo(x-r,h-r);p.absarc(x,h-r,r,PI,0,true);p.lineTo(x+r,0);return p}
 export const AW=2.5,AH=3.15;
+// Which stone a wall has goes by where it stands, not chance: a passage seen from the room is built again in full once
+// they're in it, and has to look the same
+function stoneAt(a,b){const h=Math.atan2(b.z-a.z,b.x-a.x),n=Math.sin(Math.round(a.x*7.3)*12.9898+Math.round(a.z*7.3)*78.233+Math.round(Math.cos(h)*9.1)*37.719+Math.round(Math.sin(h)*9.1)*51.137)*43758.5453;return walls[Math.floor((n-Math.floor(n))*walls.length)]}
 // A wall from a to b. out: a point outside it, the way it folds. arch: cut a doorway in the middle
-export function wall(set,a,b,y,h,out,delay,arch,m=pick(walls)){
+export function wall(set,a,b,y,h,out,delay,arch,m=stoneAt(a,b)){
   const L=Math.hypot(b.x-a.x,b.z-a.z),g=new T.Group();g.position.set(a.x,y,a.z);g.rotation.y=Math.atan2(-(b.z-a.z),b.x-a.x);
   const n=V(Math.sin(g.rotation.y),0,Math.cos(g.rotation.y)),sign=n.dot(V(out.x-a.x,0,out.z-a.z))>0?1:-1,p=hinge(set,delay,sign);
   const s=new T.Shape();s.moveTo(0,0);if(arch){s.lineTo(L/2-AW/2,0);s.lineTo(L/2-AW/2,AH-AW/2);s.absarc(L/2,AH-AW/2,AW/2,PI,0,true);s.lineTo(L/2+AW/2,0)}s.lineTo(L,0);s.lineTo(L,h);s.lineTo(0,h);s.closePath();
