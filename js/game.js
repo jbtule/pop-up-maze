@@ -3,9 +3,11 @@ import * as T from 'three';
 import { CAM, ENTRY, SLIDE, slideAt, hallLine, entranceLine, placeRoom } from './lines.js';
 import { EYE, V, dirOf, view, scene, cam, gl, sky, moon, lamp, swing, pieces, clock, tick, pop, movePieces, newSet, drop, passage } from './paper.js';
 import { room, court } from './room.js';
-import { track, drawMap, wipe, fade, addGem } from './map.js';
+import { track, drawMap, wipe, fade, addTreasure } from './map.js';
 import { chooseClue, newMemory, rest } from './clue.js';
 import { LEVELS } from './words.js';
+import { TREASURES, pickTreasure, nowFound } from './treasure.js';
+import { trinket } from './trinket.js';
 import { seeded } from './maze.js';
 
 const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
@@ -27,12 +29,17 @@ const nextMaze = async () => { const m = await coming; coming = plan(); return m
 // Reaching the center unlocks the next level's words, and nothing else does. Kept on the device for now;
 // profiles will take this over. ?level= is for testing and saves nothing.
 const testing = new URLSearchParams(location.search).get('level'), KEY = 'pop-up-maze.level', LAST = LEVELS.length;
-let level = Math.min(LAST, Math.max(1, Math.floor(testing ?? stored()) || 1)), memory = newMemory();
-function stored() { try { return localStorage.getItem(KEY); } catch { return 1; } }
+let level = Math.min(LAST, Math.max(1, Math.floor(testing ?? stored(KEY)) || 1)), memory = newMemory();
+function stored(key) { try { return localStorage.getItem(key); } catch { return null; } }
+function save(key, value) { try { localStorage.setItem(key, value); } catch { /* private browsing: it lasts until the page closes */ } }
+// How many treasure words have come in: the next one joins when the newest is found (js/treasure.js)
+const FOUND = 'pop-up-maze.treasures', asked = new URLSearchParams(location.search).get('treasures');
+let found = Math.min(TREASURES.length, Math.max(0, Math.floor(asked ?? stored(FOUND)) || 0));
+function learn(name) { found = nowFound(found, name); if (asked === null) save(FOUND, found); }
 function unlock() {
   if (level === LAST) return false;
   level++;
-  if (testing === null) try { localStorage.setItem(KEY, level); } catch { /* private browsing: it lasts until the page closes */ }
+  if (testing === null) save(KEY, level);
   return true;
 }
 let maze, now = null, hall = null, route = null, busy = true, look = V(0, 0, -1), whole = 0, won = false;
@@ -53,6 +60,7 @@ async function begin() {
 }
 
 function showClue(r) {
+  $('clue').className = r.clue.text.split(' ').length > 14 ? 'long' : ''; // a little smaller on a phone, so it fits
   $('clue').innerHTML = r.clue.text.split(' ').map(w => `<span>${w}</span>`).join(' ');
   $('paths').innerHTML = '';
   r.branches.forEach((b, i) => { const e = document.createElement('button'); e.textContent = 'Path ' + (i + 1); e.onclick = () => choose(i); $('paths').append(e); });
@@ -68,12 +76,13 @@ async function choose(i) {
   await readAloud();
   rest(memory, r.clue.text);
   if (!line) return trap(r);
-  const gem = maze.rooms[r.k].exits[i].treasure;
-  say(gem ? 'This way, to the gem!' : 'This way!');
+  const gem = maze.rooms[r.k].exits[i].treasure && r.clue.treasure;
+  say(gem ? `This way, to the ${gem}!` : 'This way!');
   const y = r.C.y + b.rise, P = line.map((p, j) => V(p.x, j ? y : r.C.y, p.z)), h = newSet();
   passage(h, P, b.rise);
   h.visible = false;
   pieces.forEach(p => { if (p.set === h) p.o.rotation.x = 0; });
+  b.treasure = gem;
   travel({ line: P, hall: h, from: r, b, gem, k: r.k + 1, y });
 }
 
@@ -92,7 +101,7 @@ function firstLeg([a, z], b) {
   const at = (t, y) => a.clone().addScaledVector(b.d, t).setY(y + EYE), L = Math.hypot(z.x - a.x, z.z - a.z);
   if (b.rise >= 0) return [at(.7, a.y), at(L - 1.3, z.y)];
   const out = [];
-  for (let t = SLIDE.climb[1]; t < L - SLIDE.stop + .01; t += .3) out.push(at(t, a.y + slideAt(t, L) - (t > SLIDE.from ? .5 : 0)));
+  for (let t = .2; t < L - SLIDE.stop + .01; t += .3) out.push(at(t, a.y + slideAt(t, L) - Math.min(.5, Math.max(0, t - SLIDE.from))));
   return [...out, at(L - .4, z.y)];
 }
 
@@ -118,7 +127,7 @@ function travel({ line, hall: h, from, b, gem, k, y }) {
   const away = from ? mark(line[1]) + 2.2 : 0;            // round the first bend: the old room is out of sight
   route = { from, b, h, next, k, y, last, pts, len, d: 0, total: len.at(-1), done: 0, in: from ? mark(line[0]) + 1.2 : 0, away, slide: b?.rise < 0 ? [mark(line[0]) + SLIDE.from, mark(line[1]) - SLIDE.stop] : null, pop: Math.max(away + .1, mark(line.at(-2)) - 2.2) };
   if (gem) {
-    const g = new T.Mesh(new T.OctahedronGeometry(.42), new T.MeshLambertMaterial({ color: '#4aa3e8', emissive: '#1d5fa8', flatShading: true }));
+    const g = trinket(gem);
     g.position.copy(line[1]).lerp(line[2], .55).setY(line[1].y + 1.35); h.add(g);
     route.gem = g; route.gemAt = mark(g.position);
   }
@@ -141,11 +150,11 @@ function walk(dt) {
     w.done = 2;
     if (w.from) { drop(w.from.set); drop(hall); }
     if (w.last) w.to = court(lineEnd(w), w.next.heading, w.y);
-    else { const clue = chooseClue(level, maze.rooms[w.k].exits, memory, random); w.to = room(maze, w.k, w.y, clue.items); w.to.clue = clue; }
+    else { const clue = chooseClue(level, maze.rooms[w.k].exits, memory, random, pickTreasure(found, random)); w.to = room(maze, w.k, w.y, clue.items); w.to.clue = clue; }
     pieces.forEach(p => { if (p.set !== w.h) p.o.visible = false; });
     hall = w.h;
   }
-  if (w.gem?.visible) { w.gem.rotation.y += dt * 2; if (w.d >= w.gemAt - .7) { w.gem.visible = false; addGem(w.gem.position.x, w.gem.position.z); say('You got a gem!'); } }
+  if (w.gem?.visible) { w.gem.rotation.y += dt * 2; if (w.d >= w.gemAt - .7) { w.gem.visible = false; addTreasure(w.gem.position.x, w.gem.position.z, b.treasure); say(`You got the ${b.treasure}!`); learn(b.treasure); } }
   if (w.done < 3 && w.d >= w.pop) { w.done = 3; popRoom(w.to); }
   const p = along(w.d);
   if (calm) for (let d = was; d < w.total; d += .4) { const q = along(d); track(q.x, q.z); }

@@ -1,0 +1,19 @@
+// Serves the game for testing: node scripts/serve.mjs [port]. Only this computer can reach it; `tailscale serve`
+// can pass it on to your own devices. Nothing is cached, so a reload always gets the newest version.
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize, sep } from 'node:path';
+
+const root = join(import.meta.dirname, '..'), port = +process.argv[2] || 8124;
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png' };
+const OPEN = ['index.html', 'js', 'prototype', 'design'];  // and nothing else in the folder
+
+createServer(async (req, res) => {
+  try {
+    let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^[/\\]+/, '');
+    if (!path || path.endsWith(sep)) path += 'index.html';
+    if (!OPEN.includes(path.split(sep)[0]) || !TYPES[extname(path)]) throw 0;
+    const body = await readFile(join(root, path));
+    res.writeHead(200, { 'content-type': TYPES[extname(path)], 'cache-control': 'no-store' }).end(body);
+  } catch { res.writeHead(404).end('Not found'); }
+}).listen(port, '127.0.0.1', () => console.log(`http://localhost:${port}/`));

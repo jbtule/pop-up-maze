@@ -2,14 +2,23 @@
 // each one and what the map reads. Riddles will be another file like this one.
 //
 // A thing is just its name: 'red door', 'cat', 'big cat', 'cat in the box', 'cave', 'up', 'down'.
-import { levelOf } from './words.js';
+//
+//   Level 1  one short sentence, naming one place, and it's right
+//   Level 2  longer, and also names a place that isn't the way: "The pig said to go up."
+//   Level 3  warnings and traps
+//   Level 4  the longest: "The cat is a trap. The dog is not."
+//
+// A clue is made of whole sentences. SENTENCES has every one the game can say, so each can be recorded.
+import { levelOf, wordsOf } from './words.js';
+import { TREASURES } from './treasure.js';
 
 const DOORS = ['red door', 'blue door', 'green door', 'yellow door'], BEASTS = ['cat', 'dog', 'pig', 'frog', 'owl'];
 const WAYS = ['up', 'down'], isWay = t => WAYS.includes(t);
 const beastOf = t => BEASTS.find(b => t.split(' ').includes(b));
-// Both sizes come with "little", so the small one can be the answer as often as the big one
-const levelFor = t => (/^(big|little) /.test(t) ? 3 : levelOf('the ' + t));
+const levelFor = t => levelOf('the ' + t);
 const THINGS = [...DOORS, ...BEASTS, ...WAYS, 'cave', ...BEASTS.flatMap(b => [`${b} in the box`, `big ${b}`, `little ${b}`])];
+const LONGEST = [7, 10, 13, Infinity];                    // words in an ordinary clue, by level
+const FROM = { said: 2, saw: 2, like: 2, not: 3, bad: 3, trap: 3, 'left out': 4, side: 4 };
 
 /** Can both be in one room without a name fitting two of them? "The cat" also fits a cat in a box. */
 export function together(a, b) {
@@ -18,52 +27,100 @@ export function together(a, b) {
   return !beast || beast !== beastOf(b) || (/^(big|little) /.test(a) && /^(big|little) /.test(b));
 }
 
-/* ---- every clue there is, so each can be recorded ---- */
+/* ---- every ordinary clue ---- */
 const say = s => s[0].toUpperCase() + s.slice(1) + '.';
 const to = (t, verb = 'go') => (isWay(t) ? `${verb} ${t}` : `${verb} to the ${t}`);
-// Always the same answer for the same words, and even over many
-const flip = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); return ((h ^ (h >>> 13)) & 1) === 1; };
-const both = (key, a, b) => (flip(key) ? `${say(a)} ${say(b)}` : `${say(b)} ${say(a)}`);
+// Always the same pick for the same words, and even over many
+const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); return (h ^ (h >>> 13)) >>> 0; };
+const flip = s => hash(s) % 2 === 1;
+const both = (key, a, b) => (flip(key) ? [say(a), say(b)] : [say(b), say(a)]);
 
 function build() {
-  const all = [], add = (kind, text, good, more = {}) => all.push({ kind, text, good, level: Math.max(levelOf(text), levelFor(good), ...[more.bad, more.gem].filter(Boolean).map(levelFor)), ...more });
+  const all = [];
+  // form: the shape of the sentence, which never comes twice in a row
+  const add = (kind, form, sentences, good, bad) => {
+    const text = sentences.join(' '), long = LONGEST.findIndex(n => wordsOf(text).length <= n) + 1;
+    all.push({ kind, form, sentences, text, good, bad, level: Math.max(levelOf(text), long, FROM[kind] ?? 1, ...[good, bad].filter(t => THINGS.includes(t)).map(levelFor)) });
+  };
   for (const a of THINGS) {
-    add(isWay(a) ? 'way' : 'go', say(to(a)), a);
-    if (!isWay(a)) add('go', say(to(a, 'run')), a);
+    const kind = isWay(a) ? 'way' : 'go', forms = {
+      go: to(a), can: `we can ${to(a)}`, have: `you have to ${to(a)}`, want: `we want to ${to(a)}`,
+      come: isWay(a) ? `come ${a} with me` : `come with me to the ${a}`,
+      ...(isWay(a) ? { jump: `we can jump ${a}`, look: `look ${a} and go ${a}` } : { jump: `jump to the ${a}`, look: `look for the ${a}`, see: `go and see the ${a}`, run: to(a, 'run') }),
+      ...(beastOf(a) ? { play: `play with the ${a}` } : {}),
+    };
+    for (const [form, s] of Object.entries(forms)) add(kind, form, [say(s)], a);
+
+    // Two things named, and only the whole clue says which. Each kind comes both ways round, or the last
+    // thing named would always be the one.
     for (const b of THINGS) {
       if (!together(a, b)) continue;
-      const k = `${a}/${b}/`, verb = flip(k + 'verb') ? 'run' : 'go';
-      add('not', both(k + 'not', `do not ${to(b, verb)}`, to(a, verb)), a, { bad: b });
-      add('gem', flip(k + 'gem') ? `${say(to(a))} ${say(`or ${to(b)} to get the gem`)}` : `${say(`${to(b)} to get the gem`)} ${say(`or ${to(a)}`)}`, a, { gem: b });
+      const k = `${a}/${b}/`, verb = flip(k + 'verb') ? 'run' : 'go', my = flip(k + 'my') ? 'my' : 'the';
+      const add2 = (kind, sentences) => add(kind, kind, sentences, a, b);
+      if (beastOf(b)) {
+        add2('said', [flip(k + 'said') ? say(`${my} ${b} said to ${to(a)}`) : `“${say(to(a)).slice(0, -1)},” said ${my} ${b}.`]);
+        add2('saw', both(k + 'saw', `${my} ${b} saw ${flip(k + 'me') ? 'me' : 'you'}`, to(a)));
+      }
+      if (!isWay(b)) add2('like', both(k + 'like', `we like the ${b}`, to(a)));
+      add2('not', both(k + 'not', `do not ${to(b, verb)}`, to(a, verb)));
       if (isWay(b)) continue;                           // "Up is a trap" isn't how anyone talks
-      add('bad', both(k + 'bad', `the ${b} is bad`, to(a, verb)), a, { bad: b });
-      add('trap', both(k + 'trap', `the ${b} is a trap`, to(a)), a, { bad: b });
-      if (!isWay(a)) add('left out', flip(k + 'out') ? `${say(`the ${b} is a trap`)} ${say(`the ${a} is not`)}` : `${say(`the ${a} is not a trap`)} ${say(`the ${b} is`)}`, a, { bad: b });
+      add2('bad', both(k + 'bad', `the ${b} is bad`, to(a, verb)));
+      add2('trap', both(k + 'trap', `the ${b} is a trap`, to(a)));
+      if (!isWay(a)) add2('left out', leftOut(a, b, flip(k + 'out')));
     }
   }
   // Left and right are about where a path is, not what stands there
   for (const [a, b] of [['left', 'right'], ['right', 'left']]) {
-    add('side', say(`go ${a}`), a);
-    add('side', `${say(`do not go ${b}`)} ${say(`go ${a}`)}`, a, { bad: b });
-    add('side', `${say(`go ${a}`)} ${say(`do not go ${b}`)}`, a, { bad: b });
+    add('side', 'side', [say(`go ${a}`)], a);
+    add('side', 'side', [say(`do not go ${b}`), say(`go ${a}`)], a, b);
+    add('side', 'side', [say(`go ${a}`), say(`do not go ${b}`)], a, b);
   }
   return all;
 }
+const leftOut = (a, b, first) => (first ? [say(`the ${b} is a trap`), say(`the ${a} is not`)] : [say(`the ${a} is not a trap`), say(`the ${b} is`)]);
+
 export const CLUES = build();
 const byGood = new Map();
 for (const c of CLUES) { if (!byGood.has(c.good)) byGood.set(c.good, []); byGood.get(c.good).push(c); }
 
-/* ---- a room's things, chosen without knowing which is right ---- */
+/* ---- treasure clues: two right places, and the same treasures at every level ---- */
 const shuffle = (a, random) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const has = (b, treasure) => say(isWay(b) ? `the ${treasure} is ${b}` : `the ${b} has the ${treasure}`);
 
-export function fillRoom(level, count, random = Math.random) {
+/** a just goes on, b has the treasure, others are the wrong things. One of those is never mentioned. */
+export function treasureClue(level, a, b, others, treasure, random = Math.random) {
+  const pick = list => list[Math.floor(random() * list.length)], easy = shuffle([[say(to(a))], [has(b, treasure)]], random).flat();
+  if (level === 1) return easy;
+  const c = pick(others.filter(t => !isWay(t)));
+  if (level >= 4 && c && !isWay(a)) return shuffle([leftOut(a, c, random() < .5), [has(b, treasure)]], random).flat();
+  const or = pick([[say(to(a)), say(`or ${to(b)} for the ${treasure}`)], [say(`${to(b)} for the ${treasure}`), say(`or ${to(a)}`)]]);
+  if (level === 2) return c ? shuffle([[say(pick([`we like the ${c}`, ...(beastOf(c) ? [`the ${c} saw me`, `my ${c} saw you`] : [])]))], or], random).flat() : or;
+  const no = pick(c ? [`the ${c} is a trap`, `the ${c} is bad`, `do not go to the ${c}`] : others.map(t => `do not ${to(t)}`));
+  return shuffle([[say(no)], or], random).flat();
+}
+
+/** Every sentence the game can say, for recording. */
+export function allSentences() {
+  const out = new Set(CLUES.flatMap(c => c.sentences)), things = THINGS.filter(t => !t.endsWith('box'));
+  for (const t of things) {
+    out.add(say(`or ${to(t)}`));
+    if (beastOf(t)) { out.add(say(`the ${t} saw me`)); out.add(say(`my ${t} saw you`)); }
+    if (!isWay(t)) for (const s of [`we like the ${t}`, `the ${t} is bad`, `the ${t} is a trap`, `the ${t} is not a trap`, `the ${t} is`, `the ${t} is not`]) out.add(say(s));
+    out.add(say(`do not ${to(t)}`));
+    for (const x of TREASURES) { out.add(has(t, x)); out.add(say(`${to(t)} for the ${x}`)); out.add(say(`or ${to(t)} for the ${x}`)); }
+  }
+  return out;
+}
+
+/* ---- a room's things, chosen without knowing which is right ---- */
+export function fillRoom(level, count, random = Math.random, boxes = true) {
   const pick = a => a[Math.floor(random() * a.length)], known = THINGS.filter(t => levelFor(t) <= level);
   const doors = known.filter(t => t.endsWith('door')), beasts = known.filter(t => BEASTS.includes(t)), items = [];
   const add = t => { if (items.length < count && items.every(i => together(i, t))) items.push(t); };
-  // Look-alikes first, so one word is never enough
-  const pairs = [() => shuffle(doors, random).slice(0, 2), () => shuffle(doors, random).slice(0, 2), () => WAYS];
-  if (level >= 2) pairs.push(() => shuffle(beasts, random).slice(0, 2).map(b => `${b} in the box`));
-  if (level >= 3) pairs.push(() => { const b = pick(beasts); return [`big ${b}`, `little ${b}`]; });
+  // Look-alikes first, so one word is rarely enough
+  const pairs = [() => shuffle(doors, random).slice(0, 2), () => WAYS, () => { const b = pick(beasts); return [`big ${b}`, `little ${b}`]; }];
+  if (level >= 2) pairs.push(() => shuffle(doors, random).slice(0, 2));
+  if (level >= 2 && boxes) pairs.push(() => shuffle(beasts, random).slice(0, 2).map(b => `${b} in the box`));
   for (const t of pick(pairs)()) add(t);
   if (count === 4 && random() < .6) for (const t of pick(pairs)()) add(t);
   const singles = [...beasts, ...beasts, ...doors, ...WAYS, ...known.filter(t => t === 'cave')];
@@ -72,32 +129,37 @@ export function fillRoom(level, count, random = Math.random) {
 }
 
 /** Remembers what was read aloud, so it can rest before it comes up again. */
-export const newMemory = () => ({ rested: [], kind: '' });
-const REST = 40, WEIGHT = { go: .5, way: .7 };
+export const newMemory = () => ({ rested: [], form: '' });
+const REST = 40;
 
 /** exits: [{ right, treasure }], left to right. Returns { text, kind, items }, items in the same order. */
-export function chooseClue(level, exits, memory, random = Math.random) {
+export function chooseClue(level, exits, memory, random = Math.random, treasure = TREASURES[0]) {
   const right = exits.findIndex(e => e.right), gem = exits.findIndex(e => e.treasure), n = exits.length;
-  const age = c => { const i = memory.rested.lastIndexOf(c.text); return i < 0 ? Infinity : memory.rested.length - i; };
-  const canSay = (items, good, treasure) => byGood.get(items[good]).filter(c => c.level <= level && (treasure >= 0 ? c.gem === items[treasure] : !c.gem && (!c.bad || items.includes(c.bad))));
-  // Level 1 has few clues and only one main kind, so there it only skips the last few
-  const isFresh = c => (level === 1 ? age(c) > 2 : age(c) === Infinity && c.kind !== memory.kind);
+  if (gem >= 0) {
+    // Without boxes: three things and a treasure are plenty to read
+    const items = fillRoom(level, n, random, false), others = items.filter((_, i) => i !== right && i !== gem);
+    memory.form = 'gem';
+    return { text: treasureClue(level, items[right], items[gem], others, treasure, random).join(' '), kind: 'gem', items, treasure };
+  }
+  const canSay = (items, good) => byGood.get(items[good]).filter(c => c.level <= level && (!c.bad || items.includes(c.bad)));
+  const isFresh = c => !memory.rested.includes(c.text) && c.form !== memory.form;
   // Keep a set of things only if it would do whichever of them were right. Asking just about the right one
   // would make things that were right lately less likely to be right again, and that can be learned.
-  const all = exits.map((_, i) => i), anyWay = items => all.every(a => (gem < 0 ? canSay(items, a, -1).some(isFresh) : all.every(b => a === b || canSay(items, a, b).some(isFresh))));
+  const anyWay = items => items.every((_, i) => canSay(items, i).some(isFresh));
   let items = fillRoom(level, n, random);
   for (let tries = 0; tries < 60 && !anyWay(items); tries++) items = fillRoom(level, n, random);
-  let fits = canSay(items, right, gem);
-  if (level >= 4 && n === 3 && gem < 0 && right !== 1) fits = fits.concat(byGood.get(right ? 'right' : 'left'));
+  let fits = canSay(items, right);
+  if (level >= 4 && n === 3 && right !== 1) fits = fits.concat(byGood.get(right ? 'right' : 'left'));
   const fresh = fits.filter(isFresh);
   if (fresh.length) fits = fresh;
-  const kinds = [...new Set(fits.map(c => c.kind))];
-  let at = random() * kinds.reduce((s, k) => s + (WEIGHT[k] ?? 1), 0), kind = kinds.at(-1);
-  for (const k of kinds) if ((at -= WEIGHT[k] ?? 1) < 0) { kind = k; break; }
+  // The short level 1 clues get rarer as longer ones come in
+  const kinds = [...new Set(fits.map(c => c.kind))], weight = k => (k === 'go' || k === 'way' ? .5 : FROM[k] === level ? 1.5 : 1);
+  let at = random() * kinds.reduce((s, k) => s + weight(k), 0), kind = kinds.at(-1);
+  for (const k of kinds) if ((at -= weight(k)) < 0) { kind = k; break; }
   fits = fits.filter(c => c.kind === kind);
   const clue = fits[Math.floor(random() * fits.length)];
-  memory.kind = kind;
-  return { text: clue.text, kind, items };
+  memory.form = clue.form;
+  return { text: clue.text, kind, form: clue.form, items };
 }
 /** Call when a clue is read aloud. */
 export function rest(memory, text) { memory.rested = [...memory.rested.filter(t => t !== text), text].slice(-REST); }

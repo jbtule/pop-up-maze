@@ -11,6 +11,7 @@ treasure can be found but not kept.
 | --- | --- |
 | [CLAUDE.md](CLAUDE.md) | The rules to follow when building it |
 | [DESIGN.md](DESIGN.md) | The full design, the build order, and what's still open |
+| [scripts/](scripts/) | A small server for testing: `node scripts/serve.mjs` |
 | [prototype/](prototype/) | The walk test: branching rooms, walking the turns, the live map |
 | [js/](js/) | The game's code. The maze planner, the clues, the walk, and the map |
 | [design/](design/) | A room sketch, sample maps, and the code that made the mazes |
@@ -18,7 +19,7 @@ treasure can be found but not kept.
 To try the walk test, run `python3 -m http.server 8000` here, then open
 http://localhost:8000/prototype/. The game so far is at http://localhost:8000/. Both load three.js and a font from
 the web. Adding `?seed=3` to the game gives the same mazes each time and
-`?level=3` starts at that level, for testing.
+`?level=3` starts at that level, for testing. `?treasures=5` starts with five treasures known.
 
 ## License
 

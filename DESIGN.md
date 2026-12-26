@@ -29,34 +29,35 @@ the maze or easing the reading **(proposed; wait and see if it's needed)**. Leav
 their place **(proposed)**.
 
 ## 2. Clues, sight words mode
-| Kind | Example | Paths |
-| --- | --- | --- |
-| Go | Go to the frog. | 3 or more |
-| Way | Go up. | 3 or more |
-| Warning | Do not go to the cat. Go to the dog. | 3 or more |
-| Trap | The red door is a trap. Go to the blue door. | 3 or more |
-| Left to work out | The frog is a trap. The pig is not. | 3 or more |
-| Treasure | Go to the frog. Or go to the red door to get a gem. | 4 |
+**Each level's sentences are longer and ask for closer reading** (`js/clue.js`):
 
+| Level | Ordinary clue | Treasure clue |
+| --- | --- | --- |
+| 1: one sentence, up to 7 words, naming one right place | Go to the little dog. | Go to the cat. The pig has the red gem. |
+| 2: up to 10 words, and also names a place that isn't the way | The pig said to go up. We like the cat. Go to the dog. | We like the dog. Go to the cat. Or go to the pig for the red gem. |
+| 3: up to 13 words, warnings and traps | Do not go to the cat. Go to the dog. The red door is a trap. Go up. | The cat is a trap. Go to the dog. Or go up for the red gem. |
+| 4: the longest, to work out | The cat is a trap. The dog is not. Go left. Do not go right. | The cat is a trap. The dog is not. The pig has the red gem. |
+
+- Each level keeps the easier clues, but they come up less.
+- **Everything a level 1 clue names is right,** so look-alikes in the room do the work: a big dog beside the little one.
 - **Treasure clues have two right answers.** The clue says which one has the treasure. Both go on.
-  Four paths, so a guess is no better than even.
-- Warnings go first, last or in the middle. Never the same kind twice in a row.
-- Treasure words are never also path words.
-- **"Up" is stairs; "down" is a paper slide,** its top standing up where it can be seen from across the room
-  (stairs down just look like a hole). The player slides down it. It's the most tempting path, so it must
+  Four paths, so a guess is no better than even. One path is never mentioned.
+- The other sentence goes first or last evenly. Never the same shape of sentence twice in a row.
+- Treasures are never also places.
+- **"Up" is stairs; "down" is a paper slide,** starting level with the floor, with no steps up to it. A hoop
+  and tall sides that swoop down show it from across the room (stairs down just look like a hole). The player slides down it. It's the most tempting path, so it must
   show up as a trap too, including "Do not go down." Being a slide must never hint at right or wrong.
 
 **Words by level** (`js/words.js`). Each level keeps the earlier words, and **reaching the center unlocks the next
 one**. Nothing else does. There's no level to pick: it's one kindergarten mode that grows.
-1. go, to, the, up, down, red, blue, big, cat, dog, pig, door, or, get, gem
-2. in, is, a, not, do, run, stop, bad, box, frog, green, yellow
-3. trap, egg, hid, little, jump, over, owl
-4. lost, dark, gold, crown, cave, left, right
+1. The year's kindergarten high-frequency words, both lists from Sound Box Crosswords (all fine at any stage), and
+   up, down, cat, dog, pig, red, blue, door, or
+2. in, box, frog, green, yellow
+3. a, trap, do, not, run, bad, owl
+4. left, right, cave
 
-*Or, get* and *gem* are in level 1 because treasure is what makes the center reachable. So level 1 has go, way and
-treasure clues; warnings start at level 2 ("The cat is bad"), traps and big or little animals at 3, the cave and
-left or right at 4. Not in any clue yet: a, stop, egg, hid, jump, over, lost, dark, gold, crown. More words are needed for the
-treasures (section 4).
+**Treasure words aren't by level** (`js/treasure.js`). They come in one at a time, in the order in section 4: the next
+joins once the newest has been found, and the found ones stay in rotation. The level only changes the sentence.
 
 **How a room is filled** (`js/clue.js`). The things on the paths are chosen before looking at which is right, and
 kept only if a fresh clue could be made whichever one were right. So no kind of thing is right more often.
@@ -83,7 +84,7 @@ choices looked good on a map, but too small for a small screen without zoom).
   room**. That's decided, and it's the one way on without reading.
 - **When a run ends, any way it ends,** what's left goes home to its place for good. It can't be taken
   back out to spend. A spent one doesn't go home, but can be found again.
-- Treasure is found **by type, in order**, so the words get harder:
+- Treasure words come in **by type, in order**, so they get harder. Found ones keep coming up:
 
 | Set | Treasures | Its place at home |
 | --- | --- | --- |
@@ -194,10 +195,11 @@ See `prototype/` and `design/room-sketch.jpg`.
 ## 9. Voice
 - Recorded with Kokoro, as in the other games: `af_heart` for the map and instructions, `af_bella` for the
   enchantress.
-- **A pool of 3,112 whole clues** (`CLUES` in `js/clue.js`), made from the patterns and word lists. The game draws
-  only from it, so every clue can have a recording. That's about 150 labyrinths of 20.
-- In sprites by level and mode, loaded only as needed, as Sumgeon does. At about 8 KB a second and 3 seconds
-  a clue, roughly 70 MB in all, under 20 MB a level.
+- **Record whole sentences,** about 2,400 (`allSentences()` in `js/clue.js`), and play a clue's sentences with a natural
+  pause between. Whole treasure clues would be over 10,000. **(Proposed: listen to a sample first.** Joined clips
+  sounded choppy in Sumgeon, but those were joined inside a sentence.)
+- In sprites by level and mode, loaded only as needed, as Sumgeon does. At about 8 KB a second and 2 to 3
+  seconds a sentence, roughly 50 MB in all.
 - **Save when each word starts** beside each clip, for the highlighting. Kokoro's per-token durations are
   already exposed in both games' `scripts/audio/kokoro_core.py`. **Try this first:** it's the least proven part.
 

@@ -55,13 +55,11 @@ function corners(p) {
   });
 }
 
-/* Stairs climb and the slide drops within a passage's first leg. The slide has a few steps up to its top, so
-   it can be seen from across the room. */
-export const RISE = 2.1, DROP = 1.8, SLIDE = { top: .75, climb: [.1, .85], from: 1.3, stop: 1 };
+/* Stairs climb and the slide drops within a passage's first leg. The slide starts level with the
+   room's floor and only goes down: steps up to it would muddle "down". */
+export const RISE = 2.1, DROP = 1.8, SLIDE = { from: .5, stop: 1 };
 /** Height of the slide, t along a leg of length L, from the room's floor. */
 export function slideAt(t, L) {
-  const { top, climb: [a, b], from, stop } = SLIDE;
-  if (t <= from) return top * Math.min(1, Math.max(0, (t - a) / (b - a)));
-  const k = Math.min(1, (t - from) / (L - stop - from));
-  return top - (top + DROP) * k * k * (3 - 2 * k);
+  const { from, stop } = SLIDE, k = Math.min(1, Math.max(0, (t - from) / (L - stop - from)));
+  return -DROP * k * k * (3 - 2 * k);
 }

@@ -1,0 +1,44 @@
+// What each treasure looks like, in a passage and as a small mark on the map.
+import * as T from 'three';
+import { mesh, cream } from './paper.js';
+
+const COLOR = { red: '#e2453c', blue: '#4391e6', big: '#9a62dc', dragon: '#3fa56d', little: '#62c4bd', gold: '#f4bd38', old: '#b27a45', moon: '#dfe6ff', black: '#37314f', star: '#ffd95e', magic: '#c46bea', lost: '#c9d6ff' };
+const split = name => name.split(' ');
+export const colorOf = name => { const [how, what] = split(name); return how === 'big' ? { gem: COLOR.big, egg: '#f0b9c8', coin: COLOR.gold }[what] : COLOR[how]; };
+const star = r => { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, d = i % 2 ? r * .45 : r; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * d, Math.cos(a) * d); } return new T.ExtrudeGeometry(s, { depth: .08, bevelEnabled: false }); };
+
+/** About as big as the prototype's gem. "Big" and "little" ones really are. */
+export function trinket(name) {
+  const [how, what] = split(name), g = new T.Group(), color = colorOf(name);
+  const m = (c = color, flat = true) => new T.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: .35, flatShading: flat, side: T.DoubleSide }), gold = COLOR.gold;
+  const put = (geo, mat, x = 0, y = 0, z = 0) => mesh(geo, mat, g, x, y, z);
+  if (what === 'gem') put(new T.OctahedronGeometry(.42), m());
+  if (what === 'egg') {
+    put(new T.SphereGeometry(.36, 18, 14), m(color, false)).scale.y = 1.32;
+    if (how === 'dragon') for (let i = 0; i < 18; i++) { const y = -.3 + (i % 6) * .13, a = i * 2.4, r = .37 * Math.sqrt(Math.max(.05, 1 - (y / .48) ** 2)); put(new T.OctahedronGeometry(.07), m('#a6e07c'), Math.cos(a) * r, y, Math.sin(a) * r); }
+    else put(new T.CylinderGeometry(.365, .365, .07, 18), cream);
+  }
+  if (what === 'cup') { put(new T.LatheGeometry([[0, -.42], [.24, -.42], [.24, -.36], [.06, -.3], [.06, -.1], [.3, .05], [.35, .42], [.29, .42], [.24, .1], [0, .02]].map(p => new T.Vector2(...p)), 14), m()); for (const x of [-1, 1]) put(new T.TorusGeometry(.13, .035, 6, 14), m(), x * .38, .2, 0); }
+  if (what === 'coin') { const c = put(new T.CylinderGeometry(.4, .4, .09, 24), m()); c.rotation.x = Math.PI / 2; put(star(.22), m(how === 'old' ? '#7d5330' : '#fff0b0'), 0, 0, -.04).scale.z = 1.9; }
+  if (what === 'ring') { put(new T.TorusGeometry(.3, .06, 8, 24), m(gold)); if (how === 'moon') { const s = new T.Shape(); s.absarc(0, 0, .2, .6, 5.7, false); s.absarc(.1, 0, .15, 5.4, .9, true); put(new T.ExtrudeGeometry(s, { depth: .08, bevelEnabled: false }), m(), 0, .46, -.04); } else put(new T.OctahedronGeometry(.16), m(how === 'gold' ? '#fff0b0' : color), 0, .4, 0); }
+  if (what === 'wand') { const w = new T.Group(); g.add(w); w.rotation.z = -.5; mesh(new T.CylinderGeometry(.045, .06, .95, 8), m(how === 'star' ? '#f7f0ff' : color), w, 0, -.12, 0); if (how === 'black') mesh(new T.CylinderGeometry(.065, .065, .14, 8), cream, w, 0, .34, 0); else mesh(star(how === 'magic' ? .2 : .27), m(COLOR.star), w, 0, .42, -.04); if (how === 'magic') for (const [x, y] of [[-.24, .6], [.26, .55], [.22, .2]]) mesh(new T.OctahedronGeometry(.06), m('#ffe6ff'), w, x, y, 0); }
+  if (what === 'crown') {
+    const c = how === 'lost' ? COLOR.lost : gold; put(new T.CylinderGeometry(.38, .34, .2, 10, 1, true), m(c), 0, -.18, 0);
+    for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5, x = Math.sin(a) * .37, z = Math.cos(a) * .37; put(new T.ConeGeometry(.13, .4, 4), m(c), x, .08, z); if (how === 'star') put(star(.12), m('#fff3bd'), x, .36, z).rotation.y = a; else put(new T.OctahedronGeometry(.065), m(how === 'lost' ? COLOR.magic : COLOR.red), x, .33, z); }
+  }
+  g.scale.setScalar(how === 'big' ? 1.45 : how === 'little' ? .72 : 1.05);
+  return g;
+}
+
+/** The same thing in ink, drawn around 0, 0 in map units. */
+export function inkTrinket(g, name) {
+  const [how, what] = split(name), shape = pts => { g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.closePath(); g.fill(); g.stroke(); }, round = (x, y, rx, ry = rx) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); g.stroke(); };
+  g.fillStyle = colorOf(name); g.strokeStyle = '#3f2614'; g.lineWidth = .16;
+  if (what === 'gem') shape([[-.9, -.25], [-.45, -.8], [.45, -.8], [.9, -.25], [0, .95]]);
+  if (what === 'egg') round(0, 0, .68, .92);
+  if (what === 'cup') shape([[-.75, -.8], [.75, -.8], [.5, .15], [.12, .35], [.12, .65], [.45, .85], [-.45, .85], [-.12, .65], [-.12, .35], [-.5, .15]]);
+  if (what === 'coin') { round(0, 0, .85); g.beginPath(); g.arc(0, 0, .5, 0, 7); g.stroke(); }
+  if (what === 'ring') { g.lineWidth = .5; g.beginPath(); g.arc(0, .25, .55, 0, 7); g.stroke(); g.lineWidth = .24; g.strokeStyle = COLOR.gold; g.stroke(); g.lineWidth = .16; g.strokeStyle = '#3f2614'; round(0, -.55, .32); }
+  if (what === 'wand') { shape([[-.75, .8], [-.55, .95], [.4, -.35], [.2, -.5]]); g.fillStyle = how === 'black' ? '#fff6de' : COLOR.star; round(.42, -.55, .34); }
+  if (what === 'crown') shape([[-.85, .65], [-.9, -.55], [-.4, -.05], [0, -.8], [.4, -.05], [.9, -.55], [.85, .65]]);
+}
