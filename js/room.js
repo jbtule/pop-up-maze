@@ -1,7 +1,7 @@
 // Builds a choice room and its passages from the planned maze.
 import * as T from 'three';
 import { FANS, ENTRY, W, RISE, DROP, ahead, placeRoom, exitLine } from './lines.js';
-import { AW, AH, H, V, dirOf, mat, cream, cap, ivyM, beast, mesh, archPath, wall, floor, sides, passage, lantern, hinge, newSet, noSwing } from './paper.js';
+import { AW, AH, H, V, dirOf, mat, cream, cap, ivyM, beast, mesh, archPath, wall, floor, sides, passage, stoneAt, pieces, clock, lantern, hinge, newSet, noSwing } from './paper.js';
 
 const PI = Math.PI;
 export const DOOR={red:'#d6453f',blue:'#3f7fd0',green:'#3f9a5b',yellow:'#eab63a'};
@@ -23,7 +23,7 @@ export function room(maze,k,y,items){
     // each passage bends out of sight and ends in the same plain wall at the edge of its port, whatever is beyond
     const stub=newSet(),end=P[2].clone().addScaledVector(P[2].clone().sub(P[1]).setY(0).normalize(),2);passage(stub,[P[0],P[1],end],rise);
     const s=sides([P[0],P[1],end]);wall(stub,s[0][2],s[1][2],end.y,H,end.clone().multiplyScalar(2).sub(P[1]),.3);
-    const b={i,name,h,d,rise,stub};
+    const b={i,name,h,d,rise,stub,seen:[P[0],P[1],end]};
     if(!rise){const g=new T.Group();g.position.copy(mid).addScaledVector(d,.75);g.rotation.y=-h;set.add(g);const p=hinge(set,.4+i*.11,-1);g.add(p);
       if(name.includes('door')){const col=DOOR[name.split(' ')[0]],paint=mat({color:col,emissive:col,emissiveIntensity:.35,side:T.DoubleSide}),q=new T.Shape(),r=AW/2+.19;q.moveTo(-r,0);q.lineTo(-r,AH-AW/2);q.absarc(0,AH-AW/2,r,PI,0,true);q.lineTo(r,0);q.lineTo(AW/2,0);q.lineTo(AW/2,AH-AW/2);q.absarc(0,AH-AW/2,AW/2,0,PI,false);q.lineTo(-AW/2,0);q.closePath();mesh(new T.ExtrudeGeometry(q,{depth:.3,bevelEnabled:false,curveSegments:20}),cream,p,0,0,-.15);
         const hg=new T.Group();hg.position.set(-AW/2,0,0);hg.rotation.y=.6;p.add(hg);const l=archPath(new T.Shape(),AW/2,AW-.06,AH-.04);l.closePath();mesh(new T.ExtrudeGeometry(l,{depth:.12,bevelEnabled:false,curveSegments:16}),[paint,cream],hg,0,0,-.06);
@@ -39,6 +39,21 @@ export function room(maze,k,y,items){
   // the same lantern and ivy at every fold, so the light gives nothing away
   edge.forEach((e,i)=>{const g=new T.Group();g.position.copy(e).lerp(C,.035);g.position.y=C.y;const t=g.position.clone().sub(C);g.rotation.y=Math.atan2(-t.x,-t.z);set.add(g);const p=hinge(set,.3+i*.08,-1);g.add(p);const v=mesh(new T.PlaneGeometry(1.25,2.3),ivyM,p,0,H-.9,.08);v.castShadow=false;lantern(p,0,2.15,.3)});
   return rm}
+
+/* What was seen of a passage from the room isn't all there once they're in it: its plain end wall goes, and so does any
+   wall across the real way on. These are those pieces, standing, to fold away. hall: the real passage's corners. */
+export function leftover(b,hall){
+  const set=newSet(),old=sides(b.seen),now=sides(hall),[,at,end]=b.seen,u=end.clone().sub(at).setY(0).normalize(),mid=at.clone().add(end).multiplyScalar(.5);
+  wall(set,old[0][2],old[1][2],end.y,H,end.clone().multiplyScalar(2).sub(at),0);
+  for(const s of[0,1]){const a=old[s][1],from=now[s][2],to=old[s][2];if(to.clone().sub(from).dot(u)<.05)continue;
+    const{p}=wall(set,from,to,end.y,H,from.clone().add(to).sub(mid),0,false,stoneAt(a,to)),uv=p.children[0].geometry.attributes.uv,d=Math.hypot(from.x-a.x,from.z-a.z);
+    for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)+d)}   // the same stones it had as part of the longer wall
+  for(const p of pieces)if(p.set===set)p.o.rotation.x=0;
+  set.visible=false;return set}
+/** Fold those away and pop up the real way on. */
+export function change(old,hall){
+  old.visible=true;
+  for(const p of pieces){if(p.set===old){p.t0=clock+.05;p.down=true}else if(p.set===hall&&p.leg>1)p.t0=clock+.1+Math.min(3,p.leg-2)*.12}}
 
 const card=mat({color:'#c9965c'}),cardIn=mat({color:'#8d6238'}),rock=mat({color:'#8b7a72'}),dark=new T.MeshBasicMaterial({color:'#0c0d2c',transparent:true,opacity:.5,depthWrite:false});
 function box(p){                                          // an open paper box, its front low enough to see who is in it

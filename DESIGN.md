@@ -188,6 +188,8 @@ See `prototype/` and `design/room-sketch.jpg`.
 - **Moving:** WebGL (three.js), first person, gliding around every turn. The next room pops up as you come
   round the last corner.
 - **Wrong:** everything folds flat, then new walls pop up.
+- **Right:** as they reach the bend, the plain wall that ended the passage folds flat and the real way on pops up.
+  From the room every passage ends the same, so nothing shows which one goes on.
 - **The map** is always at the side (on top on a phone held upright): parchment, a gold path, new ink
   glowing purple before it dries. It uncovers the maze's real walls around them as they walk, fading at the edge:
   their own passage, and nearby dead ends of rooms already solved (`js/map.js`). It's the finished map's drawing. The clue is at the top in large plain

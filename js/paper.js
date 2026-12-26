@@ -66,7 +66,7 @@ export function archPath(p,x,w,h,cw){const r=w/2;p.moveTo(x-r,0);p.lineTo(x-r,h-
 export const AW=2.5,AH=3.15;
 // Which stone a wall has goes by where it stands, not chance: a passage seen from the room is built again in full once
 // they're in it, and has to look the same
-function stoneAt(a,b){const h=Math.atan2(b.z-a.z,b.x-a.x),n=Math.sin(Math.round(a.x*7.3)*12.9898+Math.round(a.z*7.3)*78.233+Math.round(Math.cos(h)*9.1)*37.719+Math.round(Math.sin(h)*9.1)*51.137)*43758.5453;return walls[Math.floor((n-Math.floor(n))*walls.length)]}
+export function stoneAt(a,b){const h=Math.atan2(b.z-a.z,b.x-a.x),n=Math.sin(Math.round(a.x*7.3)*12.9898+Math.round(a.z*7.3)*78.233+Math.round(Math.cos(h)*9.1)*37.719+Math.round(Math.sin(h)*9.1)*51.137)*43758.5453;return walls[Math.floor((n-Math.floor(n))*walls.length)]}
 // A wall from a to b. out: a point outside it, the way it folds. arch: cut a doorway in the middle
 export function wall(set,a,b,y,h,out,delay,arch,m=stoneAt(a,b)){
   const L=Math.hypot(b.x-a.x,b.z-a.z),g=new T.Group();g.position.set(a.x,y,a.z);g.rotation.y=Math.atan2(-(b.z-a.z),b.x-a.x);
@@ -82,9 +82,10 @@ export function floor(set,pts,y){const s=new T.Shape(pts.map(p=>new T.Vector2(p.
 export function sides(pts){const out=[[],[]];pts.forEach((p,i)=>{const a=i?p.clone().sub(pts[i-1]).setY(0).normalize():null,b=i<pts.length-1?pts[i+1].clone().sub(p).setY(0).normalize():null,na=a&&V(-a.z,0,a.x),nb=b&&V(-b.z,0,b.x);let n=na||nb;if(na&&nb){n=na.clone().add(nb);n.multiplyScalar(2/n.lengthSq())}for(const s of[0,1])out[s].push(p.clone().addScaledVector(n,(s?1:-1)*W/2))});return out}
 export function passage(set,pts,rise,from=0){
   const[l,r]=sides(pts);
-  for(let i=from;i<pts.length-1;i++){const mid=pts[i].clone().add(pts[i+1]).multiplyScalar(.5),lo=Math.min(pts[i].y,pts[i+1].y),h=H+Math.abs(pts[i+1].y-pts[i].y);
+  const leg=(n,i)=>{for(const p of pieces.slice(n))p.leg=i};   // which part of the passage each piece stands in
+  for(let i=from;i<pts.length-1;i++){const was=pieces.length,mid=pts[i].clone().add(pts[i+1]).multiplyScalar(.5),lo=Math.min(pts[i].y,pts[i+1].y),h=H+Math.abs(pts[i+1].y-pts[i].y);
     for(const s of[l,r]){const c=s[i].clone().add(s[i+1]).multiplyScalar(.5);wall(set,s[i],s[i+1],lo,h,c.clone().multiplyScalar(2).sub(mid),.1+i*.12)}
-    if(i<pts.length-2)endLamp(set,pts[i],pts[i+1],pts[i+2],.35+i*.12);
+    leg(was,i);if(i<pts.length-2){const n=pieces.length;endLamp(set,pts[i],pts[i+1],pts[i+2],.35+i*.12);leg(n,i+1)}
     if(i===0&&rise<0)slide(set,pts[0],pts[1],l[1],r[1]);
     else if(i===0&&rise){const n=9,d=pts[1].clone().sub(pts[0]).setY(0),L=d.length(),u=d.clone().normalize();for(let k=0;k<n;k++){const g=new T.Group();g.position.copy(pts[0]).addScaledVector(u,.8+(k+.5)*(L-2.2)/n);g.rotation.y=Math.atan2(-u.x,-u.z);set.add(g);const y=(k+1)*rise/n;mesh(new T.BoxGeometry(W,y,(L-2.2)/n+.02),k%2?cap:floorM,g,0,y/2,0);mesh(new T.BoxGeometry(W,.05,.08),cream,g,0,y+.01,(L-2.2)/n/2)}
       floor(set,[l[0],l[1],r[1],r[0]],pts[0].y);const e=pts[1].clone().addScaledVector(u,-1.4),z=V(-u.z,0,u.x).multiplyScalar(W/2);floor(set,[e.clone().sub(z),l[1],r[1],e.clone().add(z)],pts[1].y+.005)}

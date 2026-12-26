@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { CAM, ENTRY, SLIDE, slideAt, hallLine, entranceLine, placeRoom } from './lines.js';
 import { EYE, V, dirOf, view, scene, cam, gl, sky, moon, lamp, swing, pieces, clock, tick, pop, movePieces, newSet, drop, passage } from './paper.js';
-import { room, court } from './room.js';
+import { room, court, leftover, change } from './room.js';
 import { track, drawMap, wipe, solved, fade, addTreasure, treasures } from './map.js';
 import { chooseClue, newMemory, rest } from './clue.js';
 import { LEVELS } from './words.js';
@@ -86,7 +86,9 @@ async function choose(i) {
   const y = r.C.y + b.rise, P = line.map((p, j) => V(p.x, j ? y : r.C.y, p.z)), h = newSet();
   passage(h, P, b.rise);
   h.visible = false;
-  pieces.forEach(p => { if (p.set === h) p.o.rotation.x = 0; });
+  // what they already saw of it stands; the rest pops up once they're in (see change)
+  pieces.forEach(p => { if (p.set === h && (calm || p.leg < 2)) p.o.rotation.x = 0; else if (p.set === h) p.o.visible = false; });
+  b.old = calm ? null : leftover(b, P);
   b.treasure = gem;
   travel({ line: P, hall: h, from: r, b, gem, k: r.k + 1, y });
 }
@@ -130,7 +132,8 @@ function travel({ line, hall: h, from, b, gem, k, y }) {
   for (let j = 1; j < pts.length; j++) len.push(len[j - 1] + pts[j].distanceTo(pts[j - 1]));
   const mark = p => { let m = 1e9, l = 0; pts.forEach((q, j) => { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < m) { m = d; l = len[j]; } }); return l; };
   const away = from ? mark(line[1]) + 2.2 : 0;            // round the first bend: the old room is out of sight
-  route = { from, b, h, next, k, y, last, pts, len, d: 0, total: len.at(-1), done: 0, in: from ? mark(line[0]) + 1.2 : 0, away, slide: b?.rise < 0 ? [mark(line[0]) + SLIDE.from, mark(line[1]) - SLIDE.stop] : null, pop: Math.max(away + .1, mark(line.at(-2)) - 2.2) };
+  route = { from, b, h, next, k, y, last, pts, len, d: 0, total: len.at(-1), done: 0, in: from ? Math.max(mark(line[0]) + 1.2, mark(line[1]) - 2.6) : 0, // just before the bend, so they see it change
+     away, slide: b?.rise < 0 ? [mark(line[0]) + SLIDE.from, mark(line[1]) - SLIDE.stop] : null, pop: Math.max(away + .1, mark(line.at(-2)) - 2.2) };
   if (gem) {
     const g = trinket(gem);
     g.position.copy(line[1]).lerp(line[2], .55).setY(line[1].y + 1.35); h.add(g);
@@ -150,10 +153,10 @@ function walk(dt) {
   w.d = calm ? w.total : Math.min(w.total, w.d + dt * SPEED * ease * (sliding ? 1.4 : 1));
   if (b?.door) b.door.rotation.y += (b.open - b.door.rotation.y) * Math.min(1, dt * 5);
   if (b?.beast) b.beast.position.y += (w.from.C.y - b.sink - b.beast.position.y) * Math.min(1, dt * 3.2);
-  if (w.done < 1 && w.d >= w.in) { w.done = 1; w.from?.branches.forEach(x => drop(x.stub)); w.h.visible = true; }
+  if (w.done < 1 && w.d >= w.in) { w.done = 1; w.from?.branches.forEach(x => drop(x.stub)); w.h.visible = true; if (b?.old) change(b.old, w.h); }
   if (w.done < 2 && w.d >= w.away) {
     w.done = 2;
-    if (w.from) { drop(w.from.set); drop(hall); }
+    if (w.from) { drop(w.from.set); drop(b.old); drop(hall); }
     if (w.last) w.to = court(lineEnd(w), w.next.heading, w.y);
     else { const clue = chooseClue(level, maze.rooms[w.k].exits, memory, random, pickTreasure(found, random)); w.to = room(maze, w.k, w.y, clue.items); w.to.clue = clue; }
     pieces.forEach(p => { if (p.set !== w.h) p.o.visible = false; });
