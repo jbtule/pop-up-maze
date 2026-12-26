@@ -161,8 +161,7 @@ use 31 x 31 cells and 20 use 37 x 37. Stairs only change the height you see; the
 
 The older `design/maze/maze_samples.py` drew `design/sample-maps.png`, where a room is only a dot.
 
-**Still to do:** spending a treasure keeps their place but needs new paths, so the planner must be able to
-replan everything past the current room.
+**Spending a treasure** puts them back before the wrong turn: same room, same maze, nothing planned again.
 
 **Clues and rooms:** draw a clue from the recorded pool, then put the matching things on the paths. Only
 "up" and "down" clues need the room built to suit them.
@@ -212,4 +211,6 @@ See `prototype/` and `design/room-sketch.jpg`.
 
 ## 12. Still open
 - Whether an iPad runs the 3D smoothly. The prototype ran smoothly on an iPhone.
+- After a treasure is spent, the clue just read aloud has told them which path was right. If the new clue's
+  answer is in the same place, they can take it without reading.
 - Whether the sight-word levels move up by themselves, or a grown-up picks.
