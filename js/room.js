@@ -1,0 +1,52 @@
+// Builds a choice room and its passages from the planned maze.
+import * as T from 'three';
+import { FANS, ENTRY, W, ahead, placeRoom, exitLine } from './lines.js';
+import { AW, AH, H, V, dirOf, mat, cream, cap, ivyM, beast, mesh, archPath, wall, floor, sides, passage, lantern, hinge, newSet, noSwing } from './paper.js';
+
+const PI = Math.PI;
+export const DOOR={red:'#d6453f',blue:'#3f7fd0',green:'#3f9a5b',yellow:'#eab63a'};
+
+// Every branch is built by the same steps whether it's right or wrong. Keep it that way.
+export function room(maze,k,y,items){
+  const{C:c0,heading}=placeRoom(maze,k),C=V(c0.x,y,c0.z),set=newSet(),n=items.length,{step,R}=FANS[n],f=dirOf(heading);
+  const rm={k,set,C,heading,branches:[]},edge=[];noSwing();
+  for(let i=0;i<=n;i++){const p=ahead(c0,heading+(i-n/2)*step,R);edge.push(V(p.x,y,p.z))}
+  const side=V(-f.z,0,f.x),back=C.clone().addScaledVector(f,-ENTRY),el=back.clone().addScaledVector(side,-W/2),er=back.clone().addScaledVector(side,W/2);
+  floor(set,[el,...edge,er],C.y);
+  const crease=mesh(new T.BoxGeometry(.05,.015,R+ENTRY-1),mat({color:'#8480b2'}),set,C.x,C.y+.008,C.z);crease.position.addScaledVector(f,(R-1-ENTRY)/2);crease.rotation.y=-heading;
+  const far=p=>p.clone().multiplyScalar(2).sub(C),piece=(a,b,t)=>wall(set,a,b,C.y,H,far(a.clone().add(b).multiplyScalar(.5)),t);
+  piece(el,edge[0],0);piece(edge[n],er,0);
+  items.forEach((name,i)=>{
+    const line=exitLine(maze,k,i),h=line.angle,d=dirOf(h),x=V(-d.z,0,d.x),up=name==='up',rise=up?2.1:0,P=line.points.map((p,j)=>V(p.x,y+(j?rise:0),p.z)),mid=P[0];
+    // no wall across the passage: it's an open fork, so you see right down it
+    piece(edge[i],mid.clone().addScaledVector(x,-W/2),.1+i*.1);piece(mid.clone().addScaledVector(x,W/2),edge[i+1],.1+i*.1);
+    // each passage bends out of sight and ends in the same plain wall at the edge of its port, whatever is beyond
+    const stub=newSet(),end=P[2].clone().addScaledVector(P[2].clone().sub(P[1]).setY(0).normalize(),2);passage(stub,[P[0],P[1],end],rise);
+    const s=sides([P[0],P[1],end]);wall(stub,s[0][2],s[1][2],end.y,H,end.clone().multiplyScalar(2).sub(P[1]),.3);
+    const b={i,name,h,d,rise,stub};
+    if(!up){const g=new T.Group();g.position.copy(mid).addScaledVector(d,.75);g.rotation.y=-h;set.add(g);const p=hinge(set,.4+i*.11,-1);g.add(p);
+      if(name.includes('door')){const col=DOOR[name.split(' ')[0]],paint=mat({color:col,emissive:col,emissiveIntensity:.35,side:T.DoubleSide}),q=new T.Shape(),r=AW/2+.19;q.moveTo(-r,0);q.lineTo(-r,AH-AW/2);q.absarc(0,AH-AW/2,r,PI,0,true);q.lineTo(r,0);q.lineTo(AW/2,0);q.lineTo(AW/2,AH-AW/2);q.absarc(0,AH-AW/2,AW/2,0,PI,false);q.lineTo(-AW/2,0);q.closePath();mesh(new T.ExtrudeGeometry(q,{depth:.3,bevelEnabled:false,curveSegments:20}),cream,p,0,0,-.15);
+        const hg=new T.Group();hg.position.set(-AW/2,0,0);hg.rotation.y=.6;p.add(hg);const l=archPath(new T.Shape(),AW/2,AW-.06,AH-.04);l.closePath();mesh(new T.ExtrudeGeometry(l,{depth:.12,bevelEnabled:false,curveSegments:16}),[paint,cream],hg,0,0,-.06);
+        for(const k of[.65,1.25,1.85])mesh(new T.BoxGeometry(.045,2.3,.15),mat({color:'#101030',transparent:true,opacity:.3}),hg,k,1.2,0);for(const y of[.6,2.05])mesh(new T.BoxGeometry(.9,.13,.18),cream,hg,.5,y,0);mesh(new T.SphereGeometry(.12,14,10),mat({color:'#ffd45e',emissive:'#7a5a10'}),hg,AW-.35,1.35,.14);b.door=hg;b.open=1.5}
+      else{mesh(new T.CylinderGeometry(.78,.88,.26,28),cap,g,0,.13,0);mesh(new T.CylinderGeometry(.8,.8,.04,28),cream,g,0,.27,0);p.position.y=.27;mesh(new T.PlaneGeometry(2,2),beast[name],p,0,.95,0);b.beast=g}}
+    const hit=new T.Mesh(new T.BoxGeometry(W+.6,H,3.4),new T.MeshBasicMaterial());hit.visible=false;hit.position.copy(mid);hit.position.y+=H/2;hit.rotation.y=-h;hit.userData.i=i;set.add(hit);b.hit=hit;
+    rm.branches.push(b)});
+  // the same lantern and ivy at every fold, so the light gives nothing away
+  edge.forEach((e,i)=>{const g=new T.Group();g.position.copy(e).lerp(C,.035);g.position.y=C.y;const t=g.position.clone().sub(C);g.rotation.y=Math.atan2(-t.x,-t.z);set.add(g);const p=hinge(set,.3+i*.08,-1);g.add(p);const v=mesh(new T.PlaneGeometry(1.25,2.3),ivyM,p,0,H-.9,.08);v.castShadow=false;lantern(p,0,2.15,.3)});
+  return rm}
+
+/** The court at the center, with the tower. at: the edge the player comes in by; heading: the way they face. */
+export function court(at,heading,y){
+  const set=newSet(),f=dirOf(heading),s=V(-f.z,0,f.x),C=V(at.x,y,at.z).addScaledVector(f,6),q=(a,b)=>C.clone().addScaledVector(f,a).addScaledVector(s,b);
+  const pts=[q(-6,-W/2),q(-5.8,-5.8),q(5.8,-5.8),q(5.8,5.8),q(-5.8,5.8),q(-6,W/2)];floor(set,pts,y);
+  for(let i=0;i<5;i++){const a=pts[i],b=pts[i+1],m=a.clone().add(b).multiplyScalar(.5);wall(set,a,b,y,H,m.multiplyScalar(2).sub(C),.1+i*.1)}
+  const g=new T.Group();g.position.copy(q(1.6,0));g.rotation.y=-heading;set.add(g);const p=hinge(set,.45,-1);g.add(p);
+  const stone=mat({color:'#e2b58a',flatShading:true}),roof=mat({color:'#c8453c',flatShading:true}),lit=new T.MeshBasicMaterial({color:'#ffd876'}),oak=mat({color:'#6b4326'});
+  mesh(new T.CylinderGeometry(2,2.4,8.6,10),stone,p,0,4.3,0).rotation.y=PI/10; // a flat side faces the way in
+  for(const h of[3.6,6.2]){const r=2.4-.4*h/8.6+.08;mesh(new T.CylinderGeometry(r,r,.14,10),cream,p,0,h,0).rotation.y=PI/10}
+  mesh(new T.CylinderGeometry(2.5,2.1,.7,10),stone,p,0,8.8,0);mesh(new T.CylinderGeometry(2.66,2.66,.1,10),cream,p,0,9.18,0);mesh(new T.ConeGeometry(2.8,3.6,10),roof,p,0,11,0);
+  const cut=(w,h,m,x,yy,z)=>{const k=new T.Shape();archPath(k,0,w,h).closePath();return mesh(new T.ExtrudeGeometry(k,{depth:.12,bevelEnabled:false,curveSegments:14}),m,p,x,yy,z)};
+  const front=y=>.951*(2.4-.4*y/8.6); // where that side is at height y; it leans in, so the windows do too
+  for(const[y,w,h,m]of[[0,1.55,2.5,oak],[4.2,.75,1.25,lit],[6.6,.85,1.4,lit]]){cut(w+.35,h+.2,cream,0,y,front(y)-.04).rotation.x=-.044;cut(w,h,m,0,y+(y?.05:0),front(y)+.03).rotation.x=-.044}
+  for(const x of[-1,1]){const l=new T.Group();l.position.set(x*1.75,0,2.1);p.add(l);lantern(l,0,2.3,0)}
+  return{set,C,heading}}

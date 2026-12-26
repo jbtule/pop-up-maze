@@ -4,9 +4,10 @@
 <button data-n="15">15 choices</button> <button data-n="20">20 choices</button> <span id="t"></span><div id="out"></div>
 <script type="module">
 // For looking at planned mazes while building. Not part of the game. Gold: the route. Blue: treasure.
-import { planMaze, footprint } from '../../js/maze.js';
+import { planMaze, footprint, seeded } from '../../js/maze.js';
+const seed = new URLSearchParams(location.search).get('seed'); // the same number draws the maze the game plays with ?seed=
 const draw = choices => {
-  const t = performance.now(), m = planMaze({ choices }), n = m.size, ms = performance.now() - t;
+  const t = performance.now(), m = planMaze({ choices, random: seed === null ? Math.random : seeded(+seed) }), n = m.size, ms = performance.now() - t;
   const X = i => i % n + .5, Y = i => n - .5 - (i / n | 0), line = (c, col, w) => `<polyline points="${c.map(i => X(i) + ',' + Y(i)).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
   const halls = [...m.links].map(l => l.split(',').map(Number)), rooms = m.rooms.map(r => footprint(r, n));
   const open = m.rooms.flatMap((r, k) => r.exits.map(e => [rooms[k].find(c => Math.abs(X(c) - X(e.cells[0])) + Math.abs(Y(c) - Y(e.cells[0])) === 1), e.cells[0]]));
