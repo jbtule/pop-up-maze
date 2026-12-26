@@ -35,8 +35,8 @@ If a feature would let a player get through without reading, don't add it.
 ## Other rules
 - **No timers, and no story to explain.** The goal is "Read the map. Find the center!"
 - **One look throughout** (moonlit stone, paper pop-up book). The environment doesn't change by level.
-- **The map marks only where they've walked, treasure they found, and a short stub of each path they passed.** Stubs
-  come in once the room is behind them, all alike. Nothing about what's ahead.
+- **The map uncovers the maze's real walls only around where they walk, and only from rooms already solved.** The
+  room they're choosing in, its paths and everything beyond stay blank. It also marks treasure they found.
 - **Achievements, treasure at home, decorations and saved maps are never taken away.**
 - **Whole voice clips only, never joined.** Sumgeon's listening test found joined clips choppy.
 - **Up and down must be real in the room** (stairs up, a slide down), so "up" isn't taken for the top of the map.
