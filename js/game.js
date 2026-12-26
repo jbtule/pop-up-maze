@@ -1,10 +1,12 @@
 // Walks the player through a planned maze.
 import * as T from 'three';
-import { CAM, ENTRY, hallLine, entranceLine, placeRoom } from './lines.js';
+import { CAM, ENTRY, SLIDE, slideAt, hallLine, entranceLine, placeRoom } from './lines.js';
 import { EYE, V, dirOf, view, scene, cam, gl, sky, moon, lamp, swing, pieces, clock, tick, pop, movePieces, newSet, drop, passage } from './paper.js';
 import { room, court } from './room.js';
 import { track, drawMap, wipe, fade, addGem } from './map.js';
-import { makeClue } from './clue.js';
+import { chooseClue, newMemory, rest } from './clue.js';
+import { LEVELS } from './words.js';
+import { seeded } from './maze.js';
 
 const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -18,9 +20,21 @@ let seed = new URLSearchParams(location.search).get('seed'); // for testing: the
 if (seed !== null) seed = +seed;
 const plan = () => new Promise(done => { worker.addEventListener('message', e => done(e.data), { once: true }); worker.postMessage({ choices: CHOICES, seed: seed === null ? null : seed++ }); });
 let coming = plan();
+const random = seed === null ? Math.random : seeded(seed + 1);
 const nextMaze = async () => { const m = await coming; coming = plan(); return m; };
 
 /* ---- play ---- */
+// Reaching the center unlocks the next level's words, and nothing else does. Kept on the device for now;
+// profiles will take this over. ?level= is for testing and saves nothing.
+const testing = new URLSearchParams(location.search).get('level'), KEY = 'pop-up-maze.level', LAST = LEVELS.length;
+let level = Math.min(LAST, Math.max(1, Math.floor(testing ?? stored()) || 1)), memory = newMemory();
+function stored() { try { return localStorage.getItem(KEY); } catch { return 1; } }
+function unlock() {
+  if (level === LAST) return false;
+  level++;
+  if (testing === null) try { localStorage.setItem(KEY, level); } catch { /* private browsing: it lasts until the page closes */ }
+  return true;
+}
 let maze, now = null, hall = null, route = null, busy = true, look = V(0, 0, -1), whole = 0, won = false;
 const stand = r => r.C.clone().addScaledVector(dirOf(r.heading), -CAM).setY(r.C.y + EYE);
 const popRoom = r => { pop(r.set); r.branches?.forEach(b => pop(b.stub)); };
@@ -52,6 +66,7 @@ async function choose(i) {
   const r = now, b = r.branches[i], line = hallLine(maze, r.k, i);
   say('The map reads itself');
   await readAloud();
+  rest(memory, r.clue.text);
   if (!line) return trap(r);
   const gem = maze.rooms[r.k].exits[i].treasure;
   say(gem ? 'This way, to the gem!' : 'This way!');
@@ -72,13 +87,22 @@ async function trap(r) {
   begin();
 }
 
+// The first leg of a passage: level, up the stairs, or down the slide (sitting, so lower)
+function firstLeg([a, z], b) {
+  const at = (t, y) => a.clone().addScaledVector(b.d, t).setY(y + EYE), L = Math.hypot(z.x - a.x, z.z - a.z);
+  if (b.rise >= 0) return [at(.7, a.y), at(L - 1.3, z.y)];
+  const out = [];
+  for (let t = SLIDE.climb[1]; t < L - SLIDE.stop + .01; t += .3) out.push(at(t, a.y + slideAt(t, L) - (t > SLIDE.from ? .5 : 0)));
+  return [...out, at(L - .4, z.y)];
+}
+
 /* Set off along a passage: line is its corners on the floor. Every corner is rounded, so the walk follows the turns. */
 function travel({ line, hall: h, from, b, gem, k, y }) {
   const last = k === maze.rooms.length, end = line.at(-1), before = line.at(-2);
   const next = last ? { heading: Math.atan2(end.x - before.x, -(end.z - before.z)) } : placeRoom(maze, k);
   const up = p => p.clone().setY(p.y + EYE), f = dirOf(next.heading), raw = [];
   if (from) {
-    raw.push(stand(from), up(line[0]).addScaledVector(b.d, -2.6), up(line[0]), up(line[0]).addScaledVector(b.d, .7), up(line[1]).addScaledVector(b.d, -1.3), ...line.slice(1, -1).map(up));
+    raw.push(stand(from), up(line[0]).addScaledVector(b.d, -2.6), up(line[0]), ...firstLeg(line, b), ...line.slice(1, -1).map(up));
   } else raw.push(...line.slice(0, -1).map(up));
   raw.push(up(end).addScaledVector(f, last ? .9 : ENTRY - CAM));
   const pts = [raw[0]];
@@ -92,7 +116,7 @@ function travel({ line, hall: h, from, b, gem, k, y }) {
   for (let j = 1; j < pts.length; j++) len.push(len[j - 1] + pts[j].distanceTo(pts[j - 1]));
   const mark = p => { let m = 1e9, l = 0; pts.forEach((q, j) => { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < m) { m = d; l = len[j]; } }); return l; };
   const away = from ? mark(line[1]) + 2.2 : 0;            // round the first bend: the old room is out of sight
-  route = { from, b, h, next, k, y, last, pts, len, d: 0, total: len.at(-1), done: 0, in: from ? mark(line[0]) + 1.2 : 0, away, pop: Math.max(away + .1, mark(line.at(-2)) - 2.2) };
+  route = { from, b, h, next, k, y, last, pts, len, d: 0, total: len.at(-1), done: 0, in: from ? mark(line[0]) + 1.2 : 0, away, slide: b?.rise < 0 ? [mark(line[0]) + SLIDE.from, mark(line[1]) - SLIDE.stop] : null, pop: Math.max(away + .1, mark(line.at(-2)) - 2.2) };
   if (gem) {
     const g = new T.Mesh(new T.OctahedronGeometry(.42), new T.MeshLambertMaterial({ color: '#4aa3e8', emissive: '#1d5fa8', flatShading: true }));
     g.position.copy(line[1]).lerp(line[2], .55).setY(line[1].y + 1.35); h.add(g);
@@ -108,15 +132,16 @@ function along(d) {
 
 function walk(dt) {
   const w = route, b = w.b, was = w.d, ease = Math.min(1, .25 + w.d / 3, .18 + (w.total - w.d) / 4);
-  w.d = calm ? w.total : Math.min(w.total, w.d + dt * SPEED * ease);
+  const sliding = w.slide && w.d > w.slide[0] && w.d < w.slide[1];
+  w.d = calm ? w.total : Math.min(w.total, w.d + dt * SPEED * ease * (sliding ? 1.4 : 1));
   if (b?.door) b.door.rotation.y += (b.open - b.door.rotation.y) * Math.min(1, dt * 5);
-  if (b?.beast) b.beast.position.y += (w.from.C.y - 1.9 - b.beast.position.y) * Math.min(1, dt * 3.2);
+  if (b?.beast) b.beast.position.y += (w.from.C.y - b.sink - b.beast.position.y) * Math.min(1, dt * 3.2);
   if (w.done < 1 && w.d >= w.in) { w.done = 1; w.from?.branches.forEach(x => drop(x.stub)); w.h.visible = true; }
   if (w.done < 2 && w.d >= w.away) {
     w.done = 2;
     if (w.from) { drop(w.from.set); drop(hall); }
     if (w.last) w.to = court(lineEnd(w), w.next.heading, w.y);
-    else { const clue = makeClue(maze.rooms[w.k].exits); w.to = room(maze, w.k, w.y, clue.items); w.to.clue = clue; }
+    else { const clue = chooseClue(level, maze.rooms[w.k].exits, memory, random); w.to = room(maze, w.k, w.y, clue.items); w.to.clue = clue; }
     pieces.forEach(p => { if (p.set !== w.h) p.o.visible = false; });
     hall = w.h;
   }
@@ -125,7 +150,7 @@ function walk(dt) {
   const p = along(w.d);
   if (calm) for (let d = was; d < w.total; d += .4) { const q = along(d); track(q.x, q.z); }
   cam.position.copy(p);
-  if (!calm) cam.position.y += Math.sin(w.d * 2.4) * .035;
+  if (!calm && !sliding) cam.position.y += Math.sin(w.d * 2.4) * .035;
   const to = along(Math.min(w.total, w.d + 2.3)), dy = (to.y - p.y) * .5;
   const t = w.total - w.d < 2.4 ? dirOf(w.next.heading) : to.sub(p).setY(dy).normalize();
   if (w.last && w.total - w.d < 2.4) t.y = .55;           // look up at the tower
@@ -133,14 +158,16 @@ function walk(dt) {
   track(p.x, p.z);
   if (w.d >= w.total) {
     now = w.to; route = null;
-    if (w.last) { won = true; $('clue').textContent = 'You made it!'; say('Tap to play again.'); setTimeout(() => { busy = false; }, 1200); return; }
+    if (w.last) { won = true; $('clue').textContent = 'You made it!'; say(unlock() ? 'New words! Tap to play again.' : 'Tap to play again.'); setTimeout(() => { busy = false; }, 1200); return; }
     look.copy(dirOf(now.heading));
     setTimeout(() => { say(RULES); showClue(now); }, calm ? 0 : 500);
   }
 }
 const lineEnd = w => { const p = w.pts.at(-1).clone().addScaledVector(dirOf(w.next.heading), -.9); return p; };
 
-function again() { busy = true; dropRoom(now); now = null; $('clue').textContent = ''; say('Unfolding the labyrinth'); begin(); }
+/* ---- a plain start screen, until the hill is built ---- */
+function again() { busy = true; $('start').hidden = false; }
+$('go').onclick = () => { $('start').hidden = true; dropRoom(now); now = null; $('clue').textContent = ''; say('Unfolding the labyrinth'); begin(); };
 
 /* ---- touch, mouse, keys. The pointer changes the same way over every path ---- */
 const ray = new T.Raycaster();
@@ -179,4 +206,3 @@ function frame(t) {
   gl.render(scene, cam); drawMap(cam.position, whole); requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-begin();

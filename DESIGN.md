@@ -46,14 +46,22 @@ their place **(proposed)**.
   (stairs down just look like a hole). The player slides down it. It's the most tempting path, so it must
   show up as a trap too, including "Do not go down." Being a slide must never hint at right or wrong.
 
-**Words by level (proposed).** Each level keeps the earlier words.
-1. go, to, the, up, down, red, blue, big, cat, dog
-2. in, is, a, not, do, run, stop, bad, box, frog
-3. trap, or, get, gem, egg, hid, little, jump, over
-4. lost, dark, gold, crown, door, cave, left, right
+**Words by level** (`js/words.js`). Each level keeps the earlier words, and **reaching the center unlocks the next
+one**. Nothing else does. There's no level to pick: it's one kindergarten mode that grows.
+1. go, to, the, up, down, red, blue, big, cat, dog, pig, door, or, get, gem
+2. in, is, a, not, do, run, stop, bad, box, frog, green, yellow
+3. trap, egg, hid, little, jump, over, owl
+4. lost, dark, gold, crown, cave, left, right
 
-The prototype also uses green, yellow, pig and owl; place them in a level or leave them out. More words
-are needed for the treasures (section 4).
+*Or, get* and *gem* are in level 1 because treasure is what makes the center reachable. So level 1 has go, way and
+treasure clues; warnings start at level 2 ("The cat is bad"), traps and big or little animals at 3, the cave and
+left or right at 4. Not in any clue yet: a, stop, egg, hid, jump, over, lost, dark, gold, crown. More words are needed for the
+treasures (section 4).
+
+**How a room is filled** (`js/clue.js`). The things on the paths are chosen before looking at which is right, and
+kept only if a fresh clue could be made whichever one were right. So no kind of thing is right more often.
+A pair of look-alikes (two doors, two animals in boxes, big and little, up and down) is usually there, on
+right paths and wrong ones alike.
 
 ## 3. Clues, riddles mode (later)
 About 5th grade reading. The challenge is working out the meaning. The read-back also says why.
@@ -186,8 +194,8 @@ See `prototype/` and `design/room-sketch.jpg`.
 ## 9. Voice
 - Recorded with Kokoro, as in the other games: `af_heart` for the map and instructions, `af_bella` for the
   enchantress.
-- **A pool of about 3,000 whole clues (proposed),** made by the build from the patterns and word lists. The
-  game draws from the pool, so every clue has a recording. That's about 150 labyrinths of 20.
+- **A pool of 3,112 whole clues** (`CLUES` in `js/clue.js`), made from the patterns and word lists. The game draws
+  only from it, so every clue can have a recording. That's about 150 labyrinths of 20.
 - In sprites by level and mode, loaded only as needed, as Sumgeon does. At about 8 KB a second and 3 seconds
   a clue, roughly 70 MB in all, under 20 MB a level.
 - **Save when each word starts** beside each clip, for the highlighting. Kokoro's per-token durations are
@@ -214,4 +222,3 @@ See `prototype/` and `design/room-sketch.jpg`.
 
 ## 12. Still open
 - Whether an iPad runs the 3D smoothly. The prototype ran smoothly on an iPhone.
-- Whether the sight-word levels move up by themselves, or a grown-up picks.
