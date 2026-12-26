@@ -99,7 +99,7 @@ function slide(set,a,b,l,r){
 function endLamp(set,a,b,c,delay){                       // on the far wall of a turn, facing back down the passage
   const u=b.clone().sub(a).setY(0).normalize(),w=c.clone().sub(b).setY(0).normalize(),n=u.clone().addScaledVector(w,-u.dot(w)).normalize(),g=new T.Group();
   g.position.copy(b).addScaledVector(u,W/2/u.dot(n)).addScaledVector(n,-.12);g.rotation.y=Math.atan2(-n.x,-n.z);set.add(g);
-  const p=hinge(set,delay,-1);g.add(p);lantern(p,0,2.5,.3);const v=mesh(new T.PlaneGeometry(1.3,2.2),ivyM,p,-W/2+.35,H-.9,.06);v.castShadow=false}
+  const p=hinge(set,delay,-1);g.add(p);lantern(p,0,2.5,.3);const v=mesh(new T.PlaneGeometry(1.3,2.2),ivyM,p,-W/2+.35,H-.9,.16);v.castShadow=false}
 export function lantern(p,x,y,z){const g=new T.Group();g.position.set(x,y,z);p.add(g);const glow=new T.MeshBasicMaterial({color:'#ffd876'});mesh(new T.CylinderGeometry(.2,.13,.42,4),glow,g).castShadow=false;mesh(new T.ConeGeometry(.3,.24,4),mat({color:'#5b3d7e'}),g,0,.32,0);const s=new T.Sprite(new T.SpriteMaterial({map:glowT,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.6}));s.scale.setScalar(2.6);g.add(s);swing.push(g)}
 export let swing=[];
 export const noSwing=()=>swing=[];
