@@ -3,6 +3,7 @@
 // all that's beyond stay blank, so the map never helps with a clue.
 import { CELL } from './maze.js';
 import { clock } from './paper.js';
+import { ENTRY, ahead, placeRoom } from './lines.js';
 import { parts, drawParts } from './plan.js';
 import { inkTrinket } from './trinket.js';
 
@@ -12,17 +13,18 @@ const page = document.createElement('canvas'), pg = page.getContext('2d');   // 
 const spot = document.createElement('canvas'), sg = spot.getContext('2d');   // one round patch, soft at its edge
 spot.width = spot.height = SEE * 2 * FINE;
 
-let ink = [], gems = [], inkFade = 1, all = [], open = [], half = 0, last = null, since = 0;
+let ink = [], gems = [], inkFade = 1, all = [], open = [], half = 0, last = null, since = 0, ways = [], solvedAt = 0;
 const box = pts => ({ pts, x0: Math.min(...pts.map(p => p.x)) - 2, x1: Math.max(...pts.map(p => p.x)) + 2, z0: Math.min(...pts.map(p => p.z)) - 2, z1: Math.max(...pts.map(p => p.z)) + 2 });
 const boxed = p => ({ halls: p.halls.map(box), floors: p.floors.map(box) });
 
 /** A clean page for a new maze. */
 export function wipe(maze) {
-  all = parts(maze).map(boxed); open = [all[0]]; ink = []; gems = []; inkFade = 1; last = null; since = 0;
+  all = parts(maze).map(boxed); open = [all[0]]; ink = []; gems = []; inkFade = 1; last = null; since = 0; solvedAt = -9;
+  ways = maze.rooms.map((_, k) => { const { C, heading } = placeRoom(maze, k); return { ...ahead(C, heading, -ENTRY), heading }; });
   half = (maze.size * CELL + 5) / 2; page.width = page.height = Math.ceil(half * 2 * FINE);
 }
 /** Room k has been answered right, so its passages may be uncovered from here on. */
-export function solved(k) { open.push(all[k + 1]); since = 0; }
+export function solved(k) { open.push(all[k + 1]); since = 0; solvedAt = clock; }
 export const treasures = () => gems;
 export const fade = by => inkFade = Math.max(0, inkFade - by);
 export const addTreasure = (x, z, name) => gems.push([x, z, name]);
@@ -46,6 +48,19 @@ function uncover(x, z, r) {
   pg.drawImage(spot, (x + half) * FINE - S / 2, (z + half) * FINE - S / 2);
 }
 
+// Where the passage meets a room not solved yet: the walls run on a little past the player and fade, the same at every
+// room. Without this the passage would look closed off.
+function fadeAhead(way, me, alpha) {
+  alpha *= Math.max(0, Math.min(1, (8 - Math.hypot(me.x - way.x, me.z - way.z)) / 3));
+  if (!alpha) return;
+  g2.save(); g2.translate(way.x, way.z); g2.rotate(way.heading);              // the way on is -y from here
+  g2.globalCompositeOperation = 'destination-out'; g2.globalAlpha = alpha; g2.fillStyle = '#000'; g2.fillRect(-1.75, -1.8, 3.5, 1.8);
+  g2.globalCompositeOperation = 'source-over'; g2.globalAlpha = alpha * inkFade;
+  const band = (rgb, x, w) => { const g = g2.createLinearGradient(0, -.6, 0, -4.2); g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(1, `rgba(${rgb},0)`); g2.fillStyle = g; g2.fillRect(x, -4.2, w, 4.25); };
+  band('253,241,208', -1.25, 2.5); band('63,38,20', -1.65, .4); band('63,38,20', 1.25, .4);
+  g2.restore();
+}
+
 // whole: 0 follows the player, 1 shows everywhere they walked
 export function drawMap(me, whole = 0) {
   const d = Math.min(devicePixelRatio, 2), w = cv.clientWidth, h = cv.clientHeight;
@@ -59,6 +74,9 @@ export function drawMap(me, whole = 0) {
   }
   g2.globalAlpha = inkFade; g2.translate(w / 2, h * (.45 + .05 * whole)); g2.scale(k, k); g2.translate(-cx, -cz);
   g2.drawImage(page, -half, -half, page.width / FINE, page.height / FINE);
+  const next = open.length - 1, gone = 1 - (clock - solvedAt) / .6;
+  if (ways[next]) fadeAhead(ways[next], me, 1);
+  if (next && gone > 0) fadeAhead(ways[next - 1], me, gone);
   const line = (a, c, lw) => { g2.strokeStyle = c; g2.lineWidth = lw; g2.beginPath(); a.forEach((p, i) => g2[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g2.stroke(); };
   g2.lineCap = g2.lineJoin = 'round';
   const fresh = ink.filter(p => clock - p[2] < 3.5);
