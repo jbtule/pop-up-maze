@@ -84,8 +84,19 @@ choices looked good on a map, but too small for a small screen without zoom).
 
 The lost crown is the last treasure, and the final goal.
 
-## 5. Home and the shop
-Each profile has a home.
+## 5. The overlook, the cottage and the shop
+**The start screen is a hill overlooking the labyrinth,** in the same moonlit pop-up style. Each profile
+has its own.
+- **Before the first win** the hill is empty. Treasure brought back waits in a pile on the grass
+  **(proposed)**.
+- **Finishing the first labyrinth** pops up **a cottage** on the hill, overlooking the labyrinth. It's
+  theirs from then on, and it's the home. Tap it to go inside; tap the labyrinth to play **(proposed)**.
+- **A run starts and ends here (proposed):** glide down the hill to the entrance, and tumble back out to
+  the hill when it's over. After a wrong path, the labyrinth below folds flat and pops up new.
+- **The view gives nothing away.** The labyrinth seen from the hill is scenery, not the maze about to be
+  played.
+
+Inside the cottage:
 - **Treasure places** (one of each, ever) have **fixed spots** and can't be moved. Before it's owned, a
   spot shows only a faint outline. Treasure with no place yet sits in a pile on the floor.
 - **Decorations** are free-form: as many as they like, anywhere, moved any time. Each does something small
@@ -165,12 +176,12 @@ See `prototype/` and `design/room-sketch.jpg`.
 3. Voice and highlighting.
 4. Profiles, saving, treasure and spending it to stay.
 5. The map book and achievements.
-6. Home and shop.
+6. The overlook, cottage and shop. (A plain start screen will do until then.)
 7. Offline and sync.
 8. Riddles mode.
 
 ## 12. Still open
-- What kind of home, and who runs the shop. The kids get to pick.
+- Who runs the shop. The kids get to pick.
 - What "down" looks like: a ladder or a slide sticking up. Stairs down look like a hole from across a room.
 - Whether an iPad runs the 3D smoothly.
 - Whether the sight-word levels move up by themselves, or a grown-up picks.
