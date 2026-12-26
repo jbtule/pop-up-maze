@@ -1,0 +1,56 @@
+// Turns a planned maze (cells) into the lines the player walks (units). The 3D and the map both use these,
+// which is what keeps the map true. No graphics here. Points are { x, z }; north is -z, as in the prototype.
+import { CELL, DIRS } from './maze.js';
+
+export const W = 2.9, ENTRY = 6.4, CAM = 5.4;             // passage width, room center to its way in, to the player
+const DEG = Math.PI / 180;
+export const FANS = { 3: { step: 42 * DEG, R: 4.6 }, 4: { step: 34 * DEG, R: 5.5 } };
+
+export const spotOf = (maze, cell) => {
+  const n = maze.size;
+  return { x: (cell % n - (n - 1) / 2) * CELL, z: -(Math.floor(cell / n) - (n - 1) / 2) * CELL };
+};
+export const ahead = (p, angle, d) => ({ x: p.x + Math.sin(angle) * d, z: p.z - Math.cos(angle) * d });
+
+/** Where a room is: its center C, and which way the player faces coming in. */
+export function placeRoom(maze, k) {
+  const r = maze.rooms[k], heading = r.dir * Math.PI / 2;
+  return { heading, C: ahead(spotOf(maze, r.y * maze.size + r.x), heading, ENTRY - CELL / 2) };
+}
+
+/** The first part of exit i, all inside the room's footprint: its mouth, its bend, the middle of its port. */
+export function exitLine(maze, k, i) {
+  const { C, heading } = placeRoom(maze, k), exits = maze.rooms[k].exits, n = exits.length, { step, R } = FANS[n];
+  const fan = (i - (n - 1) / 2) * step, port = spotOf(maze, exits[i].cells[0]);
+  const deep = (port.x - C.x) * Math.sin(heading) - (port.z - C.z) * Math.cos(heading); // how far ahead the port's row is
+  return { angle: heading + fan, side: exits[i].port[0] === 'l' ? -1 : 1, points: [ahead(C, heading + fan, R * Math.cos(step / 2)), ahead(C, heading + fan, deep / Math.cos(fan)), port] };
+}
+
+/** All of a passage, corners only, from exit i's mouth to the next room's way in (or the center's edge). */
+export function hallLine(maze, k, i) {
+  const exits = maze.rooms[k].exits, right = exits.find(e => e.right).cells;
+  let cells = exits[i].cells;
+  if (exits[i].treasure) cells = [...cells, ...right.slice(right.indexOf(cells.at(-1)) + 1)]; // the loop, then on as usual
+  else if (!exits[i].right) return null;
+  return corners([...exitLine(maze, k, i).points, ...cells.slice(1).map(c => spotOf(maze, c)), wayIn(maze, k + 1)]);
+}
+
+export function entranceLine(maze) {
+  const cells = maze.entrance.map(c => spotOf(maze, c));
+  return corners([{ x: cells[0].x, z: cells[0].z + CELL / 2 }, ...cells, wayIn(maze, 0)]);
+}
+
+function wayIn(maze, k) {
+  if (k < maze.rooms.length) { const { C, heading } = placeRoom(maze, k); return ahead(C, heading + Math.PI, ENTRY); }
+  const p = spotOf(maze, maze.rooms.at(-1).exits.find(e => e.right).cells.at(-1));
+  const d = DIRS.findIndex(([a, b]) => Math.abs(p.x + a * 2 * CELL) < .01 && Math.abs(p.z - b * 2 * CELL) < .01);
+  return ahead(p, d * Math.PI / 2, CELL / 2);             // the center of the page is 0, 0
+}
+
+function corners(p) {
+  return p.filter((b, i) => {
+    if (!i || i === p.length - 1) return true;
+    const a = p[i - 1], c = p[i + 1];
+    return Math.abs((b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x)) > 1e-6;
+  });
+}

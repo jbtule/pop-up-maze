@@ -1,0 +1,182 @@
+// Walks the player through a planned maze.
+import * as T from 'three';
+import { CAM, ENTRY, hallLine, entranceLine, placeRoom } from './lines.js';
+import { EYE, V, dirOf, view, scene, cam, gl, sky, moon, lamp, swing, pieces, clock, tick, pop, movePieces, newSet, drop, passage } from './paper.js';
+import { room, court } from './room.js';
+import { track, drawMap, wipe, fade, addGem } from './map.js';
+import { makeClue } from './clue.js';
+
+const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const SPEED = 6.6, CHOICES = 15;
+const RULES = 'Read the map. Tap a path.';
+const say = t => { $('note').textContent = t; };
+
+/* ---- the next maze is always being planned, so a reset never waits ---- */
+const worker = new Worker(new URL('./maze-worker.js', import.meta.url), { type: 'module' });
+let seed = new URLSearchParams(location.search).get('seed'); // for testing: the same mazes every time
+if (seed !== null) seed = +seed;
+const plan = () => new Promise(done => { worker.addEventListener('message', e => done(e.data), { once: true }); worker.postMessage({ choices: CHOICES, seed: seed === null ? null : seed++ }); });
+let coming = plan();
+const nextMaze = async () => { const m = await coming; coming = plan(); return m; };
+
+/* ---- play ---- */
+let maze, now = null, hall = null, route = null, busy = true, look = V(0, 0, -1), whole = 0, won = false;
+const stand = r => r.C.clone().addScaledVector(dirOf(r.heading), -CAM).setY(r.C.y + EYE);
+const popRoom = r => { pop(r.set); r.branches?.forEach(b => pop(b.stub)); };
+const dropRoom = r => { if (!r) return; r.branches?.forEach(b => drop(b.stub)); drop(r.set); };
+
+async function begin() {
+  maze = await nextMaze();
+  const line = entranceLine(maze).map(p => V(p.x, 0, p.z)), h = newSet();
+  passage(h, line, 0);
+  drop(hall); hall = null; wipe(); whole = 0; won = false;
+  cam.position.copy(line[0]).setY(EYE); look.copy(line[1]).sub(line[0]).normalize();
+  if (calm) pieces.forEach(p => { if (p.set === h) { p.o.rotation.x = 0; } }); else { pop(h); await wait(1100); }
+  say('Find the center!');
+  const start = line[0].clone().addScaledVector(look, .3);
+  travel({ line: [start, ...line.slice(1)], hall: h, k: 0, y: 0 });
+}
+
+function showClue(r) {
+  $('clue').innerHTML = r.clue.text.split(' ').map(w => `<span>${w}</span>`).join(' ');
+  $('paths').innerHTML = '';
+  r.branches.forEach((b, i) => { const e = document.createElement('button'); e.textContent = 'Path ' + (i + 1); e.onclick = () => choose(i); $('paths').append(e); });
+  busy = false;
+}
+async function readAloud() { for (const s of $('clue').children) { s.className = 'on'; await wait(270); } await wait(350); }
+
+async function choose(i) {
+  if (busy) return;
+  busy = true;
+  const r = now, b = r.branches[i], line = hallLine(maze, r.k, i);
+  say('The map reads itself');
+  await readAloud();
+  if (!line) return trap(r);
+  const gem = maze.rooms[r.k].exits[i].treasure;
+  say(gem ? 'This way, to the gem!' : 'This way!');
+  const y = r.C.y + b.rise, P = line.map((p, j) => V(p.x, j ? y : r.C.y, p.z)), h = newSet();
+  passage(h, P, b.rise);
+  h.visible = false;
+  pieces.forEach(p => { if (p.set === h) p.o.rotation.x = 0; });
+  travel({ line: P, hall: h, from: r, b, gem, k: r.k + 1, y });
+}
+
+async function trap(r) {
+  say('A trap! The labyrinth reforms.');
+  pop(r.set, true); r.branches.forEach(x => pop(x.stub, true)); if (hall) pop(hall, true);
+  const t = setInterval(() => fade(.06), 40);
+  await wait(850);
+  clearInterval(t);
+  dropRoom(r); now = null; $('clue').textContent = '';
+  begin();
+}
+
+/* Set off along a passage: line is its corners on the floor. Every corner is rounded, so the walk follows the turns. */
+function travel({ line, hall: h, from, b, gem, k, y }) {
+  const last = k === maze.rooms.length, end = line.at(-1), before = line.at(-2);
+  const next = last ? { heading: Math.atan2(end.x - before.x, -(end.z - before.z)) } : placeRoom(maze, k);
+  const up = p => p.clone().setY(p.y + EYE), f = dirOf(next.heading), raw = [];
+  if (from) {
+    raw.push(stand(from), up(line[0]).addScaledVector(b.d, -2.6), up(line[0]), up(line[0]).addScaledVector(b.d, .7), up(line[1]).addScaledVector(b.d, -1.3), ...line.slice(1, -1).map(up));
+  } else raw.push(...line.slice(0, -1).map(up));
+  raw.push(up(end).addScaledVector(f, last ? .9 : ENTRY - CAM));
+  const pts = [raw[0]];
+  for (let j = 1; j < raw.length - 1; j++) {
+    const A = raw[j - 1], B = raw[j], C = raw[j + 1], q = Math.min(1.35, A.distanceTo(B) / 2, B.distanceTo(C) / 2);
+    const u = B.clone().add(A.clone().sub(B).setLength(q)), v = B.clone().add(C.clone().sub(B).setLength(q));
+    for (let t = 0; t <= 8; t++) { const s = t / 8; pts.push(u.clone().multiplyScalar((1 - s) ** 2).addScaledVector(B, 2 * s * (1 - s)).addScaledVector(v, s * s)); }
+  }
+  pts.push(raw.at(-1));
+  const len = [0];
+  for (let j = 1; j < pts.length; j++) len.push(len[j - 1] + pts[j].distanceTo(pts[j - 1]));
+  const mark = p => { let m = 1e9, l = 0; pts.forEach((q, j) => { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < m) { m = d; l = len[j]; } }); return l; };
+  const away = from ? mark(line[1]) + 2.2 : 0;            // round the first bend: the old room is out of sight
+  route = { from, b, h, next, k, y, last, pts, len, d: 0, total: len.at(-1), done: 0, in: from ? mark(line[0]) + 1.2 : 0, away, pop: Math.max(away + .1, mark(line.at(-2)) - 2.2) };
+  if (gem) {
+    const g = new T.Mesh(new T.OctahedronGeometry(.42), new T.MeshLambertMaterial({ color: '#4aa3e8', emissive: '#1d5fa8', flatShading: true }));
+    g.position.copy(line[1]).lerp(line[2], .55).setY(line[1].y + 1.35); h.add(g);
+    route.gem = g; route.gemAt = mark(g.position);
+  }
+}
+
+function along(d) {
+  const { pts, len } = route; let j = 1;
+  while (j < len.length - 1 && len[j] < d) j++;
+  return pts[j - 1].clone().lerp(pts[j], Math.min(1, Math.max(0, (d - len[j - 1]) / ((len[j] - len[j - 1]) || 1))));
+}
+
+function walk(dt) {
+  const w = route, b = w.b, was = w.d, ease = Math.min(1, .25 + w.d / 3, .18 + (w.total - w.d) / 4);
+  w.d = calm ? w.total : Math.min(w.total, w.d + dt * SPEED * ease);
+  if (b?.door) b.door.rotation.y += (b.open - b.door.rotation.y) * Math.min(1, dt * 5);
+  if (b?.beast) b.beast.position.y += (w.from.C.y - 1.9 - b.beast.position.y) * Math.min(1, dt * 3.2);
+  if (w.done < 1 && w.d >= w.in) { w.done = 1; w.from?.branches.forEach(x => drop(x.stub)); w.h.visible = true; }
+  if (w.done < 2 && w.d >= w.away) {
+    w.done = 2;
+    if (w.from) { drop(w.from.set); drop(hall); }
+    if (w.last) w.to = court(lineEnd(w), w.next.heading, w.y);
+    else { const clue = makeClue(maze.rooms[w.k].exits); w.to = room(maze, w.k, w.y, clue.items); w.to.clue = clue; }
+    pieces.forEach(p => { if (p.set !== w.h) p.o.visible = false; });
+    hall = w.h;
+  }
+  if (w.gem?.visible) { w.gem.rotation.y += dt * 2; if (w.d >= w.gemAt - .7) { w.gem.visible = false; addGem(w.gem.position.x, w.gem.position.z); say('You got a gem!'); } }
+  if (w.done < 3 && w.d >= w.pop) { w.done = 3; popRoom(w.to); }
+  const p = along(w.d);
+  if (calm) for (let d = was; d < w.total; d += .4) { const q = along(d); track(q.x, q.z); }
+  cam.position.copy(p);
+  if (!calm) cam.position.y += Math.sin(w.d * 2.4) * .035;
+  const to = along(Math.min(w.total, w.d + 2.3)), dy = (to.y - p.y) * .5;
+  const t = w.total - w.d < 2.4 ? dirOf(w.next.heading) : to.sub(p).setY(dy).normalize();
+  if (w.last && w.total - w.d < 2.4) t.y = .55;           // look up at the tower
+  look.lerp(t, calm ? 1 : Math.min(1, dt * 6)).normalize();
+  track(p.x, p.z);
+  if (w.d >= w.total) {
+    now = w.to; route = null;
+    if (w.last) { won = true; $('clue').textContent = 'You made it!'; say('Tap to play again.'); setTimeout(() => { busy = false; }, 1200); return; }
+    look.copy(dirOf(now.heading));
+    setTimeout(() => { say(RULES); showClue(now); }, calm ? 0 : 500);
+  }
+}
+const lineEnd = w => { const p = w.pts.at(-1).clone().addScaledVector(dirOf(w.next.heading), -.9); return p; };
+
+function again() { busy = true; dropRoom(now); now = null; $('clue').textContent = ''; say('Unfolding the labyrinth'); begin(); }
+
+/* ---- touch, mouse, keys. The pointer changes the same way over every path ---- */
+const ray = new T.Raycaster();
+function hitAt(e) {
+  const r = gl.domElement.getBoundingClientRect();
+  ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), cam);
+  const boxes = now.branches.map(x => x.hit);
+  boxes.forEach(o => { o.visible = true; });
+  const h = ray.intersectObjects(boxes)[0];
+  boxes.forEach(o => { o.visible = false; });
+  return h ? h.object.userData.i : -1;
+}
+gl.domElement.addEventListener('click', e => { if (busy) return; if (won) return again(); const i = hitAt(e); if (i >= 0) choose(i); });
+gl.domElement.addEventListener('pointermove', e => { gl.domElement.style.cursor = !busy && !won && hitAt(e) >= 0 ? 'pointer' : ''; });
+addEventListener('keydown', e => { if (busy) return; if (won) { if (e.key === 'Enter' || e.key === ' ') again(); return; } const i = +e.key - 1; if (now.branches[i]) choose(i); });
+
+function size() {
+  const w = view.clientWidth, h = view.clientHeight, a = w / h;
+  gl.setSize(w, h, false); cam.aspect = a;
+  cam.fov = Math.min(82, 2 * Math.atan(Math.tan(37 * Math.PI / 180) / a) * 180 / Math.PI);
+  cam.updateProjectionMatrix();
+}
+new ResizeObserver(size).observe(view); size();
+
+let prev = performance.now();
+function frame(t) {
+  const dt = Math.min(.05, (t - prev) / 1000); prev = t; tick(dt);
+  if (route) walk(dt);
+  movePieces();
+  if (won) whole = calm ? 1 : Math.min(1, whole + dt / 2);
+  cam.lookAt(cam.position.clone().add(look).add(V(0, .03, 0)));
+  sky.position.set(cam.position.x, cam.position.y - EYE, cam.position.z);
+  moon.position.copy(cam.position).add(V(9, 20, 9)); moon.target.position.copy(cam.position).addScaledVector(look, 5);
+  lamp.position.copy(cam.position).addScaledVector(look, 3.2).add(V(0, 1, 0));
+  if (!calm) swing.forEach((g, i) => { g.rotation.z = Math.sin(clock * 1.3 + i) * .07; });
+  gl.render(scene, cam); drawMap(cam.position, whole); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+begin();
