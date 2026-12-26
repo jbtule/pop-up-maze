@@ -66,6 +66,9 @@ a style test, not the game: rooms are made one at a time with no planned maze, s
 itself, there's no voice, and its words light up on a fixed timer. Its performance hasn't been measured
 on an iPad.
 
+**The start screen** (the hill, cottage and tower) is approved too: `design/hill-*.jpg`, with the drawings as
+`.svg`. In the game it should be 3D in the prototype's paper style.
+
 ## Checks worth having early
 - Every clue the game can make has a recording, and uses only its level's words.
 - A clue fits exactly one path in its room, or exactly two for a treasure clue.

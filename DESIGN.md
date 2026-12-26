@@ -104,7 +104,8 @@ has its own.
 - **The tower can't be seen from inside the maze until the last room (proposed),** since it would show which
   way the center lies.
 
-See `design/hill-before-first-win.jpg` and `design/hill-with-cottage.jpg`.
+See `design/hill-before-first-win.jpg` and `design/hill-with-cottage.jpg`. The approved look: match it. The same
+names in `.svg` are the drawings themselves, to reuse shapes and colors from (the cottage, tower, thatch).
 
 Inside the cottage:
 - **Treasure places** (one of each, ever) have **fixed spots** and can't be moved. Before it's owned, a
