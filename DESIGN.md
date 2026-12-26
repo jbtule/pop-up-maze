@@ -98,7 +98,8 @@ has its own.
 
 - **The cottage looks old and European:** thatch in overlapping rows of snipped paper, dark oak beams and
   plaster, a stone foot and crooked chimney, diamond-pane windows, an arched plank door.
-- **A tower stands at the center of the labyrinth,** seen from the hill with its top window lit. Reaching it
+- **A tower stands at the center of the labyrinth,** seen from the hill with its top window lit. It has warm
+  stone and a red roof, with the big moon behind it, so it stands out from the purple night. Reaching it
   is the win, and the shop is inside. Someone's shadow shows in the window, not who **(proposed)**.
 - **The tower can't be seen from inside the maze until the last room (proposed),** since it would show which
   way the center lies.
