@@ -86,7 +86,9 @@ async function choose(i) {
   if (busy) return;
   busy = true;
   const r = now, b = r.branches[i], line = hallLine(maze, r.k, i);
-  say('The map reads itself');
+  const first = lineFor(line ? 'yes' : 'no');
+  say(first); speak(first);                              // right or wrong, before the clue is read
+  await Promise.all([quiet(), wait(700)]);
   await readAloud(r.clue.text);
   rest(memory, r.clue.text);
   if (!line) return trap(r);

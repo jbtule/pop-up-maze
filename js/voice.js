@@ -1,6 +1,6 @@
 // Plays the recorded voice, and tells the map which word is being said. The game still plays without recordings: the
 // words then light at a steady pace, in silence.
-import { sentencesOf } from './spoken.js';
+import { LINES, sentencesOf } from './spoken.js';
 
 const PAUSE = 150, STEADY = 330;                         // ms between sentences (picked in the listening test); ms a word with no recording
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -27,8 +27,8 @@ function fetched(line) {
   }
   return files.get(line);
 }
-/** Gets a clue's sentences ready to say. */
-export async function ready(clue) { await loaded; sentencesOf(clue).forEach(fetched); }
+/** Gets a clue's sentences ready to say, and what's said first: both ways, so nothing shows which it'll be. */
+export async function ready(clue) { await loaded; [...LINES.yes, ...LINES.no, ...sentencesOf(clue)].forEach(fetched); }
 
 let stop = () => {}, turn = 0, talking = Promise.resolve();
 /** Plays a line. at(i) is called as word i starts. True if it was said, false if it couldn't be. */
