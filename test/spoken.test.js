@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { planMaze, seeded } from '../js/maze.js';
 import { CLUES, chooseClue, newMemory, rest } from '../js/clue.js';
 import { TREASURES } from '../js/treasure.js';
-import { allSpoken, sentencesOf } from '../js/spoken.js';
+import { LINES, allSpoken, lineFor, sentencesOf } from '../js/spoken.js';
 
 const spoken = new Set(allSpoken());
 
@@ -18,4 +18,13 @@ test('every clue the game can show has all its sentences on the recording list',
       rest(memory, text);
     }
   }
+});
+
+test('no other spoken line names anything a clue could be about', () => {
+  const things = new Set('up down left right door cave cat dog pig frog owl box red blue green yellow big little'.split(' '));
+  for (const line of Object.values(LINES).flat()) for (const w of line.toLowerCase().match(/[a-z']+/g)) assert.ok(!things.has(w), line);
+});
+
+test('a line is never said twice in a row when there are others', () => {
+  for (const kind of ['prompt', 'trap', 'treasure']) for (let i = 0, was; i < 200; i++) { const now = lineFor(kind); assert.notEqual(now, was); was = now; }
 });

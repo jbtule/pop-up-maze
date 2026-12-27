@@ -12,8 +12,9 @@ Marked **(proposed)** where it was suggested but not confirmed. Change those fre
    home and start again?" Otherwise it reforms and they're back at the start.
 7. **The center is the win.** The enchantress lets them choose one gift, and the finished map is saved.
 
-Spoken lines are few (`js/spoken.js`): "Read the map. Find the center!" / "It's a trap! Back to the start." /
-"You found a treasure!" / "You made it!" A clue never comes up while one is being said.
+Spoken lines (`js/spoken.js`) are short, with a few ways to say each: the start, a trap, treasure, the center, and a
+nudge to read, like "What does the map say?" The nudge comes on the way into the first room after a trap, then every two to four
+rooms, so it isn't tuned out. A clue never comes up while a line is being said, and no line names a thing, a color or a way.
 
 **Length:** long; the center should not be easy to reach. 15 choices for the first few wins, then 20
 **(proposed)**. For a player who reads 9 clues in 10 correctly:

@@ -11,7 +11,7 @@ import { trinket } from './trinket.js';
 import { warm } from './warm.js';
 import { drawCard } from './card.js';
 import { ready as readyToSay, read, speak, quiet } from './voice.js';
-import { LINES } from './spoken.js';
+import { lineFor } from './spoken.js';
 import { seeded } from './maze.js';
 
 const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
@@ -47,7 +47,7 @@ function unlock() {
   if (testing === null) save(KEY, level);
   return true;
 }
-let maze, now = null, hall = null, route = null, busy = true, look = V(0, 0, -1), whole = 0, won = false, went = [];
+let maze, now = null, hall = null, route = null, busy = true, look = V(0, 0, -1), whole = 0, won = false, went = [], quietRooms = 0;                // rooms to go until the voice says to read again
 const stand = r => r.C.clone().addScaledVector(dirOf(r.heading), -CAM).setY(r.C.y + EYE);
 const popRoom = r => { pop(r.set); r.branches?.forEach(b => pop(b.stub)); };
 const dropRoom = r => { if (!r) return; r.branches?.forEach(b => drop(b.stub)); drop(r.set); };
@@ -90,6 +90,7 @@ async function choose(i) {
   went[r.k] = i; solved(r.k);
   const gem = maze.rooms[r.k].exits[i].treasure && r.clue.treasure;
   say(gem ? `This way, to the ${gem}!` : 'This way!');
+  quietRooms--;
   const y = r.C.y + b.rise, P = line.map((p, j) => V(p.x, j ? y : r.C.y, p.z)), h = newSet();
   passage(h, P, b.rise);
   h.visible = false;
@@ -101,7 +102,7 @@ async function choose(i) {
 }
 
 async function trap(r) {
-  say('A trap! The labyrinth reforms.'); speak(LINES.trap);
+  say('A trap! The labyrinth reforms.'); speak(lineFor('trap')); quietRooms = 0;
   pop(r.set, true); r.branches.forEach(x => pop(x.stub, true)); if (hall) pop(hall, true);
   const t = setInterval(() => fade(.06), 40);
   await wait(850);
@@ -169,7 +170,9 @@ function walk(dt) {
     pieces.forEach(p => { if (p.set !== w.h) p.o.visible = false; });
     hall = w.h;
   }
-  if (w.gem?.visible) { w.gem.rotation.y += dt * 2; if (w.d >= w.gemAt - .7) { w.gem.visible = false; addTreasure(w.gem.position.x, w.gem.position.z, b.treasure); say(`You got the ${b.treasure}!`); speak(LINES.treasure); learn(b.treasure); } }
+  if (w.gem?.visible) { w.gem.rotation.y += dt * 2; if (w.d >= w.gemAt - .7) { w.gem.visible = false; addTreasure(w.gem.position.x, w.gem.position.z, b.treasure); say(`You got the ${b.treasure}!`); speak(lineFor('treasure')); learn(b.treasure); } }
+  // now and then, on the way in: always the first room after a trap, then every two to four. Not on the way from treasure.
+  if (!w.asked && !w.last && w.total - w.d < 15) { w.asked = true; if (quietRooms <= 0 && !w.gem) { speak(lineFor('prompt')); quietRooms = 2 + Math.floor(Math.random() * 3); } }
   if (w.done < 3 && w.d >= w.pop) { w.done = 3; popRoom(w.to); }
   const p = along(w.d);
   if (calm) for (let d = was; d < w.total; d += .4) { const q = along(d); track(q.x, q.z); }
@@ -182,7 +185,7 @@ function walk(dt) {
   track(p.x, p.z);
   if (w.d >= w.total) {
     now = w.to; route = null;
-    if (w.last) { won = true; $('clue').textContent = 'You made it!'; say('Find the center!'); speak(LINES.center); finish(unlock()); return; }
+    if (w.last) { won = true; $('clue').textContent = 'You made it!'; say('Find the center!'); speak(lineFor('center')); finish(unlock()); return; }
     look.copy(dirOf(now.heading));
     const here = now;
     Promise.all([quiet(), wait(calm ? 0 : 500)]).then(() => { if (now === here) { say(RULES); showClue(here); } });
@@ -203,7 +206,7 @@ $('again').onclick = () => { $('card').hidden = true; $('start').hidden = false;
 addEventListener('resize', () => { if (!$('card').hidden) drawCard($('whole'), maze, went, treasures()); });
 
 /* ---- a plain start screen, until the hill is built ---- */
-$('go').onclick = () => { $('start').hidden = true; dropRoom(now); now = null; $('clue').textContent = ''; say('Unfolding the labyrinth'); speak(LINES.start); begin(); };
+$('go').onclick = () => { $('start').hidden = true; dropRoom(now); now = null; $('clue').textContent = ''; say('Unfolding the labyrinth'); speak(lineFor('start')); quietRooms = 3; begin(); };
 
 /* ---- touch, mouse, keys. The pointer changes the same way over every path ---- */
 const ray = new T.Raycaster();

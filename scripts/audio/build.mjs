@@ -8,13 +8,14 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { allSentences } from '../../js/clue.js';
 import { allSpoken } from '../../js/spoken.js';
 
 const VOICE = 'af_heart', SPEED = .8, METHOD = ['kokoro-v1.0', 'mp3-64k', 'words-v1']; // picked in the listening test
 const keyFor = text => createHash('sha256').update(JSON.stringify([...METHOD, VOICE, SPEED, text])).digest('hex').slice(0, 16);
 
 const root = join(import.meta.dirname, '../..'), out = join(root, '_audio/a'), models = process.env.KOKORO_DIR;
-const lines = allSpoken().map(text => ({ key: keyFor(text), text, voice: VOICE, speed: SPEED }));
+const clues = allSentences(), lines = allSpoken().map(text => ({ key: keyFor(text), text, voice: VOICE, speed: SPEED, lit: clues.has(text) }));
 const timed = () => { try { return JSON.parse(readFileSync(join(out, 'words.json'))); } catch { return {}; } };
 const lacking = () => { const t = timed(); return lines.filter(l => !t[l.key] || !existsSync(join(out, l.key + '.mp3'))); };
 
