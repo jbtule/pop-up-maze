@@ -2,6 +2,7 @@
 // drawings' own perspective, so from the front a scene is the drawing, and it comes apart in depth as the view moves.
 // Everything is placed by its spot on the 1180 x 820 page, and how far away it stands.
 import * as T from 'three';
+import { halo } from './halo.js';
 import { PIECES } from './pieces.js';
 
 export const F = 1376, MX = 705, MY = -169;              // the drawings' eye: how long its lens is, and the spot on the page level with it
@@ -46,23 +47,39 @@ export function land(d, depth, [top, bottom, y0, y1], edge, width = 3) {
   return g;
 }
 
+/** What's behind everything, shaded from top to bottom. */
+export function backdrop(scene, colors) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 4; c.height = 512;
+  const s = g.createLinearGradient(0, 0, 0, 512); colors.forEach((k, i) => s.addColorStop(i / (colors.length - 1), k)); g.fillStyle = s; g.fillRect(0, 0, 4, 512);
+  scene.background = new T.CanvasTexture(c); scene.background.colorSpace = T.SRGBColorSpace;
+}
+export const glow = halo([255, 234, 176], [255, 217, 112], 230);
+export function glowAt(x, y, d, r, opacity, to) { const s = new T.Sprite(new T.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, opacity })); s.position.copy(place(x, y, d)); s.scale.setScalar(2 * r * d / F); s.renderOrder = -d; to.add(s); return s; }
+
 const drawn = new Map();
-function texture(name) {
+function texture(name, w, h, src) {
   if (!drawn.has(name)) drawn.set(name, (async () => {
-    const im = new Image(), [, , w, h] = PIECES[name], k = Math.min(3, 2048 / Math.max(w, h));
-    im.src = new URL(`../art/${name}.svg${new URL(import.meta.url).search}`, import.meta.url).href; await im.decode();
+    const im = new Image(), k = Math.min(3, 2048 / Math.max(w, h));
+    im.src = src ? 'data:image/svg+xml,' + encodeURIComponent(src) : new URL(`../art/${name}.svg${new URL(import.meta.url).search}`, import.meta.url).href; await im.decode();
     const c = document.createElement('canvas'); c.width = w * k; c.height = h * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
     return t;
   })());
   return drawn.get(name);
 }
-/** A piece of the drawing on a hinge along its foot. x, y: where the middle of its foot goes, if not where it was. */
-export async function card(name, depth, { x, y, foot = 0, scale = 1 } = {}) {
-  const [bx, by, w, h] = PIECES[name], map = await texture(name), k = depth / F * scale, g = new T.Group();
-  const m = new T.Mesh(new T.PlaneGeometry(w * k, h * k).translate(0, (h / 2 - foot) * k, 0), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: T.DoubleSide }));
+/** A piece of the drawing on a hinge along its foot. x, y: where the middle of its foot goes, if not where it was.
+    across: the page's x it turns about, if not its middle. */
+export async function card(name, depth, { x, y, foot = 0, scale = 1, across } = {}) {
+  const [bx, by, w, h] = PIECES[name], map = await texture(name, w, h), mid = bx + w / 2;
+  return stood(map, w, h, depth, { x: x ?? across ?? mid, y: y ?? by + h - foot, foot, scale, off: mid - (across ?? mid) });
+}
+/** The same for any SVG picture, w by h. */
+export async function picture(name, svg, w, h, depth, at) { return stood(await texture('own:' + name, w, h, svg), w, h, depth, { foot: 0, scale: 1, off: 0, ...at }); }
+function stood(map, w, h, depth, { x, y, foot, scale, off }) {
+  const k = depth / F * scale, g = new T.Group();
+  const m = new T.Mesh(new T.PlaneGeometry(w * k, h * k).translate(off * k, (h / 2 - foot) * k, 0), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: T.DoubleSide }));
   m.renderOrder = -depth;
-  g.add(m); g.position.copy(place(x ?? bx + w / 2, y ?? by + h - foot, depth));
+  g.add(m); g.position.copy(place(x, y, depth));
   return g;
 }
 

@@ -11,6 +11,14 @@ const PIECES = {
   gate: ['hill-before-first-win', [513], [644, 630, 122, 116]],
   rug: ['hill-before-first-win', [531], [100, 660, 210, 74]],
   tuft: ['hill-before-first-win', [517], [6, 636, 46, 60]],
+  window: ['enchantress', to(2, 8), [326, 0, 530, 536]],
+  posts: ['enchantress', to(10, 13), [40, 10, 1100, 650]],
+  lantern: ['enchantress', [20], [148, 124, 84, 122]],
+  wings1: ['enchantress', to(24, 35), [250, 80, 340, 480]],
+  wings2: ['enchantress', to(36, 47), [590, 80, 340, 480]],
+  her: ['enchantress', to(48, 86), [354, 150, 466, 530]],
+  bird: ['enchantress', to(88, 92), [762, 236, 150, 134]],
+  table: ['enchantress', [93], [50, 596, 1084, 230]],
   flower: ['hill-before-first-win', [525], [14, 728, 34, 46]],
 };
 

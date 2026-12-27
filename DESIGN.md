@@ -146,16 +146,18 @@ Inside the cottage:
   when tapped, found out only at home **(proposed)**.
 - **Gifts come from the enchantress** (below). Solving her labyrinth earns one, chosen by the player.
   **Treasure is never traded for them.**
-- Three wrapped gifts, all alike, each with a sign in words only, no pictures: a treasure place and two decorations **(proposed)**. A place is
+- Three wrapped gifts, all alike, each with a sign in words only, no pictures: a treasure place and two decorations. A place is
   offered once they've found a treasure for it, and comes back if not picked. No wrong pick. The voice
-  reads the sign after the choice.
+  reads the sign after the choice. The signs (`js/gifts.js`) add a few new words that can be sounded out, since a wrong
+  guess costs nothing here, and tend to share a word, so one word isn't enough to tell them apart. Closing the page brings back the
+  same three. Then she asks about a harder maze, and they go home.
 - A wall for their favorite finished maps **(proposed)**.
 
 **The enchantress** folds the labyrinth. She has fairy wings of folded paper, and lives in the tower. Her look is
 approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
 - **Voice:** `af_bella`, the quip voice in the other two games. The map's voice stays `af_heart`, so it's
   clear who is talking: the map reads, she reacts.
-- **At the tower** she welcomes them and offers the gifts: "You found me! Pick a gift."
+- **At the tower** she welcomes them and offers the gifts: "You found me! Pick a gift." The signs come out only when she's done.
 - **Through the labyrinth** she's heard but not seen: it's their turn, yes or uh oh, treasure, a trap ("Let me fold that
   again.").
 - Playful, never mean. She wants visitors who can read their way to her.

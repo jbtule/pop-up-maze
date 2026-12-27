@@ -1,8 +1,7 @@
 // The start screen: a hill overlooking the labyrinth, as in design/hill-*.jpg. The labyrinth here is scenery: always the
 // same one, never the maze about to be played, so the view gives nothing away.
 import * as T from 'three';
-import { halo } from './halo.js';
-import { F, MY, aim, card, flat, frameOf, land, place, spring } from './diorama.js';
+import { F, MY, aim, backdrop, card, flat, frameOf, glow, glowAt, land, place, spring } from './diorama.js';
 import { seeded } from './maze.js';
 import { TREASURES } from './treasure.js';
 import { trinket } from './trinket.js';
@@ -16,12 +15,9 @@ const grow = [], sway = [], near = new T.Group();       // what pops up, what dr
 let clock = 0, shown = -9, frame = WIDE, tall = false, zoom = 0, pile = null, path = null, walls = null;
 
 /* ---- the sky ---- */
-{ const c = document.createElement('canvas'); c.width = 4; c.height = 512; const g = c.getContext('2d'), s = g.createLinearGradient(0, 0, 0, 512);
-  s.addColorStop(0, '#15183f'); s.addColorStop(.5, '#3c4088'); s.addColorStop(1, '#6a64a8'); g.fillStyle = s; g.fillRect(0, 0, 4, 512);
-  scene.background = new T.CanvasTexture(c); scene.background.colorSpace = T.SRGBColorSpace; }
+backdrop(scene, ['#15183f', '#3c4088', '#6a64a8']);
 scene.add(new T.HemisphereLight('#ffffff', '#8f86c8', 1.5)); { const l = new T.DirectionalLight('#fff0cf', 1.6); l.position.set(3, 6, 8); scene.add(l); }
-const glow = halo([255, 234, 176], [255, 217, 112], 230);
-function shine(x, y, d, r, opacity, to = scene) { const s = new T.Sprite(new T.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, opacity })); s.position.copy(place(x, y, d)); s.scale.setScalar(2 * r * d / F); s.renderOrder = -d; to.add(s); return s; }
+const shine = (x, y, d, r, opacity, to = scene) => glowAt(x, y, d, r, opacity, to);
 
 const star = new T.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? .42 : 1, a = i * Math.PI / 5; star[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); }
 for (const [x, y, r] of [[60, 68, 12], [590, 43, 12], [870, 190, 9], [930, 83, 16], [1030, 150, 11], [1120, 189, 12], [1130, 59, 14], [-120, 130, 13], [-300, 60, 11], [1330, 110, 13], [1500, 200, 10], [330, -120, 12], [820, -190, 14], [500, -330, 12], [1010, -420, 11]]) {
