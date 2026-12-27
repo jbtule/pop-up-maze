@@ -28,6 +28,8 @@ h2{margin:22px 0 8px;font-size:22px}
 </style></head><body><main>
 <h1>Sounds</h1>
 <p><b>A</b> is what the game uses. The first four are new: which one sounds best for each? A was already picked for the rest.</p>
+<p id="status" style="min-height:3em"></p>
+<p><button id="again">Restart the sound</button></p>
 <div id="list"></div>
 </main>
 <script type="module">
@@ -80,7 +82,9 @@ const SOUNDS = {
   ],
   'Down the slide': [['A: swish', () => sfx.swish(1.1)]],
 };
-const list = document.getElementById('list');
+const list = document.getElementById('list'), says = document.getElementById('status');
+setInterval(() => { const s = sfx.status(); says.textContent = `Sound: ${s.state}, clock ${s.clock.toFixed(1)}, played ${s.played}, started ${s.made}${s.problem ? ', ' + s.problem : ''}`; }, 250);
+document.getElementById('again').onclick = () => { sfx.restart(); setTimeout(sfx.right, 200); };
 for (const [name, takes] of Object.entries(SOUNDS)) {
   const a = document.createElement('article'), p = document.createElement('p'), row = document.createElement('div');
   p.className = 'clue'; p.textContent = name; a.append(p, row); list.append(a);

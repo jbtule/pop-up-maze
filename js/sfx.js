@@ -1,7 +1,7 @@
 // Sound effects, made with Web Audio, so there are no files to load. The waking up is from Sumgeon's sfx.js.
 // Nothing here may sound different by path before the choice is locked in.
 
-let ctx = null, out = null, hiss = null, hiddenAt = 0, stuck = 0, tick = null;
+let ctx = null, out = null, hiss = null, hiddenAt = 0, stuck = 0, tick = null, played = 0, made = 0, problem = '';
 
 /* iOS only starts audio inside a tap. Safari can also leave it paused, or "running" but silent after the page was in the
    background, so every tap wakes it, and a dead one is thrown away and made again inside the tap. */
@@ -19,7 +19,7 @@ function wake() {
   if (!AC) return;
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older Safari */ }  // or iOS mutes it when the phone is on silent
   try {
-    ctx = new AC(); stuck = 0; tick = null;
+    ctx = new AC(); stuck = 0; tick = null; made++;
     ctx.resume().catch(() => {});
     const kick = ctx.createBufferSource();                // a moment of silence: Safari starts its output on it
     kick.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); kick.connect(ctx.destination); kick.start(0);
@@ -27,17 +27,22 @@ function wake() {
     hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = hiss.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  } catch { ctx = null; }
+  } catch (e) { ctx = null; problem = e.message; }
 }
-for (const e of ['pointerdown', 'pointerup', 'click', 'touchend', 'keydown']) addEventListener(e, wake, true);
+// Not pointerdown: to iOS a finger going down isn't a tap yet, so a sound made then may never start.
+for (const e of ['pointerup', 'click', 'touchend', 'keydown']) addEventListener(e, wake, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = performance.now(); });
 
 /** Plays fn(t), where t is when it starts. Does nothing until a tap has let sound start. */
 export function play(fn) {
   if (!ctx) return;
-  const go = () => fn(ctx.currentTime + .02);
-  if (ctx.state === 'running') go(); else { const c = ctx, asked = performance.now(); c.resume().then(() => { if (c === ctx && performance.now() - asked < 300) go(); }, () => {}); }
+  const go = () => { fn(ctx.currentTime + .02); played++; };
+  if (ctx.state === 'running') go(); else { const c = ctx, asked = performance.now(); c.resume().then(() => { if (c === ctx && performance.now() - asked < 1000) go(); }, e => { problem = e.message; }); }
 }
+/** For design/sounds/, to see why a device is silent. */
+export const status = () => ({ state: ctx?.state ?? 'not started', clock: ctx?.currentTime ?? 0, played, made, problem });
+/** Starts over. Call it in a tap. */
+export function restart() { if (ctx) { ctx.close().catch(() => {}); ctx = null; } wake(); }
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 /** A tone that glides from f1 to f2 over dur seconds. */
 export function tone(type, f1, f2, t, dur, level) {
