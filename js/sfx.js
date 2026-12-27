@@ -1,7 +1,7 @@
 // Sound effects, made with Web Audio, so there are no files to load. The waking up is from Sumgeon's sfx.js.
 // Nothing here may sound different by path before the choice is locked in.
 
-let ctx = null, out = null, hiss = null, hiddenAt = 0, stuck = 0, tick = null;
+let ctx = null, out = null, hiss = null, hiddenAt = 0, stuck = 0, tick = null, played = 0, made = 0, problem = '';
 
 /* iOS only starts audio inside a tap. Safari can also leave it paused, or "running" but silent after the page was in the
    background, so every tap wakes it, and a dead one is thrown away and made again inside the tap. */
@@ -19,7 +19,7 @@ function wake() {
   if (!AC) return;
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older Safari */ }  // or iOS mutes it when the phone is on silent
   try {
-    ctx = new AC(); stuck = 0; tick = null;
+    ctx = new AC(); stuck = 0; tick = null; made++;
     ctx.resume().catch(() => {});
     const kick = ctx.createBufferSource();                // a moment of silence: Safari starts its output on it
     kick.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); kick.connect(ctx.destination); kick.start(0);
@@ -27,17 +27,22 @@ function wake() {
     hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = hiss.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  } catch { ctx = null; }
+  } catch (e) { ctx = null; problem = e.message; }
 }
-for (const e of ['pointerdown', 'pointerup', 'click', 'touchend', 'keydown']) addEventListener(e, wake, true);
+// Not pointerdown: to iOS a finger going down isn't a tap yet, so a sound made then may never start.
+for (const e of ['pointerup', 'click', 'touchend', 'keydown']) addEventListener(e, wake, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = performance.now(); });
 
 /** Plays fn(t), where t is when it starts. Does nothing until a tap has let sound start. */
 export function play(fn) {
   if (!ctx) return;
-  const go = () => fn(ctx.currentTime + .02);
-  if (ctx.state === 'running') go(); else { const c = ctx, asked = performance.now(); c.resume().then(() => { if (c === ctx && performance.now() - asked < 300) go(); }, () => {}); }
+  const go = () => { fn(ctx.currentTime + .02); played++; };
+  if (ctx.state === 'running') go(); else { const c = ctx, asked = performance.now(); c.resume().then(() => { if (c === ctx && performance.now() - asked < 1000) go(); }, e => { problem = e.message; }); }
 }
+/** For design/sounds/, to see why a device is silent. */
+export const status = () => ({ state: ctx?.state ?? 'not started', clock: ctx?.currentTime ?? 0, played, made, problem });
+/** Starts over. Call it in a tap. */
+export function restart() { if (ctx) { ctx.close().catch(() => {}); ctx = null; } wake(); }
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 /** A tone that glides from f1 to f2 over dur seconds. */
 export function tone(type, f1, f2, t, dur, level) {
@@ -77,3 +82,18 @@ let foot = 0;
 export const step = () => play(t => { const k = (foot ^= 1) ? 1 : .88, v = .85 + Math.random() * .3; tone('sine', 105 * k, 60, t, .07, .15 * v); noise(t, .06, .11 * v, 'lowpass', 900 * k * v); noise(t + .012, .035, .03 * v, 'bandpass', 2400 * k); });
 /** Down the slide: one long swish. */
 export const swish = secs => play(t => noise(t, secs, .4, 'bandpass', 700, secs * .4, 1700));
+
+/* The walls. One fixed sound for each thing that happens, never made from the pieces that move: a room pops up before the
+   choice, so it has to sound the same whatever is in it. */
+/** A stiff paper flap swinging: up brightens, down dulls. */
+export const flap = (t, dur, level, up = true) => { noise(t, dur, level, 'bandpass', up ? 450 : 1700, dur * .55, up ? 1900 : 400); noise(t + dur * .3, dur * .6, level * .35, 'highpass', 3200, dur * .2); };
+/** Card standing up straight or landing flat. */
+export const snap = (t, level) => { noise(t, .035, level, 'bandpass', 1900); noise(t, .06, level * .8, 'lowpass', 600); tone('sine', 170, 80, t, .09, level * .8); };
+/** A room, or the way in, pops up. */
+export const unfold = () => play(t => { [0, .1, .2, .32].forEach((d, i) => flap(t + d, .3, .3 + i * .03)); [.3, .42, .52, .66].forEach((d, i) => snap(t + d, i === 3 ? .3 : .16)); });
+/** A passage changes ahead of them: one wall folds away and others stand up. */
+export const shift = () => play(t => { flap(t, .28, .34, false); flap(t + .14, .3, .34); snap(t + .3, .14); snap(t + .46, .24); });
+/** It all folds flat: a trap. */
+export const fold = () => play(t => { [0, .07, .14, .22].forEach(d => flap(t + d, .28, .34, false)); [.2, .28, .36].forEach(d => snap(t + d, .16)); snap(t + .5, .45); tone('sine', 110, 42, t + .5, .3, .5); noise(t + .5, .3, .25, 'lowpass', 420); });
+/** The big page turns over, and settles. */
+export const turn = secs => play(t => { noise(t, secs * .95, .42, 'bandpass', 380, secs * .5, 1300); noise(t + secs * .2, secs * .6, .1, 'highpass', 3000, secs * .3); noise(t + secs * .92, .22, .3, 'lowpass', 500); tone('sine', 90, 48, t + secs * .92, .2, .3); });

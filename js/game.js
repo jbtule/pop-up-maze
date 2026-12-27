@@ -51,7 +51,7 @@ function unlock() {
 }
 let maze, now = null, hall = null, route = null, busy = true, look = V(0, 0, -1), whole = 0, won = false, went = [], fresh = true;                      // fresh: nothing has been asked yet this game
 const stand = r => r.C.clone().addScaledVector(dirOf(r.heading), -CAM).setY(r.C.y + EYE);
-const popRoom = r => { pop(r.set); r.branches?.forEach(b => pop(b.stub)); };
+const popRoom = r => { sfx.unfold(); pop(r.set); r.branches?.forEach(b => pop(b.stub)); };
 const dropRoom = r => { if (!r) return; r.branches?.forEach(b => drop(b.stub)); drop(r.set); };
 
 // planned, landing: from trap, which has the next maze already and is still coming down onto its page
@@ -63,7 +63,7 @@ async function begin(planned, landing) {
   drop(hall); hall = null; wipe(maze); whole = 0; won = false; went = [];
   const ahead = line[1].clone().sub(line[0]).normalize();
   if (!landing) { cam.position.copy(line[0]).setY(EYE); look.copy(ahead); }
-  if (calm) pieces.forEach(p => { if (p.set === h) { p.o.rotation.x = 0; } }); else { pop(h); await Promise.all([landing, wait(landing ? 700 : 1100)]); }
+  if (calm) pieces.forEach(p => { if (p.set === h) { p.o.rotation.x = 0; } }); else { sfx.unfold(); pop(h); await Promise.all([landing, wait(landing ? 700 : 1100)]); }
   say('Find the center!');
   const start = line[0].clone().addScaledVector(ahead, .3);
   travel({ line: [start, ...line.slice(1)], hall: h, k: 0, y: 0 });
@@ -114,7 +114,7 @@ function keepGoing(dt) { for (const g of going) { g.t += dt; const k = Math.min(
 
 let grounded = null;                                      // where the map shows them while they float
 async function trap(r) {
-  say('A trap! The labyrinth reforms.'); speak(lineFor('trap'));
+  say('A trap! The labyrinth reforms.'); speak(lineFor('trap'), calm ? 0 : 600); if (!calm) sfx.fold();
   const sets = [r.set, ...r.branches.map(x => x.stub), hall].filter(Boolean), floor = r.C.y, from = { at: r.C.clone(), heading: r.heading };
   sets.forEach(s => pop(s, true));
   const away = () => { dropRoom(r); drop(hall); hall = null; now = null; };
@@ -137,7 +137,7 @@ async function trap(r) {
   $('clue').textContent = '';
   const next = await nextMaze(), line = entranceLine(next), heading = Math.atan2(line[1].x - line[0].x, -(line[1].z - line[0].z));
   const f = dirOf(heading), to = { at: V(line[0].x, 0, line[0].z).addScaledVector(f, CAM), heading };
-  page.next(to);
+  page.next(to); sfx.turn(1.1);
   await during(1.1, k => { page.bend(k); fade(k - faded); faded = k; });
   page.land(to); grounded = to.at;
   const down = during(1.4, k => float(to, 1 - k));
@@ -196,7 +196,7 @@ function walk(dt) {
   w.d = calm ? w.total : Math.min(w.total, w.d + dt * SPEED * ease * (sliding ? 1.4 : 1));
   if (b?.door) b.door.rotation.y += (b.open - b.door.rotation.y) * Math.min(1, dt * 5);
   if (b?.beast) b.beast.position.y += (w.from.C.y - b.sink - b.beast.position.y) * Math.min(1, dt * 3.2);
-  if (w.done < 1 && w.d >= w.in) { w.done = 1; w.from?.branches.forEach(x => drop(x.stub)); w.h.visible = true; if (b?.old) change(b.old, w.h); }
+  if (w.done < 1 && w.d >= w.in) { w.done = 1; w.from?.branches.forEach(x => drop(x.stub)); w.h.visible = true; if (b?.old) { sfx.shift(); change(b.old, w.h); } }
   if (w.done < 2 && w.d >= w.away) {
     w.done = 2;
     if (w.from) { drop(w.from.set); drop(b.old); drop(hall); }
