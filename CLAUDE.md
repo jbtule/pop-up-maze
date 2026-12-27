@@ -19,8 +19,10 @@ It must not feel babyish to the older one. Both modes share the same labyrinth, 
 through. So:
 1. **No hints, ever.** No tap-to-hear, no sounding out, no "try again" on the same clue.
 2. **The voice never says a clue word before the choice is locked in.** Spoken instructions are fine.
-   Asked for help, it only repeats the rules. The enchantress stays quiet while a clue or gift sign waits.
-3. **After the choice**, the voice says at once if it was right ("Yes!" / "Uh oh!"). Then, either way, the map reads the clue aloud and lights each word only while it's said.
+   The enchantress says one in every room, only once the clue and the paths are up, as the sign that it's their turn.
+   Then she's quiet until they pick. Asked for help, she only repeats the rules.
+3. **After the choice**, the voice says at once if it was right ("Yes!" / "Uh oh!"). Then, either way, the map reads
+   the clue aloud and lights each word only while it's said.
 4. **Nothing in the room or on the map gives the answer away.** Every path gets the same size, light,
    motion and sound. No glow, arrow, pointer change or preload difference by path. The right path's
    position is random. Nothing about the answer goes in accessible names or element ids either.

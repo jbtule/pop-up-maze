@@ -14,9 +14,14 @@ Marked **(proposed)** where it was suggested but not confirmed. Change those fre
    on the stone, and the page turns. They come down on a new one, which is blank until its walls pop up.
 7. **The center is the win.** The enchantress lets them choose one gift, and the finished map is saved.
 
-Spoken lines (`js/spoken.js`) are short, with a few ways to say each: the start, a trap, treasure, the center, and a
-nudge to read, like "What does the map say?" The nudge comes on the way into the first room after a trap, then every two to four
-rooms, so it isn't tuned out. A clue never comes up while a line is being said, and no line names a thing, a color or a way.
+**The enchantress is watching.** She says everything but the clues, from her tower, and is never explained. The map
+reads the clues, in its own voice. Her lines (`js/spoken.js`) are short, with a few ways to say each:
+- **Their turn:** one in every room, like "What does the map say?", but only once the clue and the paths are up. It's
+  the sign to go, so it comes every time. Then she's quiet until they pick.
+- **The moment they pick:** "Yes!" or "Uh oh!", before the map reads the clue.
+- **A trap, treasure, and the center.**
+
+A clue never comes up while she's talking, and no line of hers names a thing, a color or a way.
 
 **Length:** long; the center should not be easy to reach. 15 choices for the first few wins, then 20
 **(proposed)**. For a player who reads 9 clues in 10 correctly:
@@ -142,7 +147,8 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
 - **Voice:** `af_bella`, the quip voice in the other two games. The map's voice stays `af_heart`, so it's
   clear who is talking: the map reads, she reacts.
 - **At the tower** she welcomes them and offers the gifts: "You found me! Pick a gift."
-- **When the labyrinth folds** she's heard laughing from far off **(proposed)**: "Oh! Let me fold that again."
+- **Through the labyrinth** she's heard but not seen: it's their turn, yes or uh oh, treasure, a trap ("Let me fold that
+  again.").
 - Playful, never mean. She wants visitors who can read their way to her.
 - **She never speaks while a clue or a gift sign is waiting to be read,** and never hints.
 
@@ -200,8 +206,9 @@ See `prototype/` and `design/room-sketch.jpg`.
 - **Title:** could pop up off the page.
 
 ## 9. Voice
-- Recorded with Kokoro, as in the other games: `af_heart` for the map and instructions, `af_bella` for the
-  enchantress.
+- Recorded with Kokoro, as in the other games: `af_heart` for the map, `af_bella` for the enchantress. Hers is said
+  livelier (`scripts/audio/lively.py`, from Sound Box): a wider pitch, lifted at the end. `design/voice/lines.html`
+  compares ways to say her lines.
 - **Recorded a sentence at a time,** 2,427 of them (`allSentences()` in `js/clue.js`), played with a 150 ms pause
   between. In the listening test that was almost indistinguishable from whole clues, which would be over 10,000.
   Speed 0.8, slower than Sumgeon's.
