@@ -1,6 +1,6 @@
 # Records each line as one MP3, and works out when each of its words starts, for lighting them up:
 #   python record.py <model-dir> <lines.json> <out-dir>
-# lines.json is a list of { key, text, voice, speed }. Writes <key>.mp3 and words.json: { key: { ms, starts: [ms] } },
+# lines.json is a list of { key, text, voice, speed, lit }; lit: false is for lines whose words never light up. Writes <key>.mp3 and adds to words.json: { key: { ms, starts: [ms] } },
 # one start for each word as written (split at spaces).
 # The word times are Kokoro's own: how long it gave each sound, which it doesn't normally hand back. From
 # sound-box-crosswords' kokoro_core.py.
@@ -59,31 +59,38 @@ def word_places(ps, text):
     return places
 
 
-def record(kokoro, run, text, voice, speed):
+def record(kokoro, run, text, voice, speed, lit=True):
     tok = kokoro.tokenizer
     ps = tok.phonemize(text, "en-us")
     toks = tok.tokenize(ps)
     audio, dur = run.run(None, {"tokens": [[0, *toks, 0]], "style": kokoro.voices[voice][len(toks)], "speed": np.array([speed], np.float32)})
     audio, dur = np.asarray(audio).reshape(-1), dur.reshape(-1)
     per = len(audio) / dur.sum()                        # samples for each step of the durations
-    starts = [int(dur[:1 + len(tok.tokenize(ps[:p]))].sum() * per) for p in word_places(ps, text)]
+    starts = [int(dur[:1 + len(tok.tokenize(ps[:p]))].sum() * per) for p in (word_places(ps, text) if lit else [])]
     loud = np.flatnonzero(np.abs(audio) > 0.01)         # drop the silence at each end, all but 50 ms
     a, b = max(0, loud[0] - SR // 20), min(len(audio), loud[-1] + SR // 20)
     return audio[a:b], [max(0, round((s - a) * 1000 / SR)) for s in starts]
 
 
+def save(path, times):
+    with open(path + ".new", "w") as f:
+        json.dump(times, f)
+    os.replace(path + ".new", path)
+
+
 def main():
     model_dir, lines, out = sys.argv[1:4]
-    path = os.path.join(model_dir, "kokoro-v1.0.onnx")
-    kokoro, run, times = Kokoro(path, os.path.join(model_dir, "voices-v1.0.bin")), session(path), {}
-    for it in json.load(open(lines)):
-        audio, starts = record(kokoro, run, it["text"], it["voice"], it["speed"])
+    path, words = os.path.join(model_dir, "kokoro-v1.0.onnx"), os.path.join(out, "words.json")
+    kokoro, run = Kokoro(path, os.path.join(model_dir, "voices-v1.0.bin")), session(path)
+    items, times = json.load(open(lines)), json.load(open(words)) if os.path.exists(words) else {}
+    for n, it in enumerate(items, 1):
+        audio, starts = record(kokoro, run, it["text"], it["voice"], it["speed"], it.get("lit", True))
         with open(os.path.join(out, it["key"] + ".mp3"), "wb") as f:
             f.write(mp3(audio))
         times[it["key"]] = {"ms": round(len(audio) * 1000 / SR), "starts": starts}
-    with open(os.path.join(out, "words.json"), "w") as f:
-        json.dump(times, f)
-    print(f"recorded {len(times)}")
+        if n % 50 == 0 or n == len(items):              # saved along the way, so a stopped run can carry on
+            save(words, times)
+            print(f"recorded {n}/{len(items)}", flush=True)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 
 A reading game: read the clue on a magic map, pick a path through a pop-up-book labyrinth, reach the
 center. Built so far: walking a planned maze to its center (`index.html`, `js/`). It has the sight-word
-clues, traps and resets, but no voice, profiles or spending treasure yet. Run the checks with `node --test 'test/*.test.js'`. GitHub runs
+clues, traps, resets and the recorded voice, but no profiles or spending treasure yet. Run the checks with `node --test 'test/*.test.js'`. GitHub runs
 them on every PR, with zizmor over the workflows (`zizmor --offline .`). Read `DESIGN.md` before starting; it has the build
 order.
 
@@ -20,7 +20,7 @@ through. So:
 1. **No hints, ever.** No tap-to-hear, no sounding out, no "try again" on the same clue.
 2. **The voice never says a clue word before the choice is locked in.** Spoken instructions are fine.
    Asked for help, it only repeats the rules. The enchantress stays quiet while a clue or gift sign waits.
-3. **After the choice**, right or wrong, the map reads the clue aloud and lights each word as it's said.
+3. **After the choice**, right or wrong, the map reads the clue aloud and lights each word only while it's said.
 4. **Nothing in the room or on the map gives the answer away.** Every path gets the same size, light,
    motion and sound. No glow, arrow, pointer change or preload difference by path. The right path's
    position is random. Nothing about the answer goes in accessible names or element ids either.
