@@ -1,7 +1,10 @@
-// Runs Kokoro (kokoro.sh) in Apple's `container`: records the lines in out/<list> into out. KOKORO_DIR holds the model.
+// Runs Kokoro (kokoro.sh): records the lines in out/<list> into out. On a Mac it runs in Apple's `container`, with the
+// model kept in KOKORO_DIR; on Linux (the deploy) it runs as it is.
 import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
 
 export function kokoro(out, list) {
+  if (process.platform === 'linux') return execFileSync('sh', [join(import.meta.dirname, 'kokoro.sh'), join(out, list), out], { stdio: 'inherit' });
   const models = process.env.KOKORO_DIR;
   if (!models) throw new Error('set KOKORO_DIR to a folder for the model files');
   execFileSync('container', ['run', '--rm', '--memory', '4G', '--cpus', '6',

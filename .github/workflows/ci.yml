@@ -1,5 +1,13 @@
-# Checks every PR and every push to main. Nothing is deployed yet; when it is, start from the same
-# file in sumgeon.
+# Checks every PR and every push to main. A push to main is then published, as sumgeon does it:
+#
+#   Cloudflare Pages  the recorded voice, project pop-up-maze-audio
+#   GitHub Pages      the game, at tools.tuley.name/pop-up-maze/
+#
+# Only lines that aren't live yet are recorded. The first time, that's all of them, which can take an hour.
+#
+# One-time setup: Settings -> Pages -> Source: GitHub Actions. Repo secrets CLOUDFLARE_API_TOKEN (needs only
+# Cloudflare Pages: Edit) and CLOUDFLARE_ACCOUNT_ID. Without the secrets the game is published with the lines
+# that are already live, and is silent for the rest.
 name: CI
 
 on:
@@ -9,10 +17,14 @@ on:
 
 permissions: {}
 
-# A newer push to the same branch replaces the run still going.
+# A newer push to a PR replaces the run still going. On main it waits, so a deploy is never cut off.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Where the recorded voice is served from. Ends in a slash.
+  ASSET_BASE: https://pop-up-maze-audio.pages.dev/
 
 jobs:
   check:
@@ -29,3 +41,126 @@ jobs:
       # Syntax of every file, the ones that need a browser too. No install: there are no dependencies.
       - run: for f in js/*.js scripts/*.mjs scripts/audio/*.mjs; do node --check "$f" || exit 1; done
       - run: node --test test/*.test.js
+      # The publishing steps work, on PRs too.
+      - run: node scripts/audio/build.mjs --plan
+      - run: node scripts/stamp.mjs "$(git rev-parse HEAD)"
+
+  # Whether the Cloudflare secrets are set, so the next job knows if it may record. Runs no code from the repo.
+  cloudflare:
+    if: github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      ok: ${{ steps.creds.outputs.ok }}
+    steps:
+      - id: creds
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::The Cloudflare secrets aren't set, so new lines aren't recorded and the game is silent for them."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Writes audio.json, recording what's missing first. No secrets here: it runs other people's code (Python packages and
+  # the Kokoro model).
+  audio:
+    needs: cloudflare
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    outputs:
+      deploy: ${{ steps.build.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # kokoro-onnx needs Python < 3.14. No cache: what this job makes gets published.
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - id: build
+        env:
+          GENERATE: ${{ needs.cloudflare.outputs.ok }}
+        run: node scripts/audio/build.mjs
+      - if: steps.build.outputs.deploy == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: audio
+          path: _audio
+          retention-days: 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: audio-json
+          path: audio.json
+          retention-days: 1
+
+  # Uploads new clips. The only job that uses the Cloudflare token, and it runs nothing but wrangler.
+  audio-deploy:
+    needs: audio
+    if: needs.audio.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: audio
+          path: _audio
+      # Makes the project the first time. After that it's already there and this fails, which is fine: if anything else
+      # is wrong, the upload says so.
+      - continue-on-error: true
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          wranglerVersion: "4.151.0"
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create pop-up-maze-audio --production-branch=main
+      - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          wranglerVersion: "4.151.0"
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy _audio --project-name=pop-up-maze-audio --branch=main
+
+  site:
+    needs: [audio, audio-deploy]
+    # The upload is skipped when no line is new.
+    if: always() && needs.audio.result == 'success' && (needs.audio-deploy.result == 'success' || needs.audio-deploy.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: audio-json
+      # Only the game is published, not the docs, prototype or tests.
+      - run: node scripts/stamp.mjs "$GITHUB_SHA"
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    needs: site
+    if: always() && needs.site.result == 'success'      # or a skipped upload would skip this too
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write # publish to GitHub Pages
+      id-token: write # deploy-pages proves the deployment came from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
