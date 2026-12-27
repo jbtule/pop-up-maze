@@ -61,8 +61,9 @@ their place **(proposed)**.
   and tall sides that swoop down show it from across the room (stairs down just look like a hole). The player slides down it. It's the most tempting path, so it must
   show up as a trap too, including "Do not go down." Being a slide must never hint at right or wrong.
 
-**Words by level** (`js/words.js`). Each level keeps the earlier words, and **reaching the center unlocks the next
-one**. Nothing else does. There's no level to pick: it's one kindergarten mode that grows.
+**Words by level** (`js/words.js`). Each level keeps the earlier words, and **at the center they choose: the
+same kind of maze again, or a harder one**, the next level. She asks out loud. It's offered at every center until the
+last level, and nowhere else. There's no list of levels to pick from: it's one kindergarten mode that grows.
 1. The year's kindergarten high-frequency words, both lists from Sound Box Crosswords (all fine at any stage), and
    up, down, cat, dog, pig, red, blue, door, or
 2. in, box, frog, green, yellow

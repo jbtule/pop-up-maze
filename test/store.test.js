@@ -18,7 +18,7 @@ const open = ls => { const store = openStore(ls); return openProgress(store.play
 test('there is always a player, and what they do is there next time', () => {
   const ls = memoryStorage(), me = open(ls);
   assert.deepEqual([me.level, me.words], [1, 0]);
-  walk(me, 15, true); me.finish();
+  walk(me, 15, true); me.finish(true);
   const later = open(ls);
   assert.deepEqual([later.level, later.words, later.home], [2, me.words, me.home]);
   assert.ok(me.words > 0);
@@ -27,7 +27,7 @@ test('there is always a player, and what they do is there next time', () => {
 test('players have their own progress, and removing one takes all of it and nothing else', () => {
   const ls = memoryStorage(), store = openStore(ls), first = store.active(), second = store.add('  Two  ');
   const one = openProgress(store.player(first)), two = openProgress(store.player(second));
-  walk(one, 15); one.finish(); walk(two, 3);
+  walk(one, 15); one.finish(true); walk(two, 3);
   assert.deepEqual([one.level, one.run, two.level, two.run.k], [2, null, 1, 3]);
   assert.equal(store.profiles()[1].name, 'Two');
   assert.notEqual(store.profiles()[0].color, store.profiles()[1].color);
@@ -55,7 +55,7 @@ test('clues that were read aloud still rest after coming back', () => {
 
 test('with storage broken or full of nonsense, the game still runs', () => {
   const fails = () => { throw new Error('no'); };
-  for (const ls of [undefined, { getItem: fails, setItem: fails, removeItem: fails, key: fails, length: 0 }]) { const me = open(ls); walk(me, 15); me.finish(); assert.equal(me.level, 2); }
+  for (const ls of [undefined, { getItem: fails, setItem: fails, removeItem: fails, key: fails, length: 0 }]) { const me = open(ls); walk(me, 15); me.finish(true); assert.equal(me.level, 2); }
   for (const junk of ['{', 'null', '"x"', '-4', '999', '[]', '{"rested":3}']) {
     const ls = memoryStorage();
     for (const k of ['profiles', 'profile', '@first:level', '@first:words', '@first:memory', '@first:home', '@first:run']) ls.setItem(DEVICE + k, junk);
@@ -84,9 +84,9 @@ test('coming back finds the same maze, room, clue and paths, whenever the page c
     }
     const there = open(ls), bag = there.run.got.filter(Boolean);
     assert.equal(there.level, 1);                         // not until they've seen the card
-    there.finish();
+    there.finish(s % 3 > 0);
     const after = open(ls);
-    assert.deepEqual([after.level, after.run, after.home], [2, null, bag]);
+    assert.deepEqual([after.level, after.run, after.home], [s % 3 ? 2 : 1, null, bag]);
   }
 });
 
@@ -109,4 +109,13 @@ test('a saved maze that no longer makes sense is let go, and its treasure is kep
     spoil(run); ls.setItem(key, JSON.stringify(run));
     assert.deepEqual([open(ls).run, open(ls).home], [null, bag]); // and only once
   }
+});
+
+test('the level only goes up from the center, when they ask, and stops at the last', () => {
+  const ls = memoryStorage(), me = open(ls);
+  walk(me, 14);
+  assert.throws(() => me.finish(true));
+  walk(me, 1); me.finish(); assert.equal(open(ls).level, 1);
+  for (let i = 0; i < LEVELS.length + 1; i++) { assert.equal(me.canGoOn, me.level < LEVELS.length); walk(me, 15); me.finish(true); }
+  assert.equal(open(ls).level, LEVELS.length);
 });
