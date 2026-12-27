@@ -235,7 +235,7 @@ function walk(dt) {
   track(p.x, p.z);
   if (w.d >= w.total) {
     now = w.to; route = null;
-    if (w.last) { won = true; $('clue').textContent = 'You made it!'; say('Find the center!'); speak(lineFor('center')); finish(me.canUnlock); return; }
+    if (w.last) { won = true; $('clue').textContent = 'You made it!'; say('Find the center!'); speak(lineFor('center')); finish(me.canGoOn); return; }
     look.copy(dirOf(now.heading));
     const here = now;
     Promise.all([quiet(), wait(calm ? 0 : 500)]).then(() => { if (now === here) { say(RULES); showClue(here); speak(lineFor(fresh ? 'start' : 'prompt')); fresh = false; } });  // the clue and paths are up: their turn
@@ -246,21 +246,25 @@ const lineEnd = w => { const p = w.pts.at(-1).clone().addScaledVector(dirOf(w.ne
 /* ---- the card for finishing: the whole maze inks in around the way they walked ---- */
 async function finish(more) {
   await wait(calm ? 600 : 2600);                          // time to look up at the tower
-  $('more').hidden = !more; $('card').hidden = false; $('again').focus({ preventScroll: true });
+  $('more').hidden = $('harder').hidden = !more; $('again').textContent = more ? 'Same kind of maze' : 'Play again'; $('card').hidden = false;
+  if (more) quiet().then(() => { if (!$('card').hidden) speak(lineFor('harder')); });
+  $('again').focus({ preventScroll: true });
   const found = [...treasures()], { went } = me.run, draw = k => drawCard($('whole'), maze, went, found, k), t0 = performance.now();
   if (calm) { draw(1); return; }
   const step = t => { const k = Math.min(1, Math.max(0, (t - t0 - 700) / 1800)); draw(k); if (k < 1 && !$('card').hidden) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
-// Until this is tapped the finished maze is still saved, so closing the page here brings them back to the center.
-$('again').onclick = () => { me.finish(); $('card').hidden = true; welcome(); };
+// Until one of these is tapped the finished maze is still saved, so closing the page here brings them back to the center.
+const goOn = harder => { $('card').hidden = true; me.finish(harder); play(); };
+$('again').onclick = () => goOn(false);
+$('harder').onclick = () => goOn(true);
 addEventListener('resize', () => { if (!$('card').hidden) drawCard($('whole'), maze, me.run.went, treasures()); });
 
 /* ---- a plain start screen, until the hill is built ---- */
 const welcome = startScreen(store, id => {
-  store.setActive(id); me = openProgress(store.player(id));
-  dropRoom(now); now = null; $('clue').textContent = ''; say(me.run ? 'Unfolding your labyrinth' : 'Unfolding the labyrinth'); fresh = true; begin();
+  store.setActive(id); me = openProgress(store.player(id)); play();
 });
+function play() { dropRoom(now); now = null; $('clue').textContent = ''; say(me.run ? 'Unfolding your labyrinth' : 'Unfolding the labyrinth'); fresh = true; begin(); }
 welcome();
 // Only while they're choosing: everything is saved, so whoever plays next can start from here.
 $('rest').onclick = () => { if (busy) return; busy = true; resting(false); hush(); $('paths').innerHTML = ''; welcome(); };

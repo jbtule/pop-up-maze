@@ -14,6 +14,7 @@ export const LINES = {
   trap: ["It's a trap! Back to the start.", 'Snap! The maze is changing!', 'A trap! Let me fold that again.'],
   treasure: ['You found a treasure!', 'Ooh, treasure!', "That's one for your bag!"],
   center: ['You found me!', 'You made it! You found me!'],
+  harder: ['Do you want to try a harder maze next?'],
 };
 /** Lines the voice should say differently from how they're written. */
 export const SAY_AS = { 'Yes, you read it!': 'Yes, you red it!' };

@@ -65,8 +65,9 @@ export function openProgress(own) {
       save();
       return true;
     },
-    get canUnlock() { return level < LEVELS.length; },
-    /** Done at the center. It unlocks the next level's words, and nothing else does. */
-    finish() { if (run.k !== run.maze.rooms.length) throw new Error('not at the center'); if (level < LEVELS.length) own.set('level', ++level); over(run); },
+    /** Whether there's a harder maze to offer. */
+    get canGoOn() { return level < LEVELS.length; },
+    /** Done at the center, the only place the next level can be reached from. It's theirs to choose. */
+    finish(harder = false) { if (run.k !== run.maze.rooms.length) throw new Error('not at the center'); if (harder && level < LEVELS.length) own.set('level', ++level); over(run); },
   };
 }
