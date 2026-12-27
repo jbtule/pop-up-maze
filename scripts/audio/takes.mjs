@@ -2,7 +2,7 @@
 //   KOKORO_DIR=<folder for the model> node scripts/audio/takes.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { LINES } from '../../js/spoken.js';
+import { LINES, SAY_AS } from '../../js/spoken.js';
 import { kokoro } from './run.mjs';
 
 const WAYS = [
@@ -14,7 +14,7 @@ const WAYS = [
 const out = join(import.meta.dirname, '../../design/voice/takes'), lines = [];
 mkdirSync(out, { recursive: true });
 const groups = Object.entries(LINES).map(([kind, texts]) => ({ kind, lines: texts.map(text => ({
-  text, takes: WAYS.map(({ name, ...way }) => { const key = 't' + lines.length; lines.push({ key, text, lit: false, ...way }); return { name, key }; }),
+  text, takes: WAYS.map(({ name, ...way }) => { const key = 't' + lines.length; lines.push({ key, text: SAY_AS[text] ?? text, lit: false, ...way }); return { name, key }; }),
 })) }));
 writeFileSync(join(out, 'lines.json'), JSON.stringify(lines));
 kokoro(out, 'lines.json');

@@ -207,7 +207,8 @@ See `prototype/` and `design/room-sketch.jpg`.
 
 ## 9. Voice
 - Recorded with Kokoro, as in the other games: `af_heart` for the map, `af_bella` for the enchantress. Hers is said
-  livelier (`scripts/audio/lively.py`, from Sound Box): a wider pitch, lifted at the end. `design/voice/lines.html`
+  livelier (`scripts/audio/lively.py`, from Sound Box): a wider pitch, lifted at the end. A wrong pick
+  and a trap are said as if after "Wow, look at that!", which suits bad news better. `design/voice/lines.html`
   compares ways to say her lines.
 - **Recorded a sentence at a time,** 2,427 of them (`allSentences()` in `js/clue.js`), played with a 150 ms pause
   between. In the listening test that was almost indistinguishable from whole clues, which would be over 10,000.

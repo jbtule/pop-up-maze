@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { planMaze, seeded } from '../js/maze.js';
 import { CLUES, chooseClue, newMemory, rest } from '../js/clue.js';
 import { TREASURES } from '../js/treasure.js';
-import { LINES, allSpoken, lineFor, sentencesOf } from '../js/spoken.js';
+import { LINES, SAY_AS, allSpoken, lineFor, sentencesOf } from '../js/spoken.js';
 
 const spoken = new Set(allSpoken());
 
@@ -27,4 +27,8 @@ test('no other spoken line names anything a clue could be about', () => {
 
 test('a line is never said twice in a row when there are others', () => {
   for (const kind of ['prompt', 'yes', 'no', 'trap', 'treasure']) for (let i = 0, was; i < 200; i++) { const now = lineFor(kind); assert.notEqual(now, was); was = now; }
+});
+
+test('every line said differently from how it is written is still a line', () => {
+  for (const line of Object.keys(SAY_AS)) assert.ok(spoken.has(line), line);
 });

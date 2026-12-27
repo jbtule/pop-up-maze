@@ -15,6 +15,8 @@ export const LINES = {
   treasure: ['You found a treasure!', 'Ooh, treasure!', "That's one for your bag!"],
   center: ['You found me!', 'You made it! You found me!'],
 };
+/** Lines the voice should say differently from how they're written. */
+export const SAY_AS = { 'Yes, you read it!': 'Yes, you red it!' };
 const last = {};
 /** One of those lines, never the same one twice in a row. */
 export function lineFor(kind, random = Math.random) {
