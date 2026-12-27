@@ -77,3 +77,18 @@ let foot = 0;
 export const step = () => play(t => { const k = (foot ^= 1) ? 1 : .88, v = .85 + Math.random() * .3; tone('sine', 105 * k, 60, t, .07, .15 * v); noise(t, .06, .11 * v, 'lowpass', 900 * k * v); noise(t + .012, .035, .03 * v, 'bandpass', 2400 * k); });
 /** Down the slide: one long swish. */
 export const swish = secs => play(t => noise(t, secs, .4, 'bandpass', 700, secs * .4, 1700));
+
+/* The walls. One fixed sound for each thing that happens, never made from the pieces that move: a room pops up before the
+   choice, so it has to sound the same whatever is in it. */
+/** A stiff paper flap swinging: up brightens, down dulls. */
+export const flap = (t, dur, level, up = true) => { noise(t, dur, level, 'bandpass', up ? 450 : 1700, dur * .55, up ? 1900 : 400); noise(t + dur * .3, dur * .6, level * .35, 'highpass', 3200, dur * .2); };
+/** Card standing up straight or landing flat. */
+export const snap = (t, level) => { noise(t, .035, level, 'bandpass', 1900); noise(t, .06, level * .8, 'lowpass', 600); tone('sine', 170, 80, t, .09, level * .8); };
+/** A room, or the way in, pops up. */
+export const unfold = () => play(t => { [0, .1, .2, .32].forEach((d, i) => flap(t + d, .3, .3 + i * .03)); [.3, .42, .52, .66].forEach((d, i) => snap(t + d, i === 3 ? .3 : .16)); });
+/** A passage changes ahead of them: one wall folds away and others stand up. */
+export const shift = () => play(t => { flap(t, .28, .34, false); flap(t + .14, .3, .34); snap(t + .3, .14); snap(t + .46, .24); });
+/** It all folds flat: a trap. */
+export const fold = () => play(t => { [0, .07, .14, .22].forEach(d => flap(t + d, .28, .34, false)); [.2, .28, .36].forEach(d => snap(t + d, .16)); snap(t + .5, .45); tone('sine', 110, 42, t + .5, .3, .5); noise(t + .5, .3, .25, 'lowpass', 420); });
+/** The big page turns over, and settles. */
+export const turn = secs => play(t => { noise(t, secs * .95, .42, 'bandpass', 380, secs * .5, 1300); noise(t + secs * .2, secs * .6, .1, 'highpass', 3000, secs * .3); noise(t + secs * .92, .22, .3, 'lowpass', 500); tone('sine', 90, 48, t + secs * .92, .2, .3); });

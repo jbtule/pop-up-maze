@@ -23,7 +23,8 @@ reads the clues, in its own voice. Her lines (`js/spoken.js`) are short, with a 
 
 **Sounds** (`js/sfx.js`, made in code, no files): a lock opening and notes that climb for a right pick, a thud and
 notes that sink for a wrong one, both before she speaks; a bigger chime for treasure; soft footsteps, and a swish down
-the slide. All of them come after the choice, or are the same on every path. Picked by ear in `design/sounds/`, which has the others.
+the slide. Paper flaps and snaps as walls pop up, change or fold flat, and a big sheet for the page turn. All of them come after the choice, or are the same on every path and in every room. `design/sounds/` has others to compare.
+The chimes, footsteps and slide were picked by ear there; the walls and the page haven't been yet.
 
 A clue never comes up while she's talking, and no line of hers names a thing, a color or a way.
 
