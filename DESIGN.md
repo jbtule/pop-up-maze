@@ -233,6 +233,8 @@ See `prototype/` and `design/room-sketch.jpg`.
 - **A break picks up in the same maze, room, clue and paths,** with the map as it was. The clue is saved before it's
   shown, so coming back can't get an easier one. **A pick is saved the moment it's tapped,** so closing the page can't take
   back a wrong one. At the center, the finished maze is kept until they leave its card.
+- **Who's playing** is a button each on the start screen, with their name and color (`js/players.js`). "Take a break" goes
+  back there from any room. Removing a player asks twice, and is never offered for whoever played last.
 - However a maze ends, its treasure goes home. It's shown there once the hill is built.
 - With `?seed=`, `?level=` or `?treasures=` in the address, for testing, nothing is saved.
 - Reuse Sumgeon's sealed sync (a QR code links devices, no login), as **its own Worker with its own labels,
