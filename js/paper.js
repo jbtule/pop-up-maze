@@ -1,6 +1,7 @@
 // The paper world: scene, light, sky, and the walls that hinge up from the floor.
 // Taken from prototype/index.html, which is the approved look. Match it.
 import * as T from 'three';
+import { halo } from './halo.js';
 import { W, DROP, SLIDE, slideAt } from './lines.js';
 export const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
 const PI=Math.PI;
@@ -26,7 +27,7 @@ const walls=['#7b86bb','#6a75ae','#7280b8'].map(c=>mat({map:stone(c),side:T.Doub
 export const floorM=mat({map:tex(512,512,(g,w,h)=>{g.fillStyle='#b3b0d6';g.fillRect(0,0,w,h);grain(g,w,h);g.strokeStyle='#7f7bae';g.lineWidth=5;for(let i=0;i<=2;i++){g.beginPath();g.moveTo(i*256,0);g.lineTo(i*256,512);g.moveTo(0,i*256);g.lineTo(512,i*256);g.stroke()}},3.2),side:T.DoubleSide});
 const ivyT=tex(160,512,(g,w)=>{for(let i=0;i<46;i++){const y=i*10.4+14;g.save();g.translate(w/2+Math.sin(i*.6)*18+rnd(-26,26),y);g.rotate(rnd(0,7));g.scale(1.5,1.5);g.fillStyle=pick(['#4e9a63','#3b8055','#6cb377']);g.strokeStyle='#d7efd0';g.lineWidth=1.4;g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(9,-11,20,0);g.quadraticCurveTo(9,11,0,0);g.fill();g.stroke();g.restore()}});
 export const ivyM=mat({map:ivyT,alphaTest:.5,side:T.DoubleSide});
-const glowT=tex(128,128,g=>{const r=g.createRadialGradient(64,64,2,64,64,64);r.addColorStop(0,'#ffe9a6cc');r.addColorStop(1,'#ffd97000');g.fillStyle=r;g.fillRect(0,0,128,128)});
+const glowT=halo([255,233,166],[255,217,112],204);
 
 /* cut-paper animals, all drawn to the same size */
 const eye=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="none"/><circle cx="${x+1}" cy="${y+1}" r="${r*.5}" fill="#1c2036" stroke="none"/>`;
