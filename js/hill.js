@@ -3,8 +3,7 @@
 import * as T from 'three';
 import { F, MY, aim, backdrop, card, flat, frameOf, glow, glowAt, land, place, spring } from './diorama.js';
 import { seeded } from './maze.js';
-import { TREASURES } from './treasure.js';
-import { trinket } from './trinket.js';
+import { heap } from './heap.js';
 
 const EYE = 18, SIDE = 20, NEAR = 25.4, N = 21, CELL = SIDE / N, TALL = .62;  // the labyrinth: how far down it is, its size, and its walls'
 const WIDE = [0, 0, 1180, 820], HIGH = [196, 40, 1214, 1230];  // the part of the page to show on a wide screen and on a tall one
@@ -12,7 +11,8 @@ const LOW = [170, 392];                                 // on a tall screen thei
 
 export const scene = new T.Scene(), cam = new T.Camera();
 const grow = [], sway = [], near = new T.Group();       // what pops up, what drifts, and their own hill
-let clock = 0, shown = -9, frame = WIDE, tall = false, zoom = 0, pile = null, path = null, walls = null;
+let clock = 0, shown = -9, frame = WIDE, tall = false, zoom = 0, pile = null, walls = null, mat = null, settled = false, target = [705, 700];
+const house = [], puffs = [];
 
 /* ---- the sky ---- */
 backdrop(scene, ['#15183f', '#3c4088', '#6a64a8']);
@@ -77,20 +77,21 @@ export const ready = (async () => {
   for (const [x, y, s] of [[28, 700, 1], [66, 795, 1.1], [405, 790, 1.1], [-110, 720, 1], [-260, 790, 1.2]]) await stand('tuft', 20, { x, y, foot: 8, scale: s }, .5, near);
   for (const [x, y] of [[30, 768], [430, 768], [-170, 780]]) await stand('flower', 19.9, { x, y, foot: 6 }, .7, near);
   shine(200, 690, 20.2, 120, .5, near);
-  near.add(await card('rug', 20));
+  near.add(mat = await card('rug', 20));
+  house.push(await stand('cottage', 19.95, { foot: 34 }, .3, near), shine(205, 600, 20.1, 235, .5, near));
+  const round = new T.CircleGeometry(1, 28);
+  for (let i = 0; i < 3; i++) { const p = new T.Mesh(round, new T.MeshBasicMaterial({ color: '#d9d5f0', transparent: true, opacity: 0, depthWrite: false })); p.renderOrder = -21; near.add(p); puffs.push(p); house.push(p); }
 })();
 
-/** Whose hill it is. home: the treasure they've brought back. */
-export function dress({ home }) {
+/** Whose hill it is. home: the treasure they've brought back. gifts: the first one came with the cottage. fresh: it's new,
+    so it pops up last. */
+export function dress({ home, gifts }, fresh = false) {
   if (pile) { near.remove(pile); pile.traverse(o => o.geometry?.dispose()); }
-  pile = new T.Group(); near.add(pile);
-  const have = TREASURES.filter(t => home.includes(t)), rows = Math.ceil((Math.sqrt(8 * have.length + 1) - 1) / 2);  // one of each, in a heap
-  for (let row = 0, i = 0; row < rows; row++) for (let j = 0; j < rows - row && i < have.length; j++, i++) {
-    const t = trinket(have[i]), gap = Math.min(52, 190 / rows);
-    t.position.copy(place(205 + (j - (rows - row - 1) / 2) * gap, 690 - row * gap * .86, 19.7 + row * .05 - (j % 2) * .12)); t.scale.multiplyScalar(.9 * gap / 52);
-    pile.add(t);
-  }
+  settled = gifts.length > 0;
+  pile = heap(settled ? [] : home, 205, 690, 20); near.add(pile);
+  ready.then(() => { for (const o of house) o.visible = settled; mat.visible = !settled; house[0].userData.delay = fresh ? 1.5 : .3; });
 }
+export const isSettled = () => settled;
 /** Pops up from the page. */
 export function open(calm) { shown = calm ? -9 : clock; zoom = 0; }
 export function resize(w, h) {
@@ -98,10 +99,15 @@ export function resize(w, h) {
   near.position.copy(tall ? place(705 + LOW[0], -169 + LOW[1], 20).setZ(0) : new T.Vector3());
   PATHS.forEach((p, i) => { p.visible = !!i === tall; });
 }
-/** Down the hill to the gate: k from 0 to 1. */
-export const approach = k => { zoom = k; };
+/** Down the hill to the gate, or in at the cottage door: k from 0 to 1. */
+export const approach = (k, door = false) => { zoom = k; target = door ? own(222, 660) : [705, 700]; };
+/** A spot by the cottage, on the page: it moves down with their hill on a tall screen. */
+const own = (x, y) => (tall ? [x + LOW[0], y + LOW[1]] : [x, y]);
+const onScreen = ([x, y]) => [(x - frame[0]) / (frame[2] - frame[0]), (y - frame[1]) / (frame[3] - frame[1])];
 /** Where the gate is on the screen, from 0 to 1 each way. */
-export const gate = () => [(705 - frame[0]) / (frame[2] - frame[0]), (754 - frame[1]) / (frame[3] - frame[1])];
+export const gate = () => onScreen([705, 754]);
+export const door = () => onScreen(own(222, 700));
+export function onCottage(u, v) { const [x0, y0] = onScreen(own(20, 330)), [x1, y1] = onScreen(own(390, 712)); return settled && u > x0 && u < x1 && v > y0 && v < y1; }
 /** Whether a spot on the screen is the labyrinth, for tapping it. */
 export function onLabyrinth(u, v) {
   const x = frame[0] + u * (frame[2] - frame[0]), y = frame[1] + v * (frame[3] - frame[1]), half = (y - MY) / EYE * SIDE / 2;
@@ -114,7 +120,8 @@ export function tick(dt, calm) {
   for (const c of grow) c.rotation.x = -Math.PI / 2 * (1 - spring((t - .1 - c.userData.delay) / .7));
   walls.scale.y = Math.max(.001, spring((t - .15) / .8));
   if (!calm) for (const [o, by, i] of sway) if (by) o.rotation.z = Math.sin(clock * .7 + i) * by; else o.material.opacity = .65 + Math.sin(clock * 1.6 + i * 2) * .3;
+  puffs.forEach((p, i) => { const k = calm ? (i + 1) / 4 : (clock * .11 + i / 3) % 1; p.position.copy(place(108 + Math.sin(k * 5 + i) * 10 + k * 26, 292 - k * 110, 20.1)); p.scale.setScalar((8 + k * 14) * 20 / F); p.material.opacity = t > 2 ? Math.sin(k * Math.PI) * .5 : 0; });
   cam.position.set(calm ? 0 : Math.sin(clock * .23) * .3, calm ? 0 : Math.sin(clock * .17) * .1, 0);
-  const e = zoom * zoom * (3 - 2 * zoom), g = [705, 700], k = 1 - e * .9;
+  const e = zoom * zoom * (3 - 2 * zoom), g = target, k = 1 - e * .9;
   aim(cam, frame.map((v, i) => g[i % 2] + (v - g[i % 2]) * k));
 }

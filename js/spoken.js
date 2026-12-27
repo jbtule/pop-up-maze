@@ -17,6 +17,7 @@ export const LINES = {
   center: ['You made it!', 'You made it to my tower!'],
   // she says one before the signs come out, and nothing while they're being read
   gift: ['You found me! Pick a gift.', 'You found me! These are for you. Pick one!'],
+  cottage: ['Look! I made you a home.'],
   taken: ["It's all yours!", 'Good pick!', 'I made it just for you!'],
   harder: ['Do you want to try a harder maze next?'],
 };

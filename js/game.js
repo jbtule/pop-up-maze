@@ -9,6 +9,7 @@ import { openStore, memoryStorage } from './store.js';
 import { startScreen } from './players.js';
 import * as hill from './hill.js';
 import * as tower from './tower.js';
+import * as cottage from './cottage.js';
 import { openProgress } from './progress.js';
 import { trinket } from './trinket.js';
 import { warm } from './warm.js';
@@ -298,15 +299,19 @@ function onward() {
   $('more').textContent = more ? 'Do you want to try a harder maze next?' : 'Time to go home!'; $('harder').hidden = !more; $('same').textContent = more ? 'Same kind of maze' : 'Go home';
   $('next').hidden = false; labels(); if (more) speak(lineFor('harder'));
 }
-const home = harder => { hush(); me.finish(harder); $('tower').hidden = true; dropRoom(now); now = null; if (!calm) sfx.unfold(); welcome(false); };
+const home = harder => { hush(); me.finish(harder); $('tower').hidden = true; dropRoom(now); now = null; if (!calm) sfx.unfold(); moving = me.gifts.length === 1; welcome(false);
+  if (moving) { speak(lineFor('cottage'), 1500); setTimeout(() => { if (!calm) sfx.unfold(); }, 1400); }
+  moving = false;
+};
 $('same').onclick = () => home(false);
 $('harder').onclick = () => home(true);
 addEventListener('resize', () => { if (!$('card').hidden) drawCard($('whole'), maze, me.run.went, treasures()); });
 
 /* ---- the hill they start from ---- */
 let place = hill;                                         // the scene outside the maze that's showing, or null in the maze
+let moving = false;                                       // the cottage is new
 const showStart = startScreen(store, id => {
-  store.setActive(id); me = openProgress(store.player(id)); hill.dress(me); hill.open(calm);
+  store.setActive(id); me = openProgress(store.player(id)); hill.dress(me, moving); hill.open(calm); cottage.dress(me);
 }, leave);
 function outside(scene) { place = scene; $('game').classList.toggle('home', !!scene); size(); }
 function welcome(who) { outside(hill); showStart(who); }
@@ -319,6 +324,20 @@ async function leave() {                                  // down the hill and i
   outside(null); play();
   if (!calm) during(.4, k => { gl.domElement.style.opacity = k; });
 }
+// In at the cottage door, and out again
+async function enter() {
+  if (place !== hill || $('in').hidden || $('start').hidden) return;
+  $('start').hidden = true; hush();
+  if (!calm) await during(.8, k => { hill.approach(k, true); gl.domElement.style.opacity = Math.min(1, (1 - k) * 3); });
+  outside(cottage); cottage.open(calm); $('inside').hidden = false; if (!calm) sfx.unfold();
+  if (!calm) during(.3, k => { gl.domElement.style.opacity = k; });
+}
+$('in').onclick = enter;
+$('out').onclick = () => { $('inside').hidden = true; if (!calm) sfx.unfold(); welcome(false); };
+let held = null;                                          // a finger sliding the room along
+gl.domElement.addEventListener('pointerdown', e => { if (place === cottage) { held = e.clientX; gl.domElement.setPointerCapture(e.pointerId); } });
+gl.domElement.addEventListener('pointermove', e => { if (place === cottage && held !== null) { cottage.slide((e.clientX - held) / innerWidth); held = e.clientX; } });
+for (const end of ['pointerup', 'pointercancel']) gl.domElement.addEventListener(end, () => { held = null; });
 function play() { dropRoom(now); now = null; drop(hall); hall = null; $('clue').textContent = ''; say(me.run ? 'Unfolding your labyrinth' : 'Unfolding the labyrinth'); fresh = true; begin(); }
 // Only while they're choosing: everything is saved, so whoever plays next can start from here.
 $('rest').onclick = () => { if (busy) return; busy = true; resting(false); hush(); $('paths').innerHTML = ''; sfx.unfold(); welcome(true); };
@@ -334,7 +353,7 @@ function hitAt(e) {
   boxes.forEach(o => { o.visible = false; });
   return h ? h.object.userData.i : -1;
 }
-gl.domElement.addEventListener('click', e => { if (place === hill && !$('go').hidden && hill.onLabyrinth(e.clientX / innerWidth, e.clientY / innerHeight)) return void leave(); if (busy) return; const i = hitAt(e); if (i >= 0) choose(i); });
+gl.domElement.addEventListener('click', e => { if (place === hill && !$('go').hidden) { const at = [e.clientX / innerWidth, e.clientY / innerHeight]; if (hill.onCottage(...at)) return void enter(); if (hill.onLabyrinth(...at)) return void leave(); } if (busy) return; const i = hitAt(e); if (i >= 0) choose(i); });
 gl.domElement.addEventListener('pointermove', e => { gl.domElement.style.cursor = !busy && !won && hitAt(e) >= 0 ? 'pointer' : ''; });
 addEventListener('keydown', e => { if (busy) return; const i = +e.key - 1; if (now.branches[i]) choose(i); });
 
@@ -342,7 +361,8 @@ function size() {
   const w = view.clientWidth, h = view.clientHeight, a = w / h;
   gl.setSize(w, h, false); cam.aspect = a;
   if (place === tower) { tower.resize(w, h); labels(); }
-  if (place === hill) { hill.resize(w, h); const [x, y] = hill.gate(); $('go').style.left = x * 100 + '%'; $('go').style.top = `min(${y * 100}%, 100% - 78px)`; }
+  if (place === hill) { hill.resize(w, h); const [x, y] = hill.gate(); $('go').style.left = x * 100 + '%'; $('go').style.top = `min(${y * 100}%, 100% - 78px)`; const [dx, dy] = hill.door(); $('in').style.left = dx * 100 + '%'; $('in').style.top = `min(${dy * 100}%, 100% - 120px)`; }
+  if (place === cottage) cottage.resize(w, h);
   cam.fov = Math.min(82, 2 * Math.atan(Math.tan(37 * Math.PI / 180) / a) * 180 / Math.PI);
   cam.updateProjectionMatrix();
 }
