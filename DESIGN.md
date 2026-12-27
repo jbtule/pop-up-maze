@@ -118,7 +118,7 @@ has its own.
 - **Before the first win** the hill is empty. Treasure brought back waits in a pile on the grass
   **(proposed)**.
 - **Finishing the first labyrinth** pops up **a cottage** on the hill, overlooking the labyrinth. It's
-  theirs from then on, and it's the home. Tap it to go inside; tap the labyrinth to play **(proposed)**.
+  theirs from then on, and it's the home. Tap it to go inside; tap the labyrinth to play.
 - **A run starts here:** down the hill and in at the gate. After a wrong path the page turns, with no trip back to
   the hill.
 - **How it's built** (`js/hill.js`): `scripts/cut.mjs` cuts the pieces out of the drawings into `art/`, and they stand up
@@ -139,7 +139,7 @@ has its own.
 See `design/hill-before-first-win.jpg` and `design/hill-with-cottage.jpg`. The approved look: match it. The same
 names in `.svg` are the drawings themselves, to reuse shapes and colors from (the cottage, tower, thatch).
 
-Inside the cottage:
+Inside the cottage (`js/cottage.js`), one room seen from the front like a dollhouse. On a tall screen it's wider than the view, and slides:
 - **Treasure places** (one of each, ever) have **fixed spots** and can't be moved. Before it's owned, a
   spot shows only a faint outline. Treasure with no place yet sits in a pile on the floor.
 - **Decorations** are free-form: as many as they like, anywhere, moved any time. Each does something small

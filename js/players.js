@@ -13,10 +13,10 @@ export function startScreen(store, pick, play) {
     const all = store.profiles(), i = all.findIndex(p => p.id === id), p = all[i];
     $('who').hidden = true; pick(id);
     $('go').textContent = store.player(id).get('run') ? 'Keep going' : 'Go'; $('go').hidden = false;
-    $('me').hidden = false; $('me').lastChild.textContent = all.length > 1 || p.name ? label(p, i) : 'Players'; $('me').firstChild.style.background = p.color;
+    $('in').hidden = !store.player(id).get('gifts', []).length; $('me').hidden = false; $('me').lastChild.textContent = all.length > 1 || p.name ? label(p, i) : 'Players'; $('me').firstChild.style.background = p.color;
   }
   function ask() {
-    $('go').hidden = $('me').hidden = true;
+    $('go').hidden = $('in').hidden = $('me').hidden = true;
     $('names').replaceChildren(...store.profiles().map((p, i) => {
       const b = make('button', { textContent: label(p, i), onclick: () => hill(p.id) });
       b.style.background = p.color;
