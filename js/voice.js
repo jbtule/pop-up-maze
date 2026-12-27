@@ -22,7 +22,7 @@ function fetched(line) {
   const clip = book.clips[line];
   if (!clip) return null;
   if (!files.has(line)) {
-    files.set(line, fetch(new URL('../' + book.base + clip[0] + '.mp3', import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => URL.createObjectURL(b)).catch(() => { files.delete(line); return null; }));
+    files.set(line, fetch(new URL(book.base + clip[0] + '.mp3', new URL('../', import.meta.url))).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => URL.createObjectURL(b)).catch(() => { files.delete(line); return null; }));
     if (files.size > 24) { const [old, url] = files.entries().next().value; files.delete(old); url.then(u => u && URL.revokeObjectURL(u)); }
   }
   return files.get(line);

@@ -219,8 +219,8 @@ See `prototype/` and `design/room-sketch.jpg`.
   between. In the listening test that was almost indistinguishable from whole clues, which would be over 10,000.
   Speed 0.8, slower than Sumgeon's.
 - **Only the word being said is lit,** then it moves on.
-- `scripts/audio/build.mjs` records what's missing. The clips aren't in the repo, and aren't hosted yet: that comes
-  with publishing the game, as Sumgeon does it.
+- `scripts/audio/build.mjs` records what's missing. The clips aren't in the repo: a push to `main` records any
+  new lines, puts the clips on Cloudflare Pages and the game on GitHub Pages (`.github/workflows/ci.yml`).
 - In sprites by level and mode, loaded only as needed, as Sumgeon does. At about 8 KB a second and 2 to 3
   seconds a sentence, roughly 50 MB in all.
 - **Save when each word starts** beside each clip, for the highlighting. Kokoro's per-token durations are

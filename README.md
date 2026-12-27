@@ -11,7 +11,7 @@ treasure can be found but not kept.
 | --- | --- |
 | [CLAUDE.md](CLAUDE.md) | The rules to follow when building it |
 | [DESIGN.md](DESIGN.md) | The full design, the build order, and what's still open |
-| [scripts/](scripts/) | A small server for testing: `node scripts/serve.mjs`. `scripts/audio/build.mjs` records the voice; without it the game is silent |
+| [scripts/](scripts/) | A small server for testing: `node scripts/serve.mjs`. `stamp.mjs` makes the site to publish, which a push to `main` does by itself. `scripts/audio/build.mjs` records the voice; without it the game is silent |
 | [design/sounds/](design/sounds/) | The sound effects, beside others to pick from |
 | [design/voice/](design/voice/) | A listening test for the recorded voice. Make its clips with `scripts/audio/sample.mjs`, and those for the enchantress's lines (`lines.html`) with `takes.mjs` |
 | [prototype/](prototype/) | The walk test: branching rooms, walking the turns, the live map |
