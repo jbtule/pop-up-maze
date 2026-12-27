@@ -8,6 +8,7 @@ import { track, drawFolded, drawMap, wipe, solved, fade, addTreasure, treasures,
 import { openStore, memoryStorage } from './store.js';
 import { startScreen } from './players.js';
 import * as hill from './hill.js';
+import * as tower from './tower.js';
 import { openProgress } from './progress.js';
 import { trinket } from './trinket.js';
 import { warm } from './warm.js';
@@ -237,7 +238,7 @@ function walk(dt) {
   track(p.x, p.z);
   if (w.d >= w.total) {
     now = w.to; route = null;
-    if (w.last) { won = true; $('clue').textContent = 'You made it!'; say('Find the center!'); speak(lineFor('center')); finish(me.canGoOn); return; }
+    if (w.last) { won = true; $('clue').textContent = 'You made it!'; say('Find the center!'); speak(lineFor('center')); finish(); return; }
     look.copy(dirOf(now.heading));
     const here = now;
     Promise.all([quiet(), wait(calm ? 0 : 500)]).then(() => { if (now === here) { say(RULES); showClue(here); speak(lineFor(fresh ? 'start' : 'prompt')); fresh = false; } });  // the clue and paths are up: their turn
@@ -246,20 +247,60 @@ function walk(dt) {
 const lineEnd = w => { const p = w.pts.at(-1).clone().addScaledVector(dirOf(w.next.heading), -.9); return p; };
 
 /* ---- the card for finishing: the whole maze inks in around the way they walked ---- */
-async function finish(more) {
+async function finish() {
   await wait(calm ? 600 : 2600);                          // time to look up at the tower
-  $('more').hidden = $('harder').hidden = !more; $('again').textContent = more ? 'Same kind of maze' : 'Play again'; $('card').hidden = false;
-  if (more) quiet().then(() => { if (!$('card').hidden) speak(lineFor('harder')); });
+  $('card').hidden = false;
   $('again').focus({ preventScroll: true });
   const found = [...treasures()], { went } = me.run, draw = k => drawCard($('whole'), maze, went, found, k), t0 = performance.now();
   if (calm) { draw(1); return; }
   const step = t => { const k = Math.min(1, Math.max(0, (t - t0 - 700) / 1800)); draw(k); if (k < 1 && !$('card').hidden) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
-// Until one of these is tapped the finished maze is still saved, so closing the page here brings them back to the center.
-const goOn = harder => { $('card').hidden = true; me.finish(harder); play(); };
-$('again').onclick = () => goOn(false);
-$('harder').onclick = () => goOn(true);
+$('again').onclick = () => { $('card').hidden = true; visit(); };
+
+/* ---- the enchantress and her gifts. The finished maze is saved until they go home, so closing the page anywhere
+   here brings them back to the center, with the same gifts ---- */
+async function visit() {
+  const signs = me.offer(random), had = me.run.gift;
+  $('signs').className = 'down'; $('signs').replaceChildren(); $('next').hidden = true; $('next').style.top = ''; $('next').className = ''; $('tower').hidden = false;
+  outside(tower); await tower.open(had ? 0 : signs.length, calm); size();
+  if (had || !signs.length) return onward();
+  if (!calm) sfx.unfold();
+  signs.forEach((sign, i) => {
+    const b = document.createElement('button'), s = document.createElement('span'), line = document.createElement('div');
+    line.innerHTML = sign.split(' ').map(w => `<b>${w}</b>`).join(' '); s.append(line); b.append(s); b.disabled = true; b.onclick = () => pickGift(i); $('signs').append(b);
+  });
+  labels();
+  signs.forEach(readyToSay);
+  await wait(calm ? 0 : 900); speak(lineFor('gift')); await wait(600); await quiet();
+  $('signs').className = ''; for (const b of $('signs').children) b.disabled = false; // now it's quiet until they pick
+}
+function labels() {                                       // the signs go where the scene has them
+  tower.signs().forEach(([x0, y0, x1, y1], i) => {
+    const b = $('signs').children[i]; if (!b) return;
+    Object.assign(b.style, { left: x0 * 100 + '%', top: y0 * 100 + '%', width: (x1 - x0) * 100 + '%', height: (y1 - y0) * 100 + '%', fontSize: Math.max(15, (x1 - x0) * view.clientWidth * (tower.isTall() ? .062 : .118)) + 'px' });
+    b.classList.toggle('tall', tower.isTall());
+    if (!b.classList.contains('gone')) { $('next').style.top = tower.isTall() ? `calc(${y1 * 100}% + 18px)` : ''; $('next').classList.toggle('under', tower.isTall()); }
+  });
+}
+async function pickGift(i) {
+  const all = [...$('signs').children];
+  if (all[i].disabled) return;
+  all.forEach((b, j) => { b.disabled = true; if (j !== i) b.classList.add('gone'); });
+  const sign = me.take(i), words = [...all[i].querySelectorAll('b')];
+  await read(sign, n => words.forEach((w, j) => { w.className = n === j ? 'on' : ''; }));
+  await tower.unwrap(i, sign); sfx.treasure(); speak(lineFor('taken'), 900);
+  await wait(3200); await quiet();
+  onward();
+}
+function onward() {
+  const more = me.canGoOn;
+  $('more').textContent = more ? 'Do you want to try a harder maze next?' : 'Time to go home!'; $('harder').hidden = !more; $('same').textContent = more ? 'Same kind of maze' : 'Go home';
+  $('next').hidden = false; labels(); if (more) speak(lineFor('harder'));
+}
+const home = harder => { hush(); me.finish(harder); $('tower').hidden = true; dropRoom(now); now = null; if (!calm) sfx.unfold(); welcome(false); };
+$('same').onclick = () => home(false);
+$('harder').onclick = () => home(true);
 addEventListener('resize', () => { if (!$('card').hidden) drawCard($('whole'), maze, me.run.went, treasures()); });
 
 /* ---- the hill they start from ---- */
@@ -300,6 +341,7 @@ addEventListener('keydown', e => { if (busy) return; const i = +e.key - 1; if (n
 function size() {
   const w = view.clientWidth, h = view.clientHeight, a = w / h;
   gl.setSize(w, h, false); cam.aspect = a;
+  if (place === tower) { tower.resize(w, h); labels(); }
   if (place === hill) { hill.resize(w, h); const [x, y] = hill.gate(); $('go').style.left = x * 100 + '%'; $('go').style.top = `min(${y * 100}%, 100% - 78px)`; }
   cam.fov = Math.min(82, 2 * Math.atan(Math.tan(37 * Math.PI / 180) / a) * 180 / Math.PI);
   cam.updateProjectionMatrix();
@@ -318,7 +360,7 @@ function frame(t) {
   moon.position.copy(cam.position).add(V(9, 20, 9)); moon.target.position.copy(cam.position).addScaledVector(look, 5);
   lamp.position.copy(cam.position).addScaledVector(look, 3.2).add(V(0, 1, 0));
   if (!calm) swing.forEach((g, i) => { g.rotation.z = Math.sin(clock * 1.3 + i) * .07; });
-  if (place) { if (warming) gl.render(scene, cam); place.tick(dt, calm); gl.render(place.scene, place.cam); requestAnimationFrame(frame); return; } // underneath, the maze gets ready
+  if (place) { if (warming) gl.render(scene, cam); place.tick(dt, calm); if (place === tower && tower.sliding()) labels(); gl.render(place.scene, place.cam); requestAnimationFrame(frame); return; } // underneath, the maze gets ready
   gl.render(scene, cam); drawMap(grounded ?? cam.position, whole); requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

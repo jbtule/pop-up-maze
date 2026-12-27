@@ -3,6 +3,7 @@ import { LEVELS } from './words.js';
 import { TREASURES, pickTreasure, nowFound } from './treasure.js';
 import { chooseClue, newMemory, rest } from './clue.js';
 import { riseOf } from './lines.js';
+import { SIGNS, offer } from './gifts.js';
 
 const RUN = 1;                                           // a saved maze's version: one from another version is let go
 const whole = (v, low, high) => Math.min(high, Math.max(low, Math.floor(v) || low));
@@ -12,7 +13,8 @@ const whole = (v, low, high) => Math.min(high, Math.max(low, Math.floor(v) || lo
      k, y   the room they're in or on the way to (as many as there are rooms: the center), and its height
      went   the path taken in each room so far
      got    the treasure found on the way out of each room, or null
-     clue   the clue for room k and what's in its paths, once they've been picked */
+     clue   the clue for room k and what's in its paths, once they've been picked
+     offer, gift   at the center: the signs they can pick from, and the one they picked */
 const treasuresOf = run => (Array.isArray(run?.got) ? run.got.filter(t => TREASURES.includes(t)) : []);
 function unpack(run) {
   try {
@@ -21,6 +23,7 @@ function unpack(run) {
       && Number.isInteger(k) && k >= 0 && k <= n && Number.isFinite(y) && went.length === k && got.length === k
       && went.every((i, j) => { const e = maze.rooms[j].exits[i]; return e.right || e.treasure; })
       && (clue === null || (k < n && typeof clue.text === 'string' && clue.items.length === maze.rooms[k].exits.length));
+    if (run.offer && !(k === n && Array.isArray(run.offer) && run.offer.every(s => SIGNS.includes(s)))) { delete run.offer; delete run.gift; }
     return fine ? { ...run, maze: { ...maze, links: new Set(maze.links) } } : null;
   } catch { return null; }
 }
@@ -29,6 +32,8 @@ function unpack(run) {
 export function openProgress(own) {
   let level = whole(own.get('level'), 1, LEVELS.length), words = whole(own.get('words'), 0, TREASURES.length), home = own.get('home', []);
   if (!Array.isArray(home)) home = [];
+  let gifts = own.get('gifts', []);
+  gifts = Array.isArray(gifts) ? gifts.filter(g => SIGNS.includes(g?.sign)) : [];
   const kept = own.get('memory', {}), memory = newMemory();
   if (Array.isArray(kept.rested)) memory.rested = kept.rested.filter(t => typeof t === 'string');
   if (typeof kept.form === 'string') memory.form = kept.form;
@@ -47,6 +52,7 @@ export function openProgress(own) {
     get words() { return words; },
     get home() { return home; },
     get run() { return run; },
+    get gifts() { return gifts; },
     /** A new maze, from its entrance. */
     start(maze) { run = { v: RUN, maze, k: 0, y: 0, went: [], got: [], clue: null }; save(); },
     /** The clue for the room they're coming to. It's saved before they see it, so coming back can't get them another. */
@@ -64,6 +70,18 @@ export function openProgress(own) {
       run = { ...run, k: run.k + 1, y: run.y + riseOf(clue.items[i]), went: [...run.went, i], got: [...run.got, gem], clue: null };
       save();
       return true;
+    },
+    /** At the center: the signs of the gifts to pick from, the same ones if they come back. None if they have everything. */
+    offer(random = Math.random) {
+      if (!run.offer) { run.offer = offer(gifts.map(g => g.sign), [...home, ...treasuresOf(run)], random); save(); }
+      return run.offer;
+    },
+    /** They picked gift i. One for each maze. */
+    take(i) {
+      if (run.gift || !run.offer?.[i]) return run.gift;
+      run.gift = run.offer[i]; gifts = [...gifts, { sign: run.gift }];
+      own.set('gifts', gifts); save();
+      return run.gift;
     },
     /** Whether there's a harder maze to offer. */
     get canGoOn() { return level < LEVELS.length; },

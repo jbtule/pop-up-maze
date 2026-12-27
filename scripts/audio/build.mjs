@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { allSentences } from '../../js/clue.js';
+import { SIGNS } from '../../js/gifts.js';
 import { LINES, SAY_AS, allSpoken } from '../../js/spoken.js';
 import { kokoro } from './run.mjs';
 
@@ -24,7 +25,7 @@ const keyFor = (text, { voice, speed, how }) => createHash('sha256').update(JSON
 const SITE = 'https://tools.tuley.name';                  // the only site that may play the clips
 
 const root = join(import.meta.dirname, '../..'), out = join(root, '_audio/a');
-const clues = allSentences(), lines = allSpoken().map(text => { const lit = clues.has(text), way = lit ? CLUE : bad.has(text) ? BAD : HERS, said = SAY_AS[text] ?? text; return { key: keyFor(said, way), text: said, lit, line: text, ...way }; });
+const clues = allSentences(), lines = allSpoken().map(text => { const lit = clues.has(text) || SIGNS.includes(text), way = lit ? CLUE : bad.has(text) ? BAD : HERS, said = SAY_AS[text] ?? (SIGNS.includes(text) ? text[0].toUpperCase() + text.slice(1) + '.' : text); return { key: keyFor(said, way), text: said, lit, line: text, ...way }; });
 const timed = () => { try { return JSON.parse(readFileSync(join(out, 'words.json'))); } catch { return {}; } };
 const lacking = () => { const t = timed(); return lines.filter(l => !t[l.key] || !existsSync(join(out, l.key + '.mp3'))); };
 

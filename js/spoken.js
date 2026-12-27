@@ -1,6 +1,7 @@
 // Everything the game says aloud, for recording and for playing. Clues are recorded a sentence at a time and played with
 // a short pause between, which was close to indistinguishable from whole ones in the listening test (design/voice/).
 import { allSentences } from './clue.js';
+import { SIGNS } from './gifts.js';
 
 /** What isn't a clue: the enchantress says these, watching from her tower. The map reads the clues. Never naming a thing, a color or a way, so nothing here can help with an answer. */
 export const LINES = {
@@ -13,7 +14,10 @@ export const LINES = {
   no: ['Uh oh!', 'Oops!', 'Oh no!'],
   trap: ["It's a trap! Back to the start.", 'Snap! The maze is changing!', 'A trap! Let me fold that again.'],
   treasure: ['You found a treasure!', 'Ooh, treasure!', "That's one for your bag!"],
-  center: ['You found me!', 'You made it! You found me!'],
+  center: ['You made it!', 'You made it to my tower!'],
+  // she says one before the signs come out, and nothing while they're being read
+  gift: ['You found me! Pick a gift.', 'You found me! These are for you. Pick one!'],
+  taken: ["It's all yours!", 'Good pick!', 'I made it just for you!'],
   harder: ['Do you want to try a harder maze next?'],
 };
 /** Lines the voice should say differently from how they're written. */
@@ -24,5 +28,5 @@ export function lineFor(kind, random = Math.random) {
   const some = LINES[kind].filter(l => l !== last[kind]), all = some.length ? some : LINES[kind];
   return last[kind] = all[Math.floor(random() * all.length)];
 }
-export const sentencesOf = clue => clue.match(/[^.]+\.”?/g).map(s => s.trim());
-export const allSpoken = () => [...Object.values(LINES).flat(), ...allSentences()];
+export const sentencesOf = clue => (clue.match(/[^.]+\.”?/g) ?? [clue]).map(s => s.trim()); // a gift's sign has no period
+export const allSpoken = () => [...Object.values(LINES).flat(), ...allSentences(), ...SIGNS];

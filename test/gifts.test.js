@@ -1,0 +1,50 @@
+// Every gift can be read, said and drawn, and picking one can't be lost or done twice.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DECOR, KINDS, PLACES, SIGNS, offer } from '../js/gifts.js';
+import { SPOTS, pictureOf, thing } from '../js/things.js';
+import { TREASURES } from '../js/treasure.js';
+import { allSpoken } from '../js/spoken.js';
+import { memoryStorage, openStore } from '../js/store.js';
+import { openProgress } from '../js/progress.js';
+import { planMaze, seeded } from '../js/maze.js';
+
+test('every sign has a picture and a recording, and no two are the same', () => {
+  const spoken = new Set(allSpoken());
+  assert.equal(new Set(SIGNS).size, SIGNS.length);
+  for (const s of SIGNS) { assert.ok(spoken.has(s), s); assert.ok(!pictureOf(s).includes('undefined'), s); assert.ok(thing(s).w > 0, s); }
+  assert.equal(new Set(SIGNS.map(pictureOf).map((p, i) => p + thing(SIGNS[i]).size)).size, SIGNS.length);
+});
+
+test('every kind of treasure has a place, with a spot for each one', () => {
+  assert.deepEqual(KINDS.sort(), Object.keys(PLACES).sort());
+  for (const [kind, sign] of Object.entries(PLACES)) assert.equal(SPOTS[thing(sign).what].length, TREASURES.filter(t => t.endsWith(' ' + kind)).length);
+});
+
+test('three gifts every time until there is nothing left, with a place only for treasure they have', () => {
+  for (let s = 0; s < 20; s++) {
+    const random = seeded(s), have = [], home = [], slots = [0, 0, 0];
+    for (let win = 0; win < SIGNS.length + 3; win++) {
+      if (win < TREASURES.length) home.push(TREASURES[win]);
+      const three = offer(have, home, random), left = SIGNS.length - have.length;
+      assert.equal(new Set(three).size, three.length); assert.ok(three.every(g => !have.includes(g)));
+      if (left > 6) assert.equal(three.length, 3); if (!left) assert.equal(three.length, 0);
+      const places = three.filter(g => !DECOR.includes(g)); assert.ok(places.length <= 1);
+      if (places.length) { assert.ok(home.some(t => PLACES[t.split(' ')[1]] === places[0])); slots[three.indexOf(places[0])]++; }
+      if (three.length) have.push(three[Math.floor(random() * three.length)]);
+    }
+    assert.equal(have.length, SIGNS.length);
+  }
+});
+
+test('closing the page at the gifts brings back the same ones, and a gift is only given once', () => {
+  const ls = memoryStorage(), open = () => { const store = openStore(ls); return openProgress(store.player(store.active())); }, me = open();
+  me.start(planMaze({ choices: 15, random: seeded(2) }));
+  for (let k = 0; k < 15; k++) { me.ask(); me.pick(me.run.maze.rooms[k].exits.findIndex(e => e.right)); }
+  const three = me.offer(seeded(1));
+  assert.deepEqual(open().offer(seeded(9)), three);
+  const got = open().take(1); assert.equal(got, three[1]);
+  assert.equal(open().take(2), got);
+  const back = open(); assert.deepEqual(back.gifts, [{ sign: got }]);
+  back.finish(); assert.deepEqual(open().gifts, [{ sign: got }]); assert.equal(open().run, null);
+});

@@ -12,8 +12,9 @@ export const DEVICE = 'pop-up-maze:';
 //   words    how many treasure words have come in (js/treasure.js)
 //   memory   the clues that are resting (js/clue.js)
 //   home     the treasure they've brought back, never taken away
+//   gifts    what the enchantress gave them, never taken away: [{ sign }] (js/gifts.js)
 //   run      the maze they're in (js/progress.js)
-export const OWN_KEYS = ['level', 'words', 'memory', 'home', 'run'];
+export const OWN_KEYS = ['level', 'words', 'memory', 'home', 'gifts', 'run'];
 export const COLORS = ['#7b5bb5', '#2f8f83', '#c2574a', '#3d74b8', '#b9812a', '#4f8a45'], NAME = 24;
 
 /** Stands in for localStorage: lasts until the page closes. */
