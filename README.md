@@ -12,6 +12,7 @@ treasure can be found but not kept.
 | [CLAUDE.md](CLAUDE.md) | The rules to follow when building it |
 | [DESIGN.md](DESIGN.md) | The full design, the build order, and what's still open |
 | [scripts/](scripts/) | A small server for testing: `node scripts/serve.mjs` |
+| [design/voice/](design/voice/) | A listening test for the recorded voice. Make its clips with `scripts/audio/sample.mjs` |
 | [prototype/](prototype/) | The walk test: branching rooms, walking the turns, the live map |
 | [js/](js/) | The game's code. The maze planner, the clues, the walk, and the map |
 | [design/](design/) | A room sketch, sample maps, and the code that made the mazes |

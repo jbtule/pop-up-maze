@@ -1,0 +1,90 @@
+# Records each line as one MP3, and works out when each of its words starts, for lighting them up:
+#   python record.py <model-dir> <lines.json> <out-dir>
+# lines.json is a list of { key, text, voice, speed }. Writes <key>.mp3 and words.json: { key: { ms, starts: [ms] } },
+# one start for each word as written (split at spaces).
+# The word times are Kokoro's own: how long it gave each sound, which it doesn't normally hand back. From
+# sound-box-crosswords' kokoro_core.py.
+import json
+import os
+import re
+import sys
+
+import lameenc
+import numpy as np
+import onnx
+import onnxruntime as rt
+from kokoro_onnx import Kokoro
+from onnx import TensorProto, helper
+
+SR = 24000
+
+
+def session(path):
+    """The Kokoro model with its per-token durations exposed as a second output."""
+    m = onnx.load(path)
+    m.graph.output.append(helper.make_tensor_value_info("/encoder/Clip_output_0", TensorProto.FLOAT, None))
+    return rt.InferenceSession(m.SerializeToString(), providers=["CPUExecutionProvider"])
+
+
+def mp3(audio):
+    enc = lameenc.Encoder()
+    enc.set_bit_rate(64)
+    enc.set_in_sample_rate(SR)
+    enc.set_channels(1)
+    enc.set_quality(2)
+    return bytes(enc.encode((np.clip(audio, -1, 1) * 32767).astype(np.int16).tobytes()) + enc.flush())
+
+
+# Little words espeak runs together, as people do, and where the second one starts. These are all of them in the game's
+# sentences. Saying them apart instead sounds stilted, and turns "a" into "ay".
+JOINED = {
+    ("for", "the"): r"fɚ(ð[əɪi])", ("in", "the"): r"ɪn(ð[əɪi])", ("with", "the"): r"wɪð(ð[əɪi])",
+    ("do", "not"): r"duː(n.*t)", ("not", "a"): r"n[ˈˌ]?ɑːɾ(ə)",
+}
+
+
+def word_places(ps, text):
+    """Where each written word starts in the line's sounds `ps`."""
+    words, places, at, i = text.split(), [], 0, 0
+    for chunk in ps.split(" "):
+        places.append(at)
+        pair = tuple(re.sub(r"[^a-z]", "", w.lower()) for w in words[i:i + 2])
+        m = re.match(JOINED[pair], chunk) if pair in JOINED else None
+        if m:
+            places.append(at + m.start(1))
+        i += 2 if m else 1
+        at += len(chunk) + 1
+    if i != len(words):
+        raise SystemExit(f"can't match the sounds of {text!r} to its words: {ps}")
+    return places
+
+
+def record(kokoro, run, text, voice, speed):
+    tok = kokoro.tokenizer
+    ps = tok.phonemize(text, "en-us")
+    toks = tok.tokenize(ps)
+    audio, dur = run.run(None, {"tokens": [[0, *toks, 0]], "style": kokoro.voices[voice][len(toks)], "speed": np.array([speed], np.float32)})
+    audio, dur = np.asarray(audio).reshape(-1), dur.reshape(-1)
+    per = len(audio) / dur.sum()                        # samples for each step of the durations
+    starts = [int(dur[:1 + len(tok.tokenize(ps[:p]))].sum() * per) for p in word_places(ps, text)]
+    loud = np.flatnonzero(np.abs(audio) > 0.01)         # drop the silence at each end, all but 50 ms
+    a, b = max(0, loud[0] - SR // 20), min(len(audio), loud[-1] + SR // 20)
+    return audio[a:b], [max(0, round((s - a) * 1000 / SR)) for s in starts]
+
+
+def main():
+    model_dir, lines, out = sys.argv[1:4]
+    path = os.path.join(model_dir, "kokoro-v1.0.onnx")
+    kokoro, run, times = Kokoro(path, os.path.join(model_dir, "voices-v1.0.bin")), session(path), {}
+    for it in json.load(open(lines)):
+        audio, starts = record(kokoro, run, it["text"], it["voice"], it["speed"])
+        with open(os.path.join(out, it["key"] + ".mp3"), "wb") as f:
+            f.write(mp3(audio))
+        times[it["key"]] = {"ms": round(len(audio) * 1000 / SR), "starts": starts}
+    with open(os.path.join(out, "words.json"), "w") as f:
+        json.dump(times, f)
+    print(f"recorded {len(times)}")
+
+
+if __name__ == "__main__":
+    main()
