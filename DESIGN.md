@@ -228,6 +228,9 @@ See `prototype/` and `design/room-sketch.jpg`.
   matches every sentence's words to its sounds, and the listening test for all this is `design/voice/`.
 
 ## 10. Saving and sync
+- **Each player has their own save** (`js/store.js`, patterned on Sumgeon's), on this device only: their level, treasure
+  words and resting clues (`js/progress.js`). Names never leave the device.
+- With `?seed=`, `?level=` or `?treasures=` in the address, for testing, nothing is saved.
 - Reuse Sumgeon's sealed sync (a QR code links devices, no login), as **its own Worker with its own labels,
   name and limits**. It shares the Cloudflare account's free limits with the other two.
 - **Maps are small.** Packed layouts measured about 150 bytes each at 20 choices (`design/maze/map_size.py`),

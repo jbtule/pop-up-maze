@@ -5,9 +5,8 @@ import { EYE, V, dirOf, view, scene, cam, gl, sky, moon, lamp, swing, pieces, cl
 import { room, court, leftover, change } from './room.js';
 import { book, floatOver, sideOf } from './page.js';
 import { track, drawFolded, drawMap, wipe, solved, fade, addTreasure, treasures } from './map.js';
-import { chooseClue, newMemory, rest } from './clue.js';
-import { LEVELS } from './words.js';
-import { TREASURES, pickTreasure, nowFound } from './treasure.js';
+import { openStore, memoryStorage } from './store.js';
+import { openProgress } from './progress.js';
 import { trinket } from './trinket.js';
 import { warm } from './warm.js';
 import { drawCard } from './card.js';
@@ -33,22 +32,13 @@ const random = seed === null ? Math.random : seeded(seed + 1);
 const nextMaze = async () => { const m = await coming; coming = plan(); return m; };
 
 /* ---- play ---- */
-// Reaching the center unlocks the next level's words, and nothing else does. Kept on the device for now;
-// profiles will take this over. ?level= is for testing and saves nothing.
-const testing = new URLSearchParams(location.search).get('level'), KEY = 'pop-up-maze.level', LAST = LEVELS.length;
-let level = Math.min(LAST, Math.max(1, Math.floor(testing ?? stored(KEY)) || 1)), memory = newMemory();
-function stored(key) { try { return localStorage.getItem(key); } catch { return null; } }
-function save(key, value) { try { localStorage.setItem(key, value); } catch { /* private browsing: it lasts until the page closes */ } }
-// How many treasure words have come in: the next one joins when the newest is found (js/treasure.js)
-const FOUND = 'pop-up-maze.treasures', asked = new URLSearchParams(location.search).get('treasures');
-let found = Math.min(TREASURES.length, Math.max(0, Math.floor(asked ?? stored(FOUND)) || 0));
-function learn(name) { found = nowFound(found, name); if (asked === null) save(FOUND, found); }
-function unlock() {
-  if (level === LAST) return false;
-  level++;
-  if (testing === null) save(KEY, level);
-  return true;
-}
+// What's saved, and for whom (js/store.js, js/progress.js). ?seed=, ?level= and ?treasures= are for testing: with any of
+// them nothing is saved, so a player's own game is safe.
+const asked = new URLSearchParams(location.search), testing = ['seed', 'level', 'treasures'].some(k => asked.has(k));
+const store = openStore(testing ? memoryStorage() : safeStorage());
+function safeStorage() { try { return localStorage; } catch { return memoryStorage(); } }  // blocked altogether in some private windows
+if (testing) { const own = store.player(store.active()); own.set('level', asked.get('level')); own.set('words', asked.get('treasures')); }
+let me = openProgress(store.player(store.active()));
 let maze, now = null, hall = null, route = null, busy = true, look = V(0, 0, -1), whole = 0, won = false, went = [], fresh = true;                      // fresh: nothing has been asked yet this game
 const stand = r => r.C.clone().addScaledVector(dirOf(r.heading), -CAM).setY(r.C.y + EYE);
 const popRoom = r => { sfx.unfold(); pop(r.set); r.branches?.forEach(b => pop(b.stub)); };
@@ -92,7 +82,7 @@ async function choose(i) {
   say(first); speak(first, 550);                              // the enchantress reacts, before the clue is read
   await Promise.all([quiet(), wait(1100)]);
   await readAloud(r.clue.text);
-  rest(memory, r.clue.text);
+  me.heard(r.clue.text);
   if (!line) return trap(r);
   went[r.k] = i; solved(r.k);
   const gem = maze.rooms[r.k].exits[i].treasure && r.clue.treasure;
@@ -201,11 +191,11 @@ function walk(dt) {
     w.done = 2;
     if (w.from) { drop(w.from.set); drop(b.old); drop(hall); }
     if (w.last) w.to = court(lineEnd(w), w.next.heading, w.y);
-    else { const clue = chooseClue(level, maze.rooms[w.k].exits, memory, random, pickTreasure(found, random)); w.to = room(maze, w.k, w.y, clue.items); w.to.clue = clue; }
+    else { const clue = me.ask(maze.rooms[w.k].exits, random); w.to = room(maze, w.k, w.y, clue.items); w.to.clue = clue; }
     pieces.forEach(p => { if (p.set !== w.h) p.o.visible = false; });
     hall = w.h;
   }
-  if (w.gem?.visible) { w.gem.rotation.y += dt * 2; if (w.d >= w.gemAt - .7) { w.gem.visible = false; addTreasure(w.gem.position.x, w.gem.position.z, b.treasure); say(`You got the ${b.treasure}!`); sfx.treasure(); speak(lineFor('treasure'), 900); learn(b.treasure); } }
+  if (w.gem?.visible) { w.gem.rotation.y += dt * 2; if (w.d >= w.gemAt - .7) { w.gem.visible = false; addTreasure(w.gem.position.x, w.gem.position.z, b.treasure); say(`You got the ${b.treasure}!`); sfx.treasure(); speak(lineFor('treasure'), 900); me.learn(b.treasure); } }
   if (w.done < 3 && w.d >= w.pop) { w.done = 3; popRoom(w.to); }
   if (!calm) {
     const steps = d => Math.floor(d * 2.4 / (2 * Math.PI) + .25);  // a foot lands each time the view dips
@@ -222,7 +212,7 @@ function walk(dt) {
   track(p.x, p.z);
   if (w.d >= w.total) {
     now = w.to; route = null;
-    if (w.last) { won = true; $('clue').textContent = 'You made it!'; say('Find the center!'); speak(lineFor('center')); finish(unlock()); return; }
+    if (w.last) { won = true; $('clue').textContent = 'You made it!'; say('Find the center!'); speak(lineFor('center')); finish(me.unlock()); return; }
     look.copy(dirOf(now.heading));
     const here = now;
     Promise.all([quiet(), wait(calm ? 0 : 500)]).then(() => { if (now === here) { say(RULES); showClue(here); speak(lineFor(fresh ? 'start' : 'prompt')); fresh = false; } });  // the clue and paths are up: their turn

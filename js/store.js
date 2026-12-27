@@ -1,0 +1,66 @@
+// Saved data: this device's players, and what each of them has done. Patterned on sumgeon's js/store.js.
+// No DOM: `ls` is localStorage, or a stand-in (memoryStorage). Every access is wrapped, since storage can be missing or
+// full (private browsing) and the game must still run.
+//
+//   pop-up-maze:         the device's own: profiles [{ id, name, color }], profile (who's playing)
+//   pop-up-maze:@<id>:   one player's own: OWN_KEYS
+//
+// Names belong to the device and are never sent anywhere.
+export const DEVICE = 'pop-up-maze:';
+/** Everything saved for a player. Add new keys here (any other key throws), so removing a player can't miss one. */
+//   level    which sentences and words their clues use
+//   words    how many treasure words have come in (js/treasure.js)
+//   memory   the clues that are resting (js/clue.js)
+export const OWN_KEYS = ['level', 'words', 'memory'];
+export const COLORS = ['#7b5bb5', '#2f8f83', '#c2574a', '#3d74b8', '#b9812a', '#4f8a45'], NAME = 24;
+
+/** Stands in for localStorage: lasts until the page closes. */
+export function memoryStorage() {
+  const m = new Map();
+  return { getItem: k => m.get(k) ?? null, setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, key: i => [...m.keys()][i] ?? null, get length() { return m.size; } };
+}
+
+export function openStore(ls) {
+  const read = (k, or) => { try { const v = ls.getItem(k); return v === null ? or : JSON.parse(v) ?? or; } catch { return or; } };
+  const write = (k, v) => { try { ls.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+  const drop = k => { try { ls.removeItem(k); } catch { /* nothing was kept */ } };
+  const newId = () => Math.random().toString(36).slice(2, 10), tidy = name => String(name ?? '').trim().slice(0, NAME);
+  // The first try-out's two keys. It had no players, and nothing in it is carried over.
+  for (const k of ['pop-up-maze.level', 'pop-up-maze.treasures']) drop(k);
+
+  function player(id) {
+    const pre = `${DEVICE}@${id}:`, own = k => { if (!OWN_KEYS.includes(k)) throw new Error('store: unlisted player key ' + k); return pre + k; };
+    return {
+      get: (k, or = null) => read(own(k), or),
+      set: (k, v) => write(own(k), v),
+      clear: k => drop(own(k)),
+      wipe() {                                           // by the prefix, so keys from a newer version go too
+        try { const gone = []; for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (k?.startsWith(pre)) gone.push(k); } gone.forEach(drop); } catch { /* nothing was kept */ }
+      },
+    };
+  }
+  // Never empty: there's always a first player, who has no name until someone types one
+  const profiles = () => { const saved = read(DEVICE + 'profiles', null), list = Array.isArray(saved) ? saved.filter(p => p?.id) : []; return list.length ? list : [{ id: 'first', name: '', color: COLORS[0] }]; };
+  const saveAll = list => write(DEVICE + 'profiles', list);
+  const active = () => { const all = profiles(), id = read(DEVICE + 'profile', null); return all.some(p => p.id === id) ? id : all[0].id; };
+  const change = (id, what) => saveAll(profiles().map(p => (p.id === id ? { ...p, ...what } : p)));
+
+  return {
+    player, profiles, active,
+    setActive(id) { if (profiles().some(p => p.id === id)) write(DEVICE + 'profile', id); },
+    rename: (id, name) => change(id, { name: tidy(name) }),
+    recolor: (id, color) => { if (COLORS.includes(color)) change(id, { color }); },
+    /** A new player who hasn't done anything yet, in a color nobody has if there is one. Returns their id. */
+    add(name) {
+      const all = profiles(), id = newId();
+      saveAll([...all, { id, name: tidy(name), color: COLORS.find(c => all.every(p => p.color !== c)) ?? COLORS[all.length % COLORS.length] }]);
+      return id;
+    },
+    /** Everything of theirs goes too. Never whoever is playing, so never the last one. */
+    remove(id) {
+      if (id === active() || !profiles().some(p => p.id === id)) return false;
+      saveAll(profiles().filter(p => p.id !== id)); player(id).wipe();
+      return true;
+    },
+  };
+}
