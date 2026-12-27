@@ -2,7 +2,7 @@
 
 A reading game: read the clue on a magic map, pick a path through a pop-up-book labyrinth, reach the
 center. Built so far: walking a planned maze to its center (`index.html`, `js/`). It has the sight-word
-clues, traps, resets and the recorded voice, but no profiles or spending treasure yet. Run the checks with `node --test 'test/*.test.js'`. GitHub runs
+clues, traps, resets, the recorded voice, players and saving, but no spending treasure yet. Run the checks with `node --test 'test/*.test.js'`. GitHub runs
 them on every PR, with zizmor over the workflows (`zizmor --offline .`). Read `DESIGN.md` before starting; it has the build
 order.
 

@@ -6,11 +6,12 @@ import { room, court, leftover, change } from './room.js';
 import { book, floatOver, sideOf } from './page.js';
 import { track, drawFolded, drawMap, wipe, solved, fade, addTreasure, treasures, retrace } from './map.js';
 import { openStore, memoryStorage } from './store.js';
+import { startScreen } from './players.js';
 import { openProgress } from './progress.js';
 import { trinket } from './trinket.js';
 import { warm } from './warm.js';
 import { drawCard } from './card.js';
-import { ready as readyToSay, read, speak, quiet } from './voice.js';
+import { ready as readyToSay, read, speak, quiet, hush } from './voice.js';
 import { lineFor } from './spoken.js';
 import * as sfx from './sfx.js';
 import { seeded } from './maze.js';
@@ -92,8 +93,9 @@ function showClue(r) {
   $('paths').innerHTML = '';
   r.branches.forEach((b, i) => { const e = document.createElement('button'); e.textContent = 'Path ' + (i + 1); e.onclick = () => choose(i); $('paths').append(e); });
   readyToSay(r.clue.text);                                // fetched, not said: the player reads it first
-  busy = false;
+  busy = false; resting(true);
 }
+const resting = on => { $('rest').hidden = !on; };
 async function readAloud(text) {
   const words = [...$('clue').children];
   await read(text, i => words.forEach((w, j) => { w.className = i === j ? 'on' : ''; }));   // only the word being said
@@ -102,7 +104,7 @@ async function readAloud(text) {
 
 async function choose(i) {
   if (busy) return;
-  busy = true;
+  busy = true; resting(false);
   const r = now, b = r.branches[i], line = hallLine(maze, r.k, i);
   me.pick(i);
   const first = lineFor(line ? 'yes' : 'no');
@@ -255,9 +257,13 @@ $('again').onclick = () => { me.finish(); $('card').hidden = true; welcome(); };
 addEventListener('resize', () => { if (!$('card').hidden) drawCard($('whole'), maze, me.run.went, treasures()); });
 
 /* ---- a plain start screen, until the hill is built ---- */
-function welcome() { $('go').textContent = me.run ? 'Keep going' : 'Go'; $('start').hidden = false; }
+const welcome = startScreen(store, id => {
+  store.setActive(id); me = openProgress(store.player(id));
+  dropRoom(now); now = null; $('clue').textContent = ''; say(me.run ? 'Unfolding your labyrinth' : 'Unfolding the labyrinth'); fresh = true; begin();
+});
 welcome();
-$('go').onclick = () => { $('start').hidden = true; dropRoom(now); now = null; $('clue').textContent = ''; say(me.run ? 'Unfolding your labyrinth' : 'Unfolding the labyrinth'); fresh = true; begin(); };
+// Only while they're choosing: everything is saved, so whoever plays next can start from here.
+$('rest').onclick = () => { if (busy) return; busy = true; resting(false); hush(); $('paths').innerHTML = ''; welcome(); };
 
 /* ---- touch, mouse, keys. The pointer changes the same way over every path ---- */
 const ray = new T.Raycaster();

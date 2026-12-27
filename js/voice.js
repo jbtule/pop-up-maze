@@ -62,6 +62,8 @@ async function later(line, after) {
   if (after) await wait(after);
   return my === turn ? play(line, () => {}) : true;       // unless something newer is being said
 }
+/** Stops whatever is being said. */
+export function hush() { turn++; stop(); }
 /** Resolves when nothing is being said, so a clue never comes up while the voice is talking. */
 export const quiet = () => Promise.race([talking, wait(5000)]);
 
