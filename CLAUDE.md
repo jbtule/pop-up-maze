@@ -32,6 +32,7 @@ through. So:
    to stay puts them back before the wrong turn, in the same maze with the same right path. They've heard
    which one it is, so the treasure buys them past that room. That's the one exception to reading.
 7. **A clue that was read aloud rests** for a while before it can come up again.
+8. **Leaving isn't a way around a clue.** Coming back finds the same one, and a pick counts from the moment it's tapped.
 
 If a feature would let a player get through without reading, don't add it.
 

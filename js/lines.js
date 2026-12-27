@@ -35,6 +35,9 @@ export function hallLine(maze, k, i) {
   return corners([...exitLine(maze, k, i).points, ...cells.slice(1).map(c => spotOf(maze, c)), wayIn(maze, k + 1)]);
 }
 
+/** Where a treasure floats, in the passage that has one. */
+export const gemSpot = ([, a, b]) => ({ x: a.x + (b.x - a.x) * .55, z: a.z + (b.z - a.z) * .55 });
+
 export function entranceLine(maze) {
   const cells = maze.entrance.map(c => spotOf(maze, c));
   return corners([{ x: cells[0].x, z: cells[0].z + CELL / 2 }, ...cells, wayIn(maze, 0)]);
@@ -58,6 +61,8 @@ function corners(p) {
 /* Stairs climb and the slide drops within a passage's first leg. The slide starts level with the
    room's floor and only goes down: steps up to it would muddle "down". */
 export const RISE = 2.1, DROP = 1.8, SLIDE = { from: .5, stop: 1 };
+/** How far a path climbs, by what's in it. */
+export const riseOf = name => (name === 'up' ? RISE : name === 'down' ? -DROP : 0);
 /** Height of the slide, t along a leg of length L, from the room's floor. */
 export function slideAt(t, L) {
   const { from, stop } = SLIDE, k = Math.min(1, Math.max(0, (t - from) / (L - stop - from)));

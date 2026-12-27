@@ -1,31 +1,72 @@
-// What one player has done, saved as it happens. No DOM and no drawing.
+// What one player has done, and the maze they're in, saved as it happens. No DOM and no drawing.
 import { LEVELS } from './words.js';
 import { TREASURES, pickTreasure, nowFound } from './treasure.js';
 import { chooseClue, newMemory, rest } from './clue.js';
+import { riseOf } from './lines.js';
 
+const RUN = 1;                                           // a saved maze's version: one from another version is let go
 const whole = (v, low, high) => Math.min(high, Math.max(low, Math.floor(v) || low));
+
+/* The maze they're in:
+     maze   the whole plan, not the number it was made from, so a better maze maker doesn't change it
+     k, y   the room they're in or on the way to (as many as there are rooms: the center), and its height
+     went   the path taken in each room so far
+     got    the treasure found on the way out of each room, or null
+     clue   the clue for room k and what's in its paths, once they've been picked */
+const treasuresOf = run => (Array.isArray(run?.got) ? run.got.filter(t => TREASURES.includes(t)) : []);
+function unpack(run) {
+  try {
+    const { maze, k, y, went, got, clue } = run, n = maze.rooms.length;
+    const fine = run.v === RUN && Array.isArray(maze.links) && maze.entrance.length && maze.rooms.every(r => r.exits.length && r.exits.every(e => e.cells.length))
+      && Number.isInteger(k) && k >= 0 && k <= n && Number.isFinite(y) && went.length === k && got.length === k
+      && went.every((i, j) => { const e = maze.rooms[j].exits[i]; return e.right || e.treasure; })
+      && (clue === null || (k < n && typeof clue.text === 'string' && clue.items.length === maze.rooms[k].exits.length));
+    return fine ? { ...run, maze: { ...maze, links: new Set(maze.links) } } : null;
+  } catch { return null; }
+}
 
 /** own: a store's player(id). */
 export function openProgress(own) {
-  let level = whole(own.get('level'), 1, LEVELS.length), words = whole(own.get('words'), 0, TREASURES.length);
+  let level = whole(own.get('level'), 1, LEVELS.length), words = whole(own.get('words'), 0, TREASURES.length), home = own.get('home', []);
+  if (!Array.isArray(home)) home = [];
   const kept = own.get('memory', {}), memory = newMemory();
   if (Array.isArray(kept.rested)) memory.rested = kept.rested.filter(t => typeof t === 'string');
   if (typeof kept.form === 'string') memory.form = kept.form;
+  const was = own.get('run');
+  let run = unpack(was);
+  if (was && !run) over(was);                            // it can't be walked any more, but its treasure still counts
+
+  function save() { own.set('run', { ...run, maze: { ...run.maze, links: [...run.maze.links] } }); }
+  function over(ended) {                                 // however a maze ends, its treasure goes home
+    home = [...home, ...treasuresOf(ended)]; own.set('home', home);
+    run = null; own.clear('run');
+  }
 
   return {
     get level() { return level; },
     get words() { return words; },
-    /** The clue for a room with these exits. */
-    ask(exits, random = Math.random) {
-      const clue = chooseClue(level, exits, memory, random, pickTreasure(words, random));
-      own.set('memory', memory);
-      return clue;
+    get home() { return home; },
+    get run() { return run; },
+    /** A new maze, from its entrance. */
+    start(maze) { run = { v: RUN, maze, k: 0, y: 0, went: [], got: [], clue: null }; save(); },
+    /** The clue for the room they're coming to. It's saved before they see it, so coming back can't get them another. */
+    ask(random = Math.random) {
+      if (!run.clue) { run.clue = chooseClue(level, run.maze.rooms[run.k].exits, memory, random, pickTreasure(words, random)); own.set('memory', memory); save(); }
+      return run.clue;
     },
-    /** A clue was read aloud, so it rests. */
-    heard(text) { rest(memory, text); own.set('memory', memory); },
-    /** Found a treasure. If it was the newest word, the next one comes in. */
-    learn(name) { words = nowFound(words, name); own.set('words', words); },
-    /** Reaching the center unlocks the next level's words, and nothing else does. False when there are no more. */
-    unlock() { if (level === LEVELS.length) return false; own.set('level', ++level); return true; },
+    /** They picked path i, and that's settled at once: closing the page before they hear how it went changes nothing.
+        True if it goes on. A wrong one ends the maze. */
+    pick(i) {
+      const { exits } = run.maze.rooms[run.k], { clue } = run, gem = exits[i].treasure ? clue.treasure : null;
+      rest(memory, clue.text); own.set('memory', memory);  // it's about to be read aloud
+      if (!exits[i].right && !gem) { over(run); return false; }
+      if (gem) { words = nowFound(words, gem); own.set('words', words); }  // the newest one brings in the next
+      run = { ...run, k: run.k + 1, y: run.y + riseOf(clue.items[i]), went: [...run.went, i], got: [...run.got, gem], clue: null };
+      save();
+      return true;
+    },
+    get canUnlock() { return level < LEVELS.length; },
+    /** Done at the center. It unlocks the next level's words, and nothing else does. */
+    finish() { if (run.k !== run.maze.rooms.length) throw new Error('not at the center'); if (level < LEVELS.length) own.set('level', ++level); over(run); },
   };
 }

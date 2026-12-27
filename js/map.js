@@ -39,6 +39,13 @@ export function track(x, z) {
   last = [x, z]; uncover(x, z, Math.min(SEE, 3 + since));      // it opens out as they set off, not all at once
 }
 
+/** Puts back the way they came when a saved maze is picked up again: a line of { x, z }. */
+export function retrace(pts) {
+  pts.forEach((b, i) => { const a = pts[i - 1] ?? b, n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / .4) || 1; for (let j = 1; j <= n; j++) track(a.x + (b.x - a.x) * j / n, a.z + (b.z - a.z) * j / n); });
+  for (const p of ink) p[2] = -9;                        // it isn't newly walked, so it doesn't glow
+  solvedAt = -9;
+}
+
 function uncover(x, z, r) {
   const near = b => b.x1 > x - r && b.x0 < x + r && b.z1 > z - r && b.z0 < z + r, get = k => open.flatMap(p => p[k].filter(near).map(b => b.pts)), S = spot.width;
   sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, S, S);

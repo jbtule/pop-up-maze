@@ -1,10 +1,10 @@
 // Walks the player through a planned maze.
 import * as T from 'three';
-import { CAM, ENTRY, SLIDE, slideAt, hallLine, entranceLine, placeRoom } from './lines.js';
+import { CAM, ENTRY, SLIDE, slideAt, hallLine, entranceLine, placeRoom, gemSpot } from './lines.js';
 import { EYE, V, dirOf, view, scene, cam, gl, sky, moon, lamp, swing, pieces, clock, tick, pop, movePieces, newSet, drop, passage } from './paper.js';
 import { room, court, leftover, change } from './room.js';
 import { book, floatOver, sideOf } from './page.js';
-import { track, drawFolded, drawMap, wipe, solved, fade, addTreasure, treasures } from './map.js';
+import { track, drawFolded, drawMap, wipe, solved, fade, addTreasure, treasures, retrace } from './map.js';
 import { openStore, memoryStorage } from './store.js';
 import { openProgress } from './progress.js';
 import { trinket } from './trinket.js';
@@ -39,24 +39,51 @@ const store = openStore(testing ? memoryStorage() : safeStorage());
 function safeStorage() { try { return localStorage; } catch { return memoryStorage(); } }  // blocked altogether in some private windows
 if (testing) { const own = store.player(store.active()); own.set('level', asked.get('level')); own.set('words', asked.get('treasures')); }
 let me = openProgress(store.player(store.active()));
-let maze, now = null, hall = null, route = null, busy = true, look = V(0, 0, -1), whole = 0, won = false, went = [], fresh = true;                      // fresh: nothing has been asked yet this game
+let maze, now = null, hall = null, route = null, busy = true, look = V(0, 0, -1), whole = 0, won = false, fresh = true;                      // fresh: nothing has been asked yet this game
 const stand = r => r.C.clone().addScaledVector(dirOf(r.heading), -CAM).setY(r.C.y + EYE);
 const popRoom = r => { sfx.unfold(); pop(r.set); r.branches?.forEach(b => pop(b.stub)); };
 const dropRoom = r => { if (!r) return; r.branches?.forEach(b => drop(b.stub)); drop(r.set); };
 
+// Every corner is rounded, so the walk follows the turns.
+function bend(raw) {
+  const pts = [raw[0]];
+  for (let j = 1; j < raw.length - 1; j++) {
+    const A = raw[j - 1], B = raw[j], C = raw[j + 1], q = Math.min(1.35, A.distanceTo(B) / 2, B.distanceTo(C) / 2);
+    const u = B.clone().add(A.clone().sub(B).setLength(q)), v = B.clone().add(C.clone().sub(B).setLength(q));
+    for (let t = 0; t <= 8; t++) { const s = t / 8; pts.push(u.clone().multiplyScalar((1 - s) ** 2).addScaledVector(B, 2 * s * (1 - s)).addScaledVector(v, s * s)); }
+  }
+  return [...pts, raw.at(-1)];
+}
+// The map of a saved maze, as it was: each room's passages open only once the way there has been walked.
+function remember({ went, got }) {
+  const at = p => V(p.x, 0, p.z), before = p => stand({ ...p, C: V(p.C.x, 0, p.C.z) }).setY(0);
+  let from = entranceLine(maze).map(at);
+  went.forEach((i, j) => {
+    const here = before(placeRoom(maze, j)), line = hallLine(maze, j, i);
+    retrace(bend([...from, here]));
+    solved(j); from = [here, ...line.map(at)];
+    if (got[j]) { const p = gemSpot(line); addTreasure(p.x, p.z, got[j]); }
+  });
+  retrace(bend(from.slice(0, -1)));                      // the last stretch is walked again
+}
+
+// Set off into a new maze, or into the saved one just before the room they'd got to.
 // planned, landing: from trap, which has the next maze already and is still coming down onto its page
 async function begin(planned, landing) {
   await ready;
-  maze = planned ?? await nextMaze();
-  const line = entranceLine(maze).map(p => V(p.x, 0, p.z)), h = newSet();
+  if (!me.run) me.start(planned ?? await nextMaze());
+  maze = me.run.maze;
+  const { k, y, went } = me.run, h = newSet();
+  let line = (k ? hallLine(maze, k - 1, went[k - 1]).slice(1) : entranceLine(maze)).map(p => V(p.x, y, p.z)); // past any stairs, so it's level
   passage(h, line, 0);
-  drop(hall); hall = null; wipe(maze); whole = 0; won = false; went = [];
+  drop(hall); hall = null; wipe(maze); whole = 0; won = false;
+  if (k) { remember(me.run); line = line.slice(-2); }     // only the last stretch is walked again
   const ahead = line[1].clone().sub(line[0]).normalize();
-  if (!landing) { cam.position.copy(line[0]).setY(EYE); look.copy(ahead); }
+  if (!landing) { cam.position.copy(line[0]).setY(y + EYE); look.copy(ahead); }
   if (calm) pieces.forEach(p => { if (p.set === h) { p.o.rotation.x = 0; } }); else { sfx.unfold(); pop(h); await Promise.all([landing, wait(landing ? 700 : 1100)]); }
   say('Find the center!');
   const start = line[0].clone().addScaledVector(ahead, .3);
-  travel({ line: [start, ...line.slice(1)], hall: h, k: 0, y: 0 });
+  travel({ line: [start, ...line.slice(1)], hall: h, k, y });
 }
 
 function showClue(r) {
@@ -77,14 +104,14 @@ async function choose(i) {
   if (busy) return;
   busy = true;
   const r = now, b = r.branches[i], line = hallLine(maze, r.k, i);
+  me.pick(i);
   const first = lineFor(line ? 'yes' : 'no');
   if (line) sfx.right(); else sfx.wrong();
   say(first); speak(first, 550);                              // the enchantress reacts, before the clue is read
   await Promise.all([quiet(), wait(1100)]);
   await readAloud(r.clue.text);
-  me.heard(r.clue.text);
   if (!line) return trap(r);
-  went[r.k] = i; solved(r.k);
+  solved(r.k);
   const gem = maze.rooms[r.k].exits[i].treasure && r.clue.treasure;
   say(gem ? `This way, to the ${gem}!` : 'This way!');
   const y = r.C.y + b.rise, P = line.map((p, j) => V(p.x, j ? y : r.C.y, p.z)), h = newSet();
@@ -145,7 +172,7 @@ function firstLeg([a, z], b) {
   return [...out, at(L - .4, z.y)];
 }
 
-/* Set off along a passage: line is its corners on the floor. Every corner is rounded, so the walk follows the turns. */
+/* Set off along a passage: line is its corners on the floor. */
 function travel({ line, hall: h, from, b, gem, k, y }) {
   const last = k === maze.rooms.length, end = line.at(-1), before = line.at(-2);
   const next = last ? { heading: Math.atan2(end.x - before.x, -(end.z - before.z)) } : placeRoom(maze, k);
@@ -154,13 +181,7 @@ function travel({ line, hall: h, from, b, gem, k, y }) {
     raw.push(stand(from), up(line[0]).addScaledVector(b.d, -2.6), up(line[0]), ...firstLeg(line, b), ...line.slice(1, -1).map(up));
   } else raw.push(...line.slice(0, -1).map(up));
   raw.push(up(end).addScaledVector(f, last ? .9 : ENTRY - CAM));
-  const pts = [raw[0]];
-  for (let j = 1; j < raw.length - 1; j++) {
-    const A = raw[j - 1], B = raw[j], C = raw[j + 1], q = Math.min(1.35, A.distanceTo(B) / 2, B.distanceTo(C) / 2);
-    const u = B.clone().add(A.clone().sub(B).setLength(q)), v = B.clone().add(C.clone().sub(B).setLength(q));
-    for (let t = 0; t <= 8; t++) { const s = t / 8; pts.push(u.clone().multiplyScalar((1 - s) ** 2).addScaledVector(B, 2 * s * (1 - s)).addScaledVector(v, s * s)); }
-  }
-  pts.push(raw.at(-1));
+  const pts = bend(raw);
   const len = [0];
   for (let j = 1; j < pts.length; j++) len.push(len[j - 1] + pts[j].distanceTo(pts[j - 1]));
   const mark = p => { let m = 1e9, l = 0; pts.forEach((q, j) => { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < m) { m = d; l = len[j]; } }); return l; };
@@ -169,7 +190,7 @@ function travel({ line, hall: h, from, b, gem, k, y }) {
      away, slide: b?.rise < 0 ? [mark(line[0]) + SLIDE.from, mark(line[1]) - SLIDE.stop] : null, pop: Math.max(away + .1, mark(line.at(-2)) - 2.2) };
   if (gem) {
     const g = trinket(gem);
-    g.position.copy(line[1]).lerp(line[2], .55).setY(line[1].y + 1.35); h.add(g);
+    const p = gemSpot(line); g.position.set(p.x, line[1].y + 1.35, p.z); h.add(g);
     route.gem = g; route.gemAt = mark(g.position);
   }
 }
@@ -191,11 +212,11 @@ function walk(dt) {
     w.done = 2;
     if (w.from) { drop(w.from.set); drop(b.old); drop(hall); }
     if (w.last) w.to = court(lineEnd(w), w.next.heading, w.y);
-    else { const clue = me.ask(maze.rooms[w.k].exits, random); w.to = room(maze, w.k, w.y, clue.items); w.to.clue = clue; }
+    else { const clue = me.ask(random); w.to = room(maze, w.k, w.y, clue.items); w.to.clue = clue; }
     pieces.forEach(p => { if (p.set !== w.h) p.o.visible = false; });
     hall = w.h;
   }
-  if (w.gem?.visible) { w.gem.rotation.y += dt * 2; if (w.d >= w.gemAt - .7) { w.gem.visible = false; addTreasure(w.gem.position.x, w.gem.position.z, b.treasure); say(`You got the ${b.treasure}!`); sfx.treasure(); speak(lineFor('treasure'), 900); me.learn(b.treasure); } }
+  if (w.gem?.visible) { w.gem.rotation.y += dt * 2; if (w.d >= w.gemAt - .7) { w.gem.visible = false; addTreasure(w.gem.position.x, w.gem.position.z, b.treasure); say(`You got the ${b.treasure}!`); sfx.treasure(); speak(lineFor('treasure'), 900); } }
   if (w.done < 3 && w.d >= w.pop) { w.done = 3; popRoom(w.to); }
   if (!calm) {
     const steps = d => Math.floor(d * 2.4 / (2 * Math.PI) + .25);  // a foot lands each time the view dips
@@ -212,7 +233,7 @@ function walk(dt) {
   track(p.x, p.z);
   if (w.d >= w.total) {
     now = w.to; route = null;
-    if (w.last) { won = true; $('clue').textContent = 'You made it!'; say('Find the center!'); speak(lineFor('center')); finish(me.unlock()); return; }
+    if (w.last) { won = true; $('clue').textContent = 'You made it!'; say('Find the center!'); speak(lineFor('center')); finish(me.canUnlock); return; }
     look.copy(dirOf(now.heading));
     const here = now;
     Promise.all([quiet(), wait(calm ? 0 : 500)]).then(() => { if (now === here) { say(RULES); showClue(here); speak(lineFor(fresh ? 'start' : 'prompt')); fresh = false; } });  // the clue and paths are up: their turn
@@ -224,16 +245,19 @@ const lineEnd = w => { const p = w.pts.at(-1).clone().addScaledVector(dirOf(w.ne
 async function finish(more) {
   await wait(calm ? 600 : 2600);                          // time to look up at the tower
   $('more').hidden = !more; $('card').hidden = false; $('again').focus({ preventScroll: true });
-  const found = [...treasures()], draw = k => drawCard($('whole'), maze, went, found, k), t0 = performance.now();
+  const found = [...treasures()], { went } = me.run, draw = k => drawCard($('whole'), maze, went, found, k), t0 = performance.now();
   if (calm) { draw(1); return; }
   const step = t => { const k = Math.min(1, Math.max(0, (t - t0 - 700) / 1800)); draw(k); if (k < 1 && !$('card').hidden) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
-$('again').onclick = () => { $('card').hidden = true; $('start').hidden = false; };
-addEventListener('resize', () => { if (!$('card').hidden) drawCard($('whole'), maze, went, treasures()); });
+// Until this is tapped the finished maze is still saved, so closing the page here brings them back to the center.
+$('again').onclick = () => { me.finish(); $('card').hidden = true; welcome(); };
+addEventListener('resize', () => { if (!$('card').hidden) drawCard($('whole'), maze, me.run.went, treasures()); });
 
 /* ---- a plain start screen, until the hill is built ---- */
-$('go').onclick = () => { $('start').hidden = true; dropRoom(now); now = null; $('clue').textContent = ''; say('Unfolding the labyrinth'); fresh = true; begin(); };
+function welcome() { $('go').textContent = me.run ? 'Keep going' : 'Go'; $('start').hidden = false; }
+welcome();
+$('go').onclick = () => { $('start').hidden = true; dropRoom(now); now = null; $('clue').textContent = ''; say(me.run ? 'Unfolding your labyrinth' : 'Unfolding the labyrinth'); fresh = true; begin(); };
 
 /* ---- touch, mouse, keys. The pointer changes the same way over every path ---- */
 const ray = new T.Raycaster();

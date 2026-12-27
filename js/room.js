@@ -1,6 +1,6 @@
 // Builds a choice room and its passages from the planned maze.
 import * as T from 'three';
-import { FANS, ENTRY, W, RISE, DROP, ahead, placeRoom, exitLine } from './lines.js';
+import { FANS, ENTRY, W, riseOf, ahead, placeRoom, exitLine } from './lines.js';
 import { AW, AH, H, V, dirOf, mat, cream, cap, ivyM, beast, mesh, archPath, wall, floor, sides, passage, stoneAt, pieces, clock, lantern, hinge, newSet, noSwing } from './paper.js';
 
 const PI = Math.PI;
@@ -17,7 +17,7 @@ export function room(maze,k,y,items){
   const far=p=>p.clone().multiplyScalar(2).sub(C),piece=(a,b,t)=>wall(set,a,b,C.y,H,far(a.clone().add(b).multiplyScalar(.5)),t);
   piece(el,edge[0],0);piece(edge[n],er,0);
   items.forEach((name,i)=>{
-    const line=exitLine(maze,k,i),h=line.angle,d=dirOf(h),x=V(-d.z,0,d.x),rise=name==='up'?RISE:name==='down'?-DROP:0,P=line.points.map((p,j)=>V(p.x,y+(j?rise:0),p.z)),mid=P[0];
+    const line=exitLine(maze,k,i),h=line.angle,d=dirOf(h),x=V(-d.z,0,d.x),rise=riseOf(name),P=line.points.map((p,j)=>V(p.x,y+(j?rise:0),p.z)),mid=P[0];
     // no wall across the passage: it's an open fork, so you see right down it
     piece(edge[i],mid.clone().addScaledVector(x,-W/2),.1+i*.1);piece(mid.clone().addScaledVector(x,W/2),edge[i+1],.1+i*.1);
     // each passage bends out of sight and ends in the same plain wall at the edge of its port, whatever is beyond
