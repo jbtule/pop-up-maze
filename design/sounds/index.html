@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sounds · Pop-Up Maze</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px 14px 60px;background:#241f4d;color:#fff6de;font:700 17px/1.45 Nunito,ui-rounded,system-ui,sans-serif}
+main{max-width:720px;margin:auto}
+h1{margin:0 0 4px;font-size:32px;line-height:1.1}
+p{margin:0 0 14px}
+#set{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 -14px 14px;padding:10px 14px;background:#241f4df2;border-bottom:2px solid #5b3d7e}
+fieldset{display:flex;align-items:center;gap:6px;margin:0;padding:0;border:0}
+legend{float:left;margin-right:4px}
+label{position:relative;cursor:pointer}
+label input{position:absolute;opacity:0;inset:0;margin:0}
+label span{display:block;padding:7px 13px;border-radius:12px;border:2px solid #7f7bae}
+label input:checked+span{background:#fff6de;color:#38225e;border-color:#fff6de}
+label input:focus-visible+span,button:focus-visible{outline:3px solid #b99aff;outline-offset:2px}
+article{margin:0 0 12px;padding:14px 16px;border-radius:10px;border:3px solid #fff3d2;background:#f3dfb0;color:#38225e}
+.clue{margin:0 0 12px;font-weight:800;font-size:clamp(23px,6vw,31px);line-height:1.35}
+.clue span{border-radius:.3em;padding:0 .08em}
+.clue .on{background:#b99aff}
+article div{display:flex;flex-wrap:wrap;gap:8px}
+button{min-height:46px;padding:8px 18px;border-radius:12px;border:3px solid #fff6de;background:#5b3d7e;color:#fff6de;font:inherit;cursor:pointer}
+button.playing{background:#c22f28}
+#err{color:#ffd45e}
+h2{margin:22px 0 8px;font-size:22px}
+</style></head><body><main>
+<h1>Sounds</h1>
+<p><b>A</b> was picked for all of them, and is what the game uses.</p>
+<div id="list"></div>
+</main>
+<script type="module">
+// The game's sounds (js/sfx.js) beside others to pick from.
+import * as sfx from '../../js/sfx.js';
+const { play, bell, tone, noise, click } = sfx, hz = m => 440 * 2 ** ((m - 69) / 12);
+const walk = one => () => { for (let i = 0; i < 10; i++) setTimeout(one, i * 397); };   // the game's pace
+const SOUNDS = {
+  'Right path': [
+    ['A: lock, then three notes up', sfx.right],
+    ['B: two bright notes', () => play(t => { bell(79, t, .26, .4); bell(84, t + .13, .28, 1); })],
+    ['C: lock, then a sparkle', () => play(t => { click(t); [84, 88, 91, 96].forEach((m, i) => bell(m, t + .17 + i * .055, .17, .6)); })],
+  ],
+  'Wrong path': [
+    ['A: thud, then two notes sink', sfx.wrong],
+    ['B: locked door rattle', () => play(t => { [0, .11, .22].forEach(d => { noise(t + d, .06, .4, 'bandpass', 900); tone('triangle', 170, 110, t + d, .08, .35); }); tone('triangle', hz(53), hz(48), t + .4, .45, .24); })],
+    ['C: springy boing down', () => play(t => { tone('triangle', 420, 150, t, .4, .3); tone('sine', 210, 75, t + .06, .45, .25); })],
+  ],
+  'Found treasure': [
+    ['A: run up, chord, sparkles', sfx.treasure],
+    ['B: little fanfare', () => play(t => { [[72, 0, .2], [72, .14, .2], [72, .28, .2], [79, .42, 1.3], [76, .42, 1.3], [84, .42, 1.3]].forEach(([m, d, l]) => { bell(m, t + d, .2, l); tone('triangle', hz(m - 12), hz(m - 12), t + d, l, .1); }); })],
+    ['C: chest creaks, then glitter', () => play(t => { tone('sawtooth', 85, 150, t, .32, .07); noise(t + .3, .06, .3, 'lowpass', 900); [84, 88, 91, 96, 100, 103, 108, 103, 108, 112].forEach((m, i) => bell(m, t + .36 + i * .07, .11, .8)); [72, 79].forEach(m => bell(m, t + .4, .17, 1.5)); })],
+  ],
+  'Footsteps': [
+    ['A: soft, on stone', walk(sfx.step)],
+    ['B: paper', walk(() => play(t => { noise(t, .07, .4, 'bandpass', 1700); noise(t + .05, .05, .16, 'highpass', 3000); }))],
+    ['C: deeper, echoing', walk(() => play(t => { [[0, 1], [.13, .35], [.26, .14]].forEach(([d, v]) => { tone('sine', 95, 55, t + d, .09, .2 * v); noise(t + d, .07, .13 * v, 'lowpass', 700); }); }))],
+  ],
+  'Down the slide': [['A: swish', () => sfx.swish(1.1)]],
+};
+const list = document.getElementById('list');
+for (const [name, takes] of Object.entries(SOUNDS)) {
+  const a = document.createElement('article'), p = document.createElement('p'), row = document.createElement('div');
+  p.className = 'clue'; p.textContent = name; a.append(p, row); list.append(a);
+  for (const [label, fn] of takes) { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; row.append(b); }
+}
+</script></body></html>

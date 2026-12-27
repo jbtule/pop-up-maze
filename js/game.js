@@ -13,6 +13,7 @@ import { warm } from './warm.js';
 import { drawCard } from './card.js';
 import { ready as readyToSay, read, speak, quiet } from './voice.js';
 import { lineFor } from './spoken.js';
+import * as sfx from './sfx.js';
 import { seeded } from './maze.js';
 
 const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
@@ -87,8 +88,9 @@ async function choose(i) {
   busy = true;
   const r = now, b = r.branches[i], line = hallLine(maze, r.k, i);
   const first = lineFor(line ? 'yes' : 'no');
-  say(first); speak(first);                              // the enchantress reacts, before the clue is read
-  await Promise.all([quiet(), wait(700)]);
+  if (line) sfx.right(); else sfx.wrong();
+  say(first); speak(first, 550);                              // the enchantress reacts, before the clue is read
+  await Promise.all([quiet(), wait(1100)]);
   await readAloud(r.clue.text);
   rest(memory, r.clue.text);
   if (!line) return trap(r);
@@ -203,8 +205,12 @@ function walk(dt) {
     pieces.forEach(p => { if (p.set !== w.h) p.o.visible = false; });
     hall = w.h;
   }
-  if (w.gem?.visible) { w.gem.rotation.y += dt * 2; if (w.d >= w.gemAt - .7) { w.gem.visible = false; addTreasure(w.gem.position.x, w.gem.position.z, b.treasure); say(`You got the ${b.treasure}!`); speak(lineFor('treasure')); learn(b.treasure); } }
+  if (w.gem?.visible) { w.gem.rotation.y += dt * 2; if (w.d >= w.gemAt - .7) { w.gem.visible = false; addTreasure(w.gem.position.x, w.gem.position.z, b.treasure); say(`You got the ${b.treasure}!`); sfx.treasure(); speak(lineFor('treasure'), 900); learn(b.treasure); } }
   if (w.done < 3 && w.d >= w.pop) { w.done = 3; popRoom(w.to); }
+  if (!calm) {
+    const steps = d => Math.floor(d * 2.4 / (2 * Math.PI) + .25);  // a foot lands each time the view dips
+    if (sliding) { if (!w.slid) { w.slid = true; sfx.swish(1.1); } } else if (steps(w.d) > steps(was)) sfx.step();
+  }
   const p = along(w.d);
   if (calm) for (let d = was; d < w.total; d += .4) { const q = along(d); track(q.x, q.z); }
   cam.position.copy(p);
