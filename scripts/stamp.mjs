@@ -14,6 +14,7 @@ for (const f of readdirSync(join(root, 'js'))) writeFileSync(join(out, 'js', f),
 const page = readFileSync(join(root, 'index.html'), 'utf8'), stamped = page.replace('src="js/game.js"', `src="js/game.js${v}"`);
 if (stamped === page) throw new Error("index.html doesn't load js/game.js where it's expected");
 writeFileSync(join(out, 'index.html'), stamped);
+cpSync(join(root, 'art'), join(out, 'art'), { recursive: true });
 cpSync(join(root, 'LICENSE.md'), join(out, 'LICENSE.md'));
 if (existsSync(join(root, 'audio.json'))) cpSync(join(root, 'audio.json'), join(out, 'audio.json'));  // made by scripts/audio/build.mjs
 console.log(`_site/ is ready, stamped ${v}`);

@@ -29,14 +29,25 @@ html,body{margin:0;height:100%;background:#241f4d;color:#fff6de;font:700 16px/1.
 #card p{font-size:clamp(18px,2.8vmin,24px)}
 #whole{display:block;width:min(86vw,100dvh - 225px,900px);aspect-ratio:1}
 #card button{padding:8px 24px;cursor:pointer;border-radius:14px;border:4px solid #fff6de;background:#5b3d7e;color:#fff6de;font:800 24px Nunito,ui-rounded,system-ui,sans-serif;box-shadow:0 5px 0 #0a0b2a55}
-#start{position:fixed;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:14px;background:radial-gradient(circle at 50% 30%,#3c4189,#1c1f50 70%);text-align:center}
-#start[hidden]{display:none}
-#start h1{margin:0;font-size:clamp(44px,9vw,96px);line-height:1;font-weight:800;text-shadow:0 5px 0 #5b3d7e,0 10px 18px #0a0b2a}
-#start p{margin:0 0 14px;font-size:clamp(20px,3vw,28px)}
-#who{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;max-width:min(92vw,860px)}
-#start button,#players button{cursor:pointer}
-#who button{padding:12px 44px;border-radius:14px;border:4px solid #fff6de;background:#5b3d7e;color:#fff6de;font:800 34px Nunito,ui-rounded,system-ui,sans-serif;box-shadow:0 7px 0 #0a0b2a88}
-#who .named{min-width:170px;max-width:86vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#game.home{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+#game.home #side{display:none}
+#game.home #view{border:0}
+#start{position:fixed;inset:0;z-index:2;pointer-events:none}
+#start[hidden],#start [hidden]{display:none}
+#start button{pointer-events:auto;cursor:pointer}
+#start h1{position:absolute;left:3.4%;top:5%;margin:0;width:min(46vw,72vh)}
+#start h1 svg{display:block;width:100%;overflow:visible;filter:drop-shadow(0 5px 4px #0a0b2a99)}
+#start h1 text{font:800 82px Nunito,ui-rounded,system-ui,sans-serif;stroke:#5b3d7e;stroke-width:13;stroke-linejoin:round;paint-order:stroke}
+#go{position:absolute;transform:translate(-50%,0);padding:8px 30px;border-radius:14px;border:4px solid #fff6de;background:#5b3d7e;color:#fff6de;font:800 clamp(24px,3.4vmin,34px) Nunito,ui-rounded,system-ui,sans-serif;white-space:nowrap;box-shadow:0 6px 0 #0a0b2a88}
+#me{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;max-width:60vw;height:48px;padding:0 20px 0 10px;border-radius:24px;border:3px solid #8d84c4;background:#241f4d;color:#fff6de;font:800 18px Nunito,ui-rounded,system-ui,sans-serif}
+#me i{flex:none;width:26px;height:26px;border-radius:50%}
+#me span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#who{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;background:#171a4599;text-align:center;pointer-events:auto}
+#who h2{margin:0;font-size:32px;font-weight:800}
+#names{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;max-width:min(92vw,860px)}
+#names button{min-width:170px;max-width:86vw;padding:12px 30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:14px;border:4px solid #fff6de;color:#fff6de;font:800 34px Nunito,ui-rounded,system-ui,sans-serif;box-shadow:0 7px 0 #0a0b2a88}
+@media(max-aspect-ratio:19/20){#start h1{left:6%;top:max(3.5%,env(safe-area-inset-top));width:88%}}
+#players button{cursor:pointer}
 #start .plain,#players .plain,#rest{padding:10px 16px;border:0;background:none;color:#d5cdf2;font:700 16px Nunito,ui-rounded,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px}
 #foot{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px}
 #foot #note{margin:0}
@@ -55,12 +66,13 @@ html,body{margin:0;height:100%;background:#241f4d;color:#fff6de;font:700 16px/1.
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
 </head><body>
-<main id="game">
+<main id="game" class="home">
 <div id="view"><div id="paths"></div></div>
 <aside id="side"><div class="roll"></div><div id="paper"><p id="clue"></p><canvas id="map" aria-label="Map of the path walked so far"></canvas></div><div class="roll"></div><div id="foot"><p id="note">Unfolding the labyrinth</p><button id="rest" hidden>Take a break</button></div></aside>
 </main>
 <div id="card" hidden><section><h2>You made it!</h2><canvas id="whole" aria-label="Your finished map"></canvas><p id="more">Do you want to try a harder maze next?</p><div id="next"><button id="again">Play again</button><button id="harder">Harder maze</button></div></section></div>
-<div id="start"><h1>Pop-Up Maze</h1><p>Read the map. Find the center!</p><div id="who"></div><button id="edit" class="plain">Players</button></div>
+<div id="start"><h1 aria-label="Pop-Up Maze"><svg viewBox="0 0 540 100" aria-hidden="true"><text x="10" y="76" fill="#ffe08a">Pop-Up<tspan fill="#fff6de" dx="14">Maze</tspan></text></svg></h1><button id="go" hidden>Go</button><button id="me" hidden><i></i><span></span></button>
+<div id="who" hidden><h2>Who's playing?</h2><div id="names"></div><button id="edit" class="plain">Players</button></div></div>
 <div id="players" hidden><h2>Players</h2><p>Names stay on this device. Tap a circle to change its color.</p><ul id="list"></ul><button id="add" class="plain">Add a player</button><button id="done" class="big">Done</button></div>
 <script type="module" src="js/game.js"></script>
 </body></html>

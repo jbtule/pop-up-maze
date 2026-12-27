@@ -119,8 +119,11 @@ has its own.
   **(proposed)**.
 - **Finishing the first labyrinth** pops up **a cottage** on the hill, overlooking the labyrinth. It's
   theirs from then on, and it's the home. Tap it to go inside; tap the labyrinth to play **(proposed)**.
-- **A run starts and ends here (proposed):** glide down the hill to the entrance, and tumble back out to
-  the hill when it's over. After a wrong path, the labyrinth below folds flat and pops up new.
+- **A run starts here:** down the hill and in at the gate. After a wrong path the page turns, with no trip back to
+  the hill.
+- **How it's built** (`js/hill.js`): `scripts/cut.mjs` cuts the pieces out of the drawings into `art/`, and they stand up
+  as cards around a real 3D labyrinth, seen with the drawing's own perspective (`js/diorama.js`). On a tall screen their
+  hill moves down under the labyrinth.
 - **The view gives nothing away.** The labyrinth seen from the hill is scenery, not the maze about to be
   played.
 
@@ -234,7 +237,7 @@ See `prototype/` and `design/room-sketch.jpg`.
 - **A break picks up in the same maze, room, clue and paths,** with the map as it was. The clue is saved before it's
   shown, so coming back can't get an easier one. **A pick is saved the moment it's tapped,** so closing the page can't take
   back a wrong one. At the center, the finished maze is kept until they leave its card.
-- **Who's playing** is a button each on the start screen, with their name and color (`js/players.js`). "Take a break" goes
+- **Who's playing** is asked on the hill when there's more than one, with a button each in their color (`js/players.js`). "Take a break" goes
   back there from any room. Removing a player asks twice, and is never offered for whoever played last.
 - However a maze ends, its treasure goes home. It's shown there once the hill is built.
 - With `?seed=`, `?level=` or `?treasures=` in the address, for testing, nothing is saved.
@@ -252,7 +255,7 @@ See `prototype/` and `design/room-sketch.jpg`.
 3. Voice and highlighting.
 4. Profiles, saving, treasure and spending it to stay.
 5. The map book and achievements.
-6. The overlook, cottage and enchantress. (A plain start screen will do until then.)
+6. The overlook, cottage and enchantress.
 7. Offline and sync.
 8. Riddles mode.
 

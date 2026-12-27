@@ -4,20 +4,27 @@ import { COLORS, NAME } from './store.js';
 const $ = id => document.getElementById(id);
 const make = (tag, set) => Object.assign(document.createElement(tag), set);
 
-/** play(id) is called when someone taps to start. Returns what shows the start screen. */
-export function startScreen(store, play) {
+/** pick(id) shows someone's hill; play() starts. Returns what shows the start screen: show(true) asks who's playing first,
+    if there's more than one of them. */
+export function startScreen(store, pick, play) {
   const label = (p, i) => p.name || `Player ${i + 1}`;
-  const start = id => { $('start').hidden = true; play(id); };
 
-  function show() {
-    const all = store.profiles(), one = all.length === 1;
-    $('who').replaceChildren(...all.map((p, i) => {
-      const b = make('button', { textContent: one ? (store.player(p.id).get('run') ? 'Keep going' : 'Go') : label(p, i), onclick: () => start(p.id) });
-      if (one) b.id = 'go'; else { b.className = 'named'; b.style.background = p.color; }
+  function hill(id) {
+    const all = store.profiles(), i = all.findIndex(p => p.id === id), p = all[i];
+    $('who').hidden = true; pick(id);
+    $('go').textContent = store.player(id).get('run') ? 'Keep going' : 'Go'; $('go').hidden = false;
+    $('me').hidden = false; $('me').lastChild.textContent = all.length > 1 || p.name ? label(p, i) : 'Players'; $('me').firstChild.style.background = p.color;
+  }
+  function ask() {
+    $('go').hidden = $('me').hidden = true;
+    $('names').replaceChildren(...store.profiles().map((p, i) => {
+      const b = make('button', { textContent: label(p, i), onclick: () => hill(p.id) });
+      b.style.background = p.color;
       return b;
     }));
-    $('start').hidden = false;
+    $('who').hidden = false;
   }
+  function show(who) { $('start').hidden = false; if (who && store.profiles().length > 1) ask(); else hill(store.active()); }
 
   function list(focus) {
     const all = store.profiles();
@@ -43,8 +50,10 @@ export function startScreen(store, play) {
     $('add').hidden = all.length >= COLORS.length;
   }
 
+  $('go').onclick = play;
+  $('me').onclick = () => { if (store.profiles().length > 1) ask(); else $('edit').onclick(); };
   $('edit').onclick = () => { list(); $('players').hidden = false; };
   $('add').onclick = () => list(store.add(''));
-  $('done').onclick = () => { $('players').hidden = true; show(); };
+  $('done').onclick = () => { $('players').hidden = true; show(true); };
   return show;
 }

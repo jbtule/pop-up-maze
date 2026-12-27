@@ -1,0 +1,124 @@
+// The start screen: a hill overlooking the labyrinth, as in design/hill-*.jpg. The labyrinth here is scenery: always the
+// same one, never the maze about to be played, so the view gives nothing away.
+import * as T from 'three';
+import { halo } from './halo.js';
+import { F, MY, aim, card, flat, frameOf, land, place, spring } from './diorama.js';
+import { seeded } from './maze.js';
+import { TREASURES } from './treasure.js';
+import { trinket } from './trinket.js';
+
+const EYE = 18, SIDE = 20, NEAR = 25.4, N = 21, CELL = SIDE / N, TALL = .62;  // the labyrinth: how far down it is, its size, and its walls'
+const WIDE = [0, 0, 1180, 820], HIGH = [196, 40, 1214, 1230];  // the part of the page to show on a wide screen and on a tall one
+const LOW = [170, 392];                                 // on a tall screen their own hill moves down, under the labyrinth
+
+export const scene = new T.Scene(), cam = new T.Camera();
+const grow = [], sway = [], near = new T.Group();       // what pops up, what drifts, and their own hill
+let clock = 0, shown = -9, frame = WIDE, tall = false, zoom = 0, pile = null, path = null, walls = null;
+
+/* ---- the sky ---- */
+{ const c = document.createElement('canvas'); c.width = 4; c.height = 512; const g = c.getContext('2d'), s = g.createLinearGradient(0, 0, 0, 512);
+  s.addColorStop(0, '#15183f'); s.addColorStop(.5, '#3c4088'); s.addColorStop(1, '#6a64a8'); g.fillStyle = s; g.fillRect(0, 0, 4, 512);
+  scene.background = new T.CanvasTexture(c); scene.background.colorSpace = T.SRGBColorSpace; }
+scene.add(new T.HemisphereLight('#ffffff', '#8f86c8', 1.5)); { const l = new T.DirectionalLight('#fff0cf', 1.6); l.position.set(3, 6, 8); scene.add(l); }
+const glow = halo([255, 234, 176], [255, 217, 112], 230);
+function shine(x, y, d, r, opacity, to = scene) { const s = new T.Sprite(new T.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, opacity })); s.position.copy(place(x, y, d)); s.scale.setScalar(2 * r * d / F); s.renderOrder = -d; to.add(s); return s; }
+
+const star = new T.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? .42 : 1, a = i * Math.PI / 5; star[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); }
+for (const [x, y, r] of [[60, 68, 12], [590, 43, 12], [870, 190, 9], [930, 83, 16], [1030, 150, 11], [1120, 189, 12], [1130, 59, 14], [-120, 130, 13], [-300, 60, 11], [1330, 110, 13], [1500, 200, 10], [330, -120, 12], [820, -190, 14], [500, -330, 12], [1010, -420, 11]]) {
+  const g = new T.Group(), d = 78, k = d / F; g.position.copy(place(x, y - 900, d)); g.scale.setScalar(k);
+  const s = new T.Mesh(new T.ShapeGeometry(star), flat({ color: '#ffe08a' })), rim = new T.Mesh(new T.ShapeGeometry(star), flat({ color: '#fffaf0' })), string = new T.Mesh(new T.PlaneGeometry(1.4, 900).translate(0, -450, 0), flat({ color: '#8f8cb8' }));
+  s.scale.setScalar(r * .82); rim.scale.setScalar(r * 1.08); s.position.set(0, -900, 1); rim.position.set(0, -900, .5); g.add(string, rim, s); scene.add(g); sway.push([g, .02, x]);
+}
+
+/* ---- the land. It runs on past the drawing's edges, for wider and taller screens ---- */
+const FAR = [land('M-1200 1500V380Q-240 444 -10 330Q180 236 400 290T800 262T1190 292Q1490 452 2400 300V1500Z', 72, ['#4b4f97', '#4b4f97', 0, 1], '#aeaad8'),
+  land('M-1200 1500V400Q-400 476 -10 372Q260 300 520 340T1190 326Q1600 272 2400 380V1500Z', 60, ['#5d5fa8', '#5d5fa8', 0, 1], '#bdb9e2'),
+  land('M-1200 3400V600Q-390 640 -10 560Q180 520 330 610Q500 716 760 742T1190 716Q1480 627 2400 760V3400Z', 24.2, ['#3c7566', '#1f4349', 540, 1100], '#d7efd0', 4)];
+scene.add(...FAR);
+near.add(land('M-1200 3400V640Q-410 685 -10 600Q150 566 300 632Q430 690 470 760Q520 860 500 1500V3400Z', 20.4, ['#4f8f73', '#234b50', 570, 1000], '#d7efd0', 4)); scene.add(near);
+const PATHS = ['M330 700Q520 690 600 728Q690 762 699 759L685 735H725L735 765Q740 782 660 784Q560 780 460 754Q300 730 330 700Z',
+  'M690 740H722Q742 830 700 900Q640 980 640 1500H400Q460 960 610 880Q690 820 690 740Z'].map(d => land(d, 23.6, ['#e8d9b4', '#e8d9b4', 0, 1], '#fff6de', 3));
+scene.add(...PATHS);
+
+/* ---- the labyrinth: real walls, on a floor ---- */
+{ const random = seeded(12), n = N, open = new Set(), id = (x, y) => y * n + x, mid = (n - 1) / 2, court = (x, y) => Math.abs(x - mid) <= 1 && Math.abs(y - mid) <= 1;
+  const seen = new Set([id(mid, n - 1)]), stack = [[mid, n - 1]];
+  while (stack.length) {
+    const [x, y] = stack.at(-1), next = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [x + a, y + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < n && b < n && !seen.has(id(a, b)) && !court(a, b));
+    if (!next.length) { stack.pop(); continue; }
+    const [a, b] = next[Math.floor(random() * next.length)]; seen.add(id(a, b)); open.add([id(x, y), id(a, b)].sort((p, q) => p - q).join()); stack.push([a, b]);
+  }
+  const runs = [], shut = (a, b, c, d) => !(open.has([id(a, b), id(c, d)].sort((p, q) => p - q).join()) || (court(a, b) && court(c, d)));
+  for (let y = 0; y <= n; y++) for (let x = 0, from = -1; x <= n; x++) { const w = x < n && (y === 0 || (y === n ? x !== mid : shut(x, y - 1, x, y))); if (w && from < 0) from = x; if (!w && from >= 0) { runs.push([from, y, x, y]); from = -1; } }
+  for (let x = 0; x <= n; x++) for (let y = 0, from = -1; y <= n; y++) { const w = y < n && (x === 0 || x === n || shut(x - 1, y, x, y)); if (w && from < 0) from = y; if (!w && from >= 0) { runs.push([x, from, x, y]); from = -1; } }
+  walls = new T.Group(); walls.position.set(0, -EYE, -NEAR - SIDE / 2); scene.add(walls);
+  // left and right faces, top, foot, front, back: each its own paper, as drawn
+  const c = ['#8590c6', '#5b659f', '#d3d1ec', '#d3d1ec', '#6b76b0', '#6b76b0'].map(color => flat({ color, side: T.FrontSide })), box = new T.BoxGeometry(1, 1, 1);
+  const body = new T.InstancedMesh(box, c, runs.length), rim = new T.InstancedMesh(box, flat({ color: '#efe8f4', side: T.FrontSide }), runs.length), top = new T.InstancedMesh(box, c[2], runs.length), m = new T.Matrix4(), q = new T.Quaternion();
+  runs.forEach(([a, b, x, y], i) => {
+    const X = ((a + x) / 2 - n / 2) * CELL, Z = ((b + y) / 2 - n / 2) * CELL, w = (x - a) * CELL + .2, z = (y - b) * CELL + .2, put = (o, h, y0, grow) => o.setMatrixAt(i, m.compose(new T.Vector3(X, y0 + h / 2, Z), q, new T.Vector3(w + grow, h, z + grow)));
+    put(body, TALL, 0, 0); put(rim, .035, TALL, .05); put(top, .012, TALL + .035, -.01);
+  });
+  walls.add(body, rim, top);
+  const floor = new T.Mesh(new T.PlaneGeometry(SIDE + 1.1, SIDE + 1.1).rotateX(-Math.PI / 2), flat({ color: '#bdb9de' })); floor.position.set(0, -EYE - .01, -NEAR - SIDE / 2); scene.add(floor);
+  const edge = new T.Mesh(new T.PlaneGeometry(SIDE + 1.3, SIDE + 1.3).rotateX(-Math.PI / 2), flat({ color: '#efe8f4' })); edge.position.copy(floor.position); edge.position.y -= .03; scene.add(edge);
+  for (let i = 0; i < 13; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, opacity: .9 })); s.position.set((random() - .5) * SIDE * .9, -EYE + .7, -NEAR - (.05 + random() * .9) * SIDE); s.scale.setScalar(1); s.renderOrder = -30; scene.add(s); sway.push([s, 0, i]); } }
+
+/* ---- the cards ---- */
+const GATE = 24.1;                                    // just in front of the grass, so all of it shows
+/** Resolves once everything is drawn. */
+export const ready = (async () => {
+  const stand = async (name, d, o, delay, to = scene) => { const c = await card(name, d, o); c.userData.delay = delay; to.add(c); grow.push(c); return c; };
+  shine(716, 246, 79, 190, .45);
+  const moon = await card('moon', 77); scene.add(moon);
+  const string = new T.Mesh(new T.PlaneGeometry(2 * 77 / F, 900 * 77 / F).translate(0, 450 * 77 / F, 0), flat({ color: '#a9a6cf' })); string.position.copy(place(716, 134, 77.1)); scene.add(string);
+  const base = MY + F * EYE / (NEAR + SIDE / 2);         // the court's middle, on the page
+  await stand('tower', NEAR + SIDE / 2, { x: 705, y: base + 6, foot: 10, scale: 1.02 }, .35);
+  shine(705, 715, GATE - .1, 60, .8);
+  await stand('gate', GATE, { x: 705, y: 752, foot: 14 }, .55);
+  for (const [x, y, s] of [[548, 800, 1], [705, 812, .9], [885, 795, 1.1], [1015, 775, .9], [1135, 805, 1.2], [1290, 790, 1], [1420, 820, 1.1]]) await stand('tuft', 23, { x, y, foot: 8, scale: s }, .5 + (x % 7) * .03);
+  for (const [x, y] of [[640, 818], [950, 818], [1080, 800], [1220, 812]]) await stand('flower', 22.8, { x, y, foot: 6 }, .7);
+  for (const [x, y, s] of [[28, 700, 1], [66, 795, 1.1], [405, 790, 1.1], [-110, 720, 1], [-260, 790, 1.2]]) await stand('tuft', 20, { x, y, foot: 8, scale: s }, .5, near);
+  for (const [x, y] of [[30, 768], [430, 768], [-170, 780]]) await stand('flower', 19.9, { x, y, foot: 6 }, .7, near);
+  shine(200, 690, 20.2, 120, .5, near);
+  near.add(await card('rug', 20));
+})();
+
+/** Whose hill it is. home: the treasure they've brought back. */
+export function dress({ home }) {
+  if (pile) { near.remove(pile); pile.traverse(o => o.geometry?.dispose()); }
+  pile = new T.Group(); near.add(pile);
+  const have = TREASURES.filter(t => home.includes(t)), rows = Math.ceil((Math.sqrt(8 * have.length + 1) - 1) / 2);  // one of each, in a heap
+  for (let row = 0, i = 0; row < rows; row++) for (let j = 0; j < rows - row && i < have.length; j++, i++) {
+    const t = trinket(have[i]), gap = Math.min(52, 190 / rows);
+    t.position.copy(place(205 + (j - (rows - row - 1) / 2) * gap, 690 - row * gap * .86, 19.7 + row * .05 - (j % 2) * .12)); t.scale.multiplyScalar(.9 * gap / 52);
+    pile.add(t);
+  }
+}
+/** Pops up from the page. */
+export function open(calm) { shown = calm ? -9 : clock; zoom = 0; }
+export function resize(w, h) {
+  tall = w < h * .95; frame = frameOf(tall ? HIGH : WIDE, w, h);
+  near.position.copy(tall ? place(705 + LOW[0], -169 + LOW[1], 20).setZ(0) : new T.Vector3());
+  PATHS.forEach((p, i) => { p.visible = !!i === tall; });
+}
+/** Down the hill to the gate: k from 0 to 1. */
+export const approach = k => { zoom = k; };
+/** Where the gate is on the screen, from 0 to 1 each way. */
+export const gate = () => [(705 - frame[0]) / (frame[2] - frame[0]), (754 - frame[1]) / (frame[3] - frame[1])];
+/** Whether a spot on the screen is the labyrinth, for tapping it. */
+export function onLabyrinth(u, v) {
+  const x = frame[0] + u * (frame[2] - frame[0]), y = frame[1] + v * (frame[3] - frame[1]), half = (y - MY) / EYE * SIDE / 2;
+  return (y > 350 && y < 760 && Math.abs(x - 705) < half) || (Math.abs(x - 705) < 70 && y > 190 && y < 520);
+}
+
+export function tick(dt, calm) {
+  clock += dt;
+  const t = clock - shown;
+  for (const c of grow) c.rotation.x = -Math.PI / 2 * (1 - spring((t - .1 - c.userData.delay) / .7));
+  walls.scale.y = Math.max(.001, spring((t - .15) / .8));
+  if (!calm) for (const [o, by, i] of sway) if (by) o.rotation.z = Math.sin(clock * .7 + i) * by; else o.material.opacity = .65 + Math.sin(clock * 1.6 + i * 2) * .3;
+  cam.position.set(calm ? 0 : Math.sin(clock * .23) * .3, calm ? 0 : Math.sin(clock * .17) * .1, 0);
+  const e = zoom * zoom * (3 - 2 * zoom), g = [705, 700], k = 1 - e * .9;
+  aim(cam, frame.map((v, i) => g[i % 2] + (v - g[i % 2]) * k));
+}

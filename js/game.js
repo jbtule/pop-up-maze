@@ -7,6 +7,7 @@ import { book, floatOver, sideOf } from './page.js';
 import { track, drawFolded, drawMap, wipe, solved, fade, addTreasure, treasures, retrace } from './map.js';
 import { openStore, memoryStorage } from './store.js';
 import { startScreen } from './players.js';
+import * as hill from './hill.js';
 import { openProgress } from './progress.js';
 import { trinket } from './trinket.js';
 import { warm } from './warm.js';
@@ -28,7 +29,8 @@ let seed = new URLSearchParams(location.search).get('seed'); // for testing: the
 if (seed !== null) seed = +seed;
 const plan = () => new Promise(done => { worker.addEventListener('message', e => done(e.data), { once: true }); worker.postMessage({ choices: CHOICES, seed: seed === null ? null : seed++ }); });
 let coming = plan();
-const ready = coming.then(warm).catch(e => console.error(e)); // the game still plays without it
+let warming = true;
+const ready = coming.then(warm).catch(e => console.error(e)).then(() => { warming = false; }); // the game still plays without it
 const random = seed === null ? Math.random : seeded(seed + 1);
 const nextMaze = async () => { const m = await coming; coming = plan(); return m; };
 
@@ -260,14 +262,25 @@ $('again').onclick = () => goOn(false);
 $('harder').onclick = () => goOn(true);
 addEventListener('resize', () => { if (!$('card').hidden) drawCard($('whole'), maze, me.run.went, treasures()); });
 
-/* ---- a plain start screen, until the hill is built ---- */
-const welcome = startScreen(store, id => {
-  store.setActive(id); me = openProgress(store.player(id)); play();
-});
-function play() { dropRoom(now); now = null; $('clue').textContent = ''; say(me.run ? 'Unfolding your labyrinth' : 'Unfolding the labyrinth'); fresh = true; begin(); }
-welcome();
+/* ---- the hill they start from ---- */
+let place = hill;                                         // the scene outside the maze that's showing, or null in the maze
+const showStart = startScreen(store, id => {
+  store.setActive(id); me = openProgress(store.player(id)); hill.dress(me); hill.open(calm);
+}, leave);
+function outside(scene) { place = scene; $('game').classList.toggle('home', !!scene); size(); }
+function welcome(who) { outside(hill); showStart(who); }
+hill.ready.catch(e => console.error(e)).then(() => { if (place === hill) hill.open(calm); });
+welcome(true);
+async function leave() {                                  // down the hill and in at the gate
+  if (!place || $('start').hidden) return;
+  $('start').hidden = true;
+  if (!calm) await during(1.1, k => { hill.approach(k); gl.domElement.style.opacity = Math.min(1, (1 - k) * 3); });
+  outside(null); play();
+  if (!calm) during(.4, k => { gl.domElement.style.opacity = k; });
+}
+function play() { dropRoom(now); now = null; drop(hall); hall = null; $('clue').textContent = ''; say(me.run ? 'Unfolding your labyrinth' : 'Unfolding the labyrinth'); fresh = true; begin(); }
 // Only while they're choosing: everything is saved, so whoever plays next can start from here.
-$('rest').onclick = () => { if (busy) return; busy = true; resting(false); hush(); $('paths').innerHTML = ''; welcome(); };
+$('rest').onclick = () => { if (busy) return; busy = true; resting(false); hush(); $('paths').innerHTML = ''; sfx.unfold(); welcome(true); };
 
 /* ---- touch, mouse, keys. The pointer changes the same way over every path ---- */
 const ray = new T.Raycaster();
@@ -280,13 +293,14 @@ function hitAt(e) {
   boxes.forEach(o => { o.visible = false; });
   return h ? h.object.userData.i : -1;
 }
-gl.domElement.addEventListener('click', e => { if (busy) return; const i = hitAt(e); if (i >= 0) choose(i); });
+gl.domElement.addEventListener('click', e => { if (place === hill && !$('go').hidden && hill.onLabyrinth(e.clientX / innerWidth, e.clientY / innerHeight)) return void leave(); if (busy) return; const i = hitAt(e); if (i >= 0) choose(i); });
 gl.domElement.addEventListener('pointermove', e => { gl.domElement.style.cursor = !busy && !won && hitAt(e) >= 0 ? 'pointer' : ''; });
 addEventListener('keydown', e => { if (busy) return; const i = +e.key - 1; if (now.branches[i]) choose(i); });
 
 function size() {
   const w = view.clientWidth, h = view.clientHeight, a = w / h;
   gl.setSize(w, h, false); cam.aspect = a;
+  if (place === hill) { hill.resize(w, h); const [x, y] = hill.gate(); $('go').style.left = x * 100 + '%'; $('go').style.top = `min(${y * 100}%, 100% - 78px)`; }
   cam.fov = Math.min(82, 2 * Math.atan(Math.tan(37 * Math.PI / 180) / a) * 180 / Math.PI);
   cam.updateProjectionMatrix();
 }
@@ -304,6 +318,7 @@ function frame(t) {
   moon.position.copy(cam.position).add(V(9, 20, 9)); moon.target.position.copy(cam.position).addScaledVector(look, 5);
   lamp.position.copy(cam.position).addScaledVector(look, 3.2).add(V(0, 1, 0));
   if (!calm) swing.forEach((g, i) => { g.rotation.z = Math.sin(clock * 1.3 + i) * .07; });
+  if (place) { if (warming) gl.render(scene, cam); place.tick(dt, calm); gl.render(place.scene, place.cam); requestAnimationFrame(frame); return; } // underneath, the maze gets ready
   gl.render(scene, cam); drawMap(grounded ?? cam.position, whole); requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
