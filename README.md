@@ -4,7 +4,7 @@ A reading game set in a magical labyrinth built like a pop-up book. A magic map 
 words; the player reads it and picks a path. Right, and the map inks in the way they walked. Wrong,
 and the whole labyrinth folds flat and pops up new.
 
-**Status:** being built. You can read your way through a labyrinth to its center. There's no voice yet, and
+**Status:** being built. You can read your way through a labyrinth to its center. The voice has to be recorded first (`scripts/audio/build.mjs`), and
 treasure can be found but not kept.
 
 | Where | What |
@@ -12,7 +12,7 @@ treasure can be found but not kept.
 | [CLAUDE.md](CLAUDE.md) | The rules to follow when building it |
 | [DESIGN.md](DESIGN.md) | The full design, the build order, and what's still open |
 | [scripts/](scripts/) | A small server for testing: `node scripts/serve.mjs`. `scripts/audio/build.mjs` records the voice; without it the game is silent |
-| [design/voice/](design/voice/) | A listening test for the recorded voice. Make its clips with `scripts/audio/sample.mjs` |
+| [design/voice/](design/voice/) | A listening test for the recorded voice. Make its clips with `scripts/audio/sample.mjs`, and those for the enchantress's lines (`lines.html`) with `takes.mjs` |
 | [prototype/](prototype/) | The walk test: branching rooms, walking the turns, the live map |
 | [js/](js/) | The game's code. The maze planner, the clues, the walk, and the map |
 | [design/](design/) | A room sketch, sample maps, and the code that made the mazes |

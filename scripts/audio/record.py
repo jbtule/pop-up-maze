@@ -1,7 +1,8 @@
 # Records each line as one MP3, and works out when each of its words starts, for lighting them up:
 #   python record.py <model-dir> <lines.json> <out-dir>
-# lines.json is a list of { key, text, voice, speed, lit }; lit: false is for lines whose words never light up. Writes <key>.mp3 and adds to words.json: { key: { ms, starts: [ms] } },
-# one start for each word as written (split at spaces).
+# lines.json is a list of { key, text, voice, speed, lit, how }; lit: false is for lines whose words never light up, and
+# how says them livelier: lift or excited (lively.py). Writes <key>.mp3 and adds to words.json: { key: { ms, starts:
+# [ms] } }, one start for each word as written (split at spaces).
 # The word times are Kokoro's own: how long it gave each sound, which it doesn't normally hand back. From
 # sound-box-crosswords' kokoro_core.py.
 import json
@@ -15,6 +16,9 @@ import onnx
 import onnxruntime as rt
 from kokoro_onnx import Kokoro
 from onnx import TensorProto, helper
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # kokoro.sh runs this with -I
+from lively import Lively  # noqa: E402
 
 SR = 24000
 
@@ -59,6 +63,12 @@ def word_places(ps, text):
     return places
 
 
+def ends(audio):
+    """Where the sound starts and stops, with 50 ms kept at each end."""
+    loud = np.flatnonzero(np.abs(audio) > 0.01)
+    return max(0, loud[0] - SR // 20), min(len(audio), loud[-1] + SR // 20)
+
+
 def record(kokoro, run, text, voice, speed, lit=True):
     tok = kokoro.tokenizer
     ps = tok.phonemize(text, "en-us")
@@ -67,8 +77,7 @@ def record(kokoro, run, text, voice, speed, lit=True):
     audio, dur = np.asarray(audio).reshape(-1), dur.reshape(-1)
     per = len(audio) / dur.sum()                        # samples for each step of the durations
     starts = [int(dur[:1 + len(tok.tokenize(ps[:p]))].sum() * per) for p in (word_places(ps, text) if lit else [])]
-    loud = np.flatnonzero(np.abs(audio) > 0.01)         # drop the silence at each end, all but 50 ms
-    a, b = max(0, loud[0] - SR // 20), min(len(audio), loud[-1] + SR // 20)
+    a, b = ends(audio)
     return audio[a:b], [max(0, round((s - a) * 1000 / SR)) for s in starts]
 
 
@@ -83,8 +92,14 @@ def main():
     path, words = os.path.join(model_dir, "kokoro-v1.0.onnx"), os.path.join(out, "words.json")
     kokoro, run = Kokoro(path, os.path.join(model_dir, "voices-v1.0.bin")), session(path)
     items, times = json.load(open(lines)), json.load(open(words)) if os.path.exists(words) else {}
+    lively = Lively(kokoro, path) if any(it.get("how") for it in items) else None
     for n, it in enumerate(items, 1):
-        audio, starts = record(kokoro, run, it["text"], it["voice"], it["speed"], it.get("lit", True))
+        if it.get("how"):
+            audio, starts = getattr(lively, it["how"])(it["text"], it["voice"], it["speed"]), []
+            a, b = ends(audio)
+            audio = audio[a:b]
+        else:
+            audio, starts = record(kokoro, run, it["text"], it["voice"], it["speed"], it.get("lit", True))
         with open(os.path.join(out, it["key"] + ".mp3"), "wb") as f:
             f.write(mp3(audio))
         times[it["key"]] = {"ms": round(len(audio) * 1000 / SR), "starts": starts}
