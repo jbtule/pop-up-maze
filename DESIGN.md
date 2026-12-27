@@ -205,7 +205,8 @@ See `prototype/` and `design/room-sketch.jpg`.
 - In sprites by level and mode, loaded only as needed, as Sumgeon does. At about 8 KB a second and 2 to 3
   seconds a sentence, roughly 50 MB in all.
 - **Save when each word starts** beside each clip, for the highlighting. Kokoro's per-token durations are
-  already exposed in both games' `scripts/audio/kokoro_core.py`. **Try this first:** it's the least proven part.
+  already exposed in both games' `scripts/audio/kokoro_core.py`. This works: `scripts/audio/record.py`
+  matches every sentence's words to its sounds, and the listening test for all this is `design/voice/`.
 
 ## 10. Saving and sync
 - Reuse Sumgeon's sealed sync (a QR code links devices, no login), as **its own Worker with its own labels,
