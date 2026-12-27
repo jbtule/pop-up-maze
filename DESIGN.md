@@ -12,8 +12,8 @@ Marked **(proposed)** where it was suggested but not confirmed. Change those fre
    home and start again?" Otherwise it reforms and they're back at the start.
 7. **The center is the win.** The enchantress lets them choose one gift, and the finished map is saved.
 
-Spoken lines are few: "Read the map. Pick a path." / "It's a trap! ..." / "You found a treasure!" /
-"You made it!"
+Spoken lines are few (`js/spoken.js`): "Read the map. Find the center!" / "It's a trap! Back to the start." /
+"You found a treasure!" / "You made it!" A clue never comes up while one is being said.
 
 **Length:** long; the center should not be easy to reach. 15 choices for the first few wins, then 20
 **(proposed)**. For a player who reads 9 clues in 10 correctly:
@@ -199,9 +199,12 @@ See `prototype/` and `design/room-sketch.jpg`.
 ## 9. Voice
 - Recorded with Kokoro, as in the other games: `af_heart` for the map and instructions, `af_bella` for the
   enchantress.
-- **Record whole sentences,** about 2,400 (`allSentences()` in `js/clue.js`), and play a clue's sentences with a natural
-  pause between. Whole treasure clues would be over 10,000. **(Proposed: listen to a sample first.** Joined clips
-  sounded choppy in Sumgeon, but those were joined inside a sentence.)
+- **Recorded a sentence at a time,** 2,427 of them (`allSentences()` in `js/clue.js`), played with a 150 ms pause
+  between. In the listening test that was almost indistinguishable from whole clues, which would be over 10,000.
+  Speed 0.8, slower than Sumgeon's.
+- **Only the word being said is lit,** then it moves on.
+- `scripts/audio/build.mjs` records what's missing. The clips aren't in the repo, and aren't hosted yet: that comes
+  with publishing the game, as Sumgeon does it.
 - In sprites by level and mode, loaded only as needed, as Sumgeon does. At about 8 KB a second and 2 to 3
   seconds a sentence, roughly 50 MB in all.
 - **Save when each word starts** beside each clip, for the highlighting. Kokoro's per-token durations are

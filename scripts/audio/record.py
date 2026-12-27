@@ -1,6 +1,6 @@
 # Records each line as one MP3, and works out when each of its words starts, for lighting them up:
 #   python record.py <model-dir> <lines.json> <out-dir>
-# lines.json is a list of { key, text, voice, speed }. Writes <key>.mp3 and words.json: { key: { ms, starts: [ms] } },
+# lines.json is a list of { key, text, voice, speed }. Writes <key>.mp3 and adds to words.json: { key: { ms, starts: [ms] } },
 # one start for each word as written (split at spaces).
 # The word times are Kokoro's own: how long it gave each sound, which it doesn't normally hand back. From
 # sound-box-crosswords' kokoro_core.py.
@@ -72,18 +72,25 @@ def record(kokoro, run, text, voice, speed):
     return audio[a:b], [max(0, round((s - a) * 1000 / SR)) for s in starts]
 
 
+def save(path, times):
+    with open(path + ".new", "w") as f:
+        json.dump(times, f)
+    os.replace(path + ".new", path)
+
+
 def main():
     model_dir, lines, out = sys.argv[1:4]
-    path = os.path.join(model_dir, "kokoro-v1.0.onnx")
-    kokoro, run, times = Kokoro(path, os.path.join(model_dir, "voices-v1.0.bin")), session(path), {}
-    for it in json.load(open(lines)):
+    path, words = os.path.join(model_dir, "kokoro-v1.0.onnx"), os.path.join(out, "words.json")
+    kokoro, run = Kokoro(path, os.path.join(model_dir, "voices-v1.0.bin")), session(path)
+    items, times = json.load(open(lines)), json.load(open(words)) if os.path.exists(words) else {}
+    for n, it in enumerate(items, 1):
         audio, starts = record(kokoro, run, it["text"], it["voice"], it["speed"])
         with open(os.path.join(out, it["key"] + ".mp3"), "wb") as f:
             f.write(mp3(audio))
         times[it["key"]] = {"ms": round(len(audio) * 1000 / SR), "starts": starts}
-    with open(os.path.join(out, "words.json"), "w") as f:
-        json.dump(times, f)
-    print(f"recorded {len(times)}")
+        if n % 50 == 0 or n == len(items):              # saved along the way, so a stopped run can carry on
+            save(words, times)
+            print(f"recorded {n}/{len(items)}", flush=True)
 
 
 if __name__ == "__main__":
