@@ -4,6 +4,7 @@ import { V, beast, cam, drop, gl, newSet, noSwing, passage, scene } from './pape
 import { room, court, DOOR } from './room.js';
 import { TREASURES } from './treasure.js';
 import { trinket } from './trinket.js';
+import { book } from './page.js';
 
 const frame = () => new Promise(requestAnimationFrame), wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -17,7 +18,9 @@ export async function warm(maze) {
   const rest = newSet();
   passage(rest, [V(0, 0, 0), V(0, 0, -8), V(8, 0, -8)], 0);
   for (const name of TREASURES) rest.add(trinket(name));
-  sets.push(rest, court(V(0, 0, 0), 0, 0).set);
+  const page = book({ at: V(0, 0, 0), heading: 0 }, 20, () => {});
+  page.show(.5);
+  sets.push(rest, court(V(0, 0, 0), 0, 0).set, page.set);
   for (const s of sets) { s.visible = false; s.traverse(o => { o.frustumCulled = false; }); }
   await Promise.race([gl.compileAsync(scene, cam), wait(4000)]);
   for (const s of sets) { s.visible = true; await frame(); await frame(); s.visible = false; }  // a few at a time, so a tap still lands
