@@ -1,0 +1,31 @@
+# Checks every PR and every push to main. Nothing is deployed yet; when it is, start from the same
+# file in sumgeon.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+# A newer push to the same branch replaces the run still going.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Workflow security lint. Offline audits only (no token), pinned version.
+      - run: pipx run zizmor==1.30.1 --offline .
+      # Syntax of every file, the ones that need a browser too. No install: there are no dependencies.
+      - run: for f in js/*.js scripts/*.mjs; do node --check "$f" || exit 1; done
+      - run: node --test test/*.test.js
