@@ -79,7 +79,7 @@ function stood(map, w, h, depth, { x, y, foot, scale, off }) {
   const k = depth / F * scale, g = new T.Group();
   const m = new T.Mesh(new T.PlaneGeometry(w * k, h * k).translate(off * k, (h / 2 - foot) * k, 0), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: T.DoubleSide }));
   m.renderOrder = -depth;
-  g.add(m); g.position.copy(place(x, y, depth));
+  g.add(m); g.position.copy(place(x, y, depth)); g.userData.d = depth;
   return g;
 }
 

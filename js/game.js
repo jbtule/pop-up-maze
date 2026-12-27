@@ -334,10 +334,21 @@ async function enter() {
 }
 $('in').onclick = enter;
 $('out').onclick = () => { $('inside').hidden = true; if (!calm) sfx.unfold(); welcome(false); };
-let held = null;                                          // a finger sliding the room along
-gl.domElement.addEventListener('pointerdown', e => { if (place === cottage) { held = e.clientX; gl.domElement.setPointerCapture(e.pointerId); } });
-gl.domElement.addEventListener('pointermove', e => { if (place === cottage && held !== null) { cottage.slide((e.clientX - held) / innerWidth); held = e.clientX; } });
-for (const end of ['pointerup', 'pointercancel']) gl.domElement.addEventListener(end, () => { held = null; });
+// A finger moves a decoration, or slides the room along. A tap makes something do its trick.
+let held = null;
+const at = e => [e.clientX / innerWidth, e.clientY / innerHeight];
+gl.domElement.addEventListener('pointerdown', e => { if (place !== cottage || held) return; held = { id: e.pointerId, x: e.clientX, y: e.clientY, last: e.clientX, thing: cottage.grab(...at(e)) }; gl.domElement.setPointerCapture(e.pointerId); });
+gl.domElement.addEventListener('pointermove', e => {
+  if (e.pointerId !== held?.id) return;
+  if (Math.hypot(e.clientX - held.x, e.clientY - held.y) > 8) held.far = true;
+  if (held.thing) cottage.carry(...at(e)); else if (held.far) { cottage.slide((e.clientX - held.last) / innerWidth); held.last = e.clientX; }
+});
+for (const end of ['pointerup', 'pointercancel']) gl.domElement.addEventListener(end, e => {
+  if (e.pointerId !== held?.id) return;
+  const moved = held.thing && cottage.letGo(), far = held.far; held = null;
+  if (moved) { me.put(moved.sign, moved.x, moved.y); if (moved.fell) setTimeout(sfx.thud, 300); else sfx.thud(); }
+  else if (!far && end === 'pointerup') { const what = cottage.tap(...at(e)); if (what) sfx.tapped(what); }
+});
 function play() { dropRoom(now); now = null; drop(hall); hall = null; $('clue').textContent = ''; say(me.run ? 'Unfolding your labyrinth' : 'Unfolding the labyrinth'); fresh = true; begin(); }
 // Only while they're choosing: everything is saved, so whoever plays next can start from here.
 $('rest').onclick = () => { if (busy) return; busy = true; resting(false); hush(); $('paths').innerHTML = ''; sfx.unfold(); welcome(true); };
