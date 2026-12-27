@@ -9,7 +9,10 @@ export const LINES = {
   // on the way into a room, now and then
   prompt: ['Read the map. Pick a path.', 'What does the map say?', 'Here comes a new clue!', 'The map has a message for you.',
     'Read every word. Then pick.', 'Take your time. Read it all.', 'A new room! Check your map.', 'Shh. The map is writing.'],
-  trap: ["It's a trap! Back to the start.", 'Snap! The maze is changing!', "Oh no, a trap! Let's try a new maze."],
+  // the moment a path is picked, before the clue is read
+  yes: ['Yes!', 'You got it!', "That's it!", 'Yes, you read it!'],
+  no: ['Uh oh!', 'Oops!', 'Oh no!'],
+  trap: ["It's a trap! Back to the start.", 'Snap! The maze is changing!', "A trap! Let's try a new maze."],
   treasure: ['You found a treasure!', 'Ooh, treasure!', "That's one for your bag!"],
   center: ['You made it!'],
 };

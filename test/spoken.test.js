@@ -26,5 +26,5 @@ test('no other spoken line names anything a clue could be about', () => {
 });
 
 test('a line is never said twice in a row when there are others', () => {
-  for (const kind of ['prompt', 'trap', 'treasure']) for (let i = 0, was; i < 200; i++) { const now = lineFor(kind); assert.notEqual(now, was); was = now; }
+  for (const kind of ['prompt', 'yes', 'no', 'trap', 'treasure']) for (let i = 0, was; i < 200; i++) { const now = lineFor(kind); assert.notEqual(now, was); was = now; }
 });
