@@ -10,6 +10,8 @@ Marked **(proposed)** where it was suggested but not confirmed. Change those fre
 5. **Right:** walk the passage, around its turns, to the next room. The map inks the way walked.
 6. **Wrong:** *SNAP!* The walls fold flat. With treasure in the bag: "Give it up to stay, or take it
    home and start again?" Otherwise it reforms and they're back at the start.
+   The walls fold flat, the player floats up until that whole maze is below them, its folded walls faint
+   on the stone, and the page turns. They come down on a new one, which is blank until its walls pop up.
 7. **The center is the win.** The enchantress lets them choose one gift, and the finished map is saved.
 
 Spoken lines (`js/spoken.js`) are short, with a few ways to say each: the start, a trap, treasure, the center, and a

@@ -3,7 +3,8 @@ import * as T from 'three';
 import { CAM, ENTRY, SLIDE, slideAt, hallLine, entranceLine, placeRoom } from './lines.js';
 import { EYE, V, dirOf, view, scene, cam, gl, sky, moon, lamp, swing, pieces, clock, tick, pop, movePieces, newSet, drop, passage } from './paper.js';
 import { room, court, leftover, change } from './room.js';
-import { track, drawMap, wipe, solved, fade, addTreasure, treasures } from './map.js';
+import { book, floatOver, sideOf } from './page.js';
+import { track, drawFolded, drawMap, wipe, solved, fade, addTreasure, treasures } from './map.js';
 import { chooseClue, newMemory, rest } from './clue.js';
 import { LEVELS } from './words.js';
 import { TREASURES, pickTreasure, nowFound } from './treasure.js';
@@ -52,16 +53,18 @@ const stand = r => r.C.clone().addScaledVector(dirOf(r.heading), -CAM).setY(r.C.
 const popRoom = r => { pop(r.set); r.branches?.forEach(b => pop(b.stub)); };
 const dropRoom = r => { if (!r) return; r.branches?.forEach(b => drop(b.stub)); drop(r.set); };
 
-async function begin() {
+// planned, landing: from trap, which has the next maze already and is still coming down onto its page
+async function begin(planned, landing) {
   await ready;
-  maze = await nextMaze();
+  maze = planned ?? await nextMaze();
   const line = entranceLine(maze).map(p => V(p.x, 0, p.z)), h = newSet();
   passage(h, line, 0);
   drop(hall); hall = null; wipe(maze); whole = 0; won = false; went = [];
-  cam.position.copy(line[0]).setY(EYE); look.copy(line[1]).sub(line[0]).normalize();
-  if (calm) pieces.forEach(p => { if (p.set === h) { p.o.rotation.x = 0; } }); else { pop(h); await wait(1100); }
+  const ahead = line[1].clone().sub(line[0]).normalize();
+  if (!landing) { cam.position.copy(line[0]).setY(EYE); look.copy(ahead); }
+  if (calm) pieces.forEach(p => { if (p.set === h) { p.o.rotation.x = 0; } }); else { pop(h); await Promise.all([landing, wait(landing ? 700 : 1100)]); }
   say('Find the center!');
-  const start = line[0].clone().addScaledVector(look, .3);
+  const start = line[0].clone().addScaledVector(ahead, .3);
   travel({ line: [start, ...line.slice(1)], hall: h, k: 0, y: 0 });
 }
 
@@ -101,14 +104,43 @@ async function choose(i) {
   travel({ line: P, hall: h, from: r, b, gem, k: r.k + 1, y });
 }
 
+/* Things that take a while, run by the drawing loop: during(seconds, k => ...) with k from 0 to 1 */
+const going = new Set();
+const during = (secs, fn) => new Promise(done => { const it = { t: 0, secs, fn, done }; going.add(it); fn(0); });
+function keepGoing(dt) { for (const g of going) { g.t += dt; const k = Math.min(1, g.t / g.secs); g.fn(k); if (k === 1) { going.delete(g); g.done(); } } }
+
+let grounded = null;                                      // where the map shows them while they float
 async function trap(r) {
   say('A trap! The labyrinth reforms.'); speak(lineFor('trap')); quietRooms = 0;
-  pop(r.set, true); r.branches.forEach(x => pop(x.stub, true)); if (hall) pop(hall, true);
-  const t = setInterval(() => fade(.06), 40);
+  const sets = [r.set, ...r.branches.map(x => x.stub), hall].filter(Boolean), floor = r.C.y, from = { at: r.C.clone(), heading: r.heading };
+  sets.forEach(s => pop(s, true));
+  const away = () => { dropRoom(r); drop(hall); hall = null; now = null; };
+  if (calm) {                                            // no flying: a plain fade there and back
+    await Promise.all([during(.5, k => { gl.domElement.style.opacity = 1 - k; }), wait(500)]);
+    away(); $('clue').textContent = ''; await begin(); during(.5, k => { gl.domElement.style.opacity = k; });
+    return;
+  }
+  const near = scene.fog.near, far = scene.fog.far, close = cam.near, deep = cam.far, side = sideOf(maze); grounded = cam.position.clone();
+  const float = (at, k) => {                             // the haze and the view's reach open out with the height
+    const h = floatOver(at, side, k, cam, look);
+    scene.fog.near = near + h * 3; scene.fog.far = far + h * 5; cam.near = close + h * .02; cam.far = deep + h * 5; cam.updateProjectionMatrix();
+  };
+  let faded = 0;
+  // what isn't on a hinge (steps, the slide, pedestals) is pressed flat with the rest
+  await during(.55, k => { for (const s of sets) { s.scale.y = Math.max(.001, 1 - k); s.position.y = floor * k; } });
+  const page = book(from, side, drawFolded); away();           // the page takes the floor's place, stone for stone
+  during(.4, page.show);
+  await during(1.5, k => float(from, k));
+  $('clue').textContent = '';
+  const next = await nextMaze(), line = entranceLine(next), heading = Math.atan2(line[1].x - line[0].x, -(line[1].z - line[0].z));
+  const f = dirOf(heading), to = { at: V(line[0].x, 0, line[0].z).addScaledVector(f, CAM), heading };
+  page.next(to);
+  await during(1.1, k => { page.bend(k); fade(k - faded); faded = k; });
+  page.land(to); grounded = to.at;
+  const down = during(1.4, k => float(to, 1 - k));
   await wait(850);
-  clearInterval(t);
-  dropRoom(r); now = null; $('clue').textContent = '';
-  begin();
+  await Promise.all([begin(next, down)]);
+  page.close(); grounded = null;
 }
 
 // The first leg of a passage: level, up the stairs, or down the slide (sitting, so lower)
@@ -234,6 +266,7 @@ new ResizeObserver(size).observe(view); size();
 let prev = performance.now();
 function frame(t) {
   const dt = Math.min(.05, (t - prev) / 1000); prev = t; tick(dt);
+  keepGoing(dt);
   if (route) walk(dt);
   movePieces();
   if (won) whole = calm ? 1 : Math.min(1, whole + dt / 2);
@@ -242,6 +275,6 @@ function frame(t) {
   moon.position.copy(cam.position).add(V(9, 20, 9)); moon.target.position.copy(cam.position).addScaledVector(look, 5);
   lamp.position.copy(cam.position).addScaledVector(look, 3.2).add(V(0, 1, 0));
   if (!calm) swing.forEach((g, i) => { g.rotation.z = Math.sin(clock * 1.3 + i) * .07; });
-  gl.render(scene, cam); drawMap(cam.position, whole); requestAnimationFrame(frame);
+  gl.render(scene, cam); drawMap(grounded ?? cam.position, whole); requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

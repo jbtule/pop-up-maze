@@ -26,6 +26,8 @@ export function wipe(maze) {
 /** Room k has been answered right, so its passages may be uncovered from here on. */
 export function solved(k) { open.push(all[k + 1]); since = 0; solvedAt = clock; }
 export const treasures = () => gems;
+/** Every wall of the maze, drawn flat in the 3D's units. Only for a maze that's being thrown away. */
+export const drawFolded = g => drawParts(g, { halls: all.flatMap(p => p.halls.map(b => b.pts)), floors: all.flatMap(p => p.floors.map(b => b.pts)) }, '#4a3a86', null);
 export const fade = by => inkFade = Math.max(0, inkFade - by);
 export const addTreasure = (x, z, name) => gems.push([x, z, name]);
 

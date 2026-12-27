@@ -18,13 +18,16 @@ export function parts(maze) {
   return out;
 }
 
-/** Walls first and floors over them, so passages open into each other. */
-export function drawParts(g, { halls, floors }) {
+/** Walls first and floors over them, so passages open into each other. No floor color: only the walls are
+    drawn, thick enough to make out from high up. */
+export function drawParts(g, { halls, floors }, wall = '#3f2614', floor = '#fdf1d0') {
   const path = (pts, shut) => { g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p.x, p.z)); if (shut) g.closePath(); };
   const line = (pts, color, w) => { path(pts); g.strokeStyle = color; g.lineWidth = w; g.stroke(); };
   g.lineCap = g.lineJoin = 'round';
-  for (const h of halls) line(h, '#3f2614', 3.3);
-  for (const f of floors) { path(f, true); g.fillStyle = g.strokeStyle = '#3f2614'; g.lineWidth = .8; g.fill(); g.stroke(); }
-  for (const h of halls) line(h, '#fdf1d0', 2.5);
-  for (const f of floors) { path(f, true); g.fillStyle = '#fdf1d0'; g.fill(); }
+  for (const h of halls) line(h, wall, floor ? 3.3 : 5.4);
+  for (const f of floors) { path(f, true); g.fillStyle = g.strokeStyle = wall; g.lineWidth = floor ? .8 : 2.9; g.fill(); g.stroke(); }
+  if (!floor) g.globalCompositeOperation = 'destination-out';
+  for (const h of halls) line(h, floor ?? '#000', 2.5);
+  for (const f of floors) { path(f, true); g.fillStyle = floor ?? '#000'; g.fill(); }
+  g.globalCompositeOperation = 'source-over';
 }
