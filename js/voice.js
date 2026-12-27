@@ -53,8 +53,15 @@ async function play(line, at) {
   });
 }
 
-/** Says one of LINES. Resolves when it's done; nothing has to wait for it. */
-export const speak = line => talking = play(line, () => {});
+/** Says one of LINES, after ms if given, to let a chime ring first. Resolves when it's done; nothing has to wait for it. */
+export const speak = (line, after = 0) => talking = later(line, after);
+async function later(line, after) {
+  const my = ++turn;
+  stop();
+  fetched(line);
+  if (after) await wait(after);
+  return my === turn ? play(line, () => {}) : true;       // unless something newer is being said
+}
 /** Resolves when nothing is being said, so a clue never comes up while the voice is talking. */
 export const quiet = () => Promise.race([talking, wait(5000)]);
 

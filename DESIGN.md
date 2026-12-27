@@ -21,6 +21,10 @@ reads the clues, in its own voice. Her lines (`js/spoken.js`) are short, with a 
 - **The moment they pick:** "Yes!" or "Uh oh!", before the map reads the clue.
 - **A trap, treasure, and the center.**
 
+**Sounds** (`js/sfx.js`, made in code, no files): a lock opening and notes that climb for a right pick, a thud and
+notes that sink for a wrong one, both before she speaks; a bigger chime for treasure; soft footsteps, and a swish down
+the slide. All of them come after the choice, or are the same on every path. `design/sounds/` compares others.
+
 A clue never comes up while she's talking, and no line of hers names a thing, a color or a way.
 
 **Length:** long; the center should not be easy to reach. 15 choices for the first few wins, then 20
