@@ -229,7 +229,11 @@ See `prototype/` and `design/room-sketch.jpg`.
 
 ## 10. Saving and sync
 - **Each player has their own save** (`js/store.js`, patterned on Sumgeon's), on this device only: their level, treasure
-  words and resting clues (`js/progress.js`). Names never leave the device.
+  words, resting clues, treasure at home and the maze they're in (`js/progress.js`). Names never leave the device.
+- **A break picks up in the same maze, room, clue and paths,** with the map as it was. The clue is saved before it's
+  shown, so coming back can't get an easier one. **A pick is saved the moment it's tapped,** so closing the page can't take
+  back a wrong one. At the center, the finished maze is kept until they leave its card.
+- However a maze ends, its treasure goes home. It's shown there once the hill is built.
 - With `?seed=`, `?level=` or `?treasures=` in the address, for testing, nothing is saved.
 - Reuse Sumgeon's sealed sync (a QR code links devices, no login), as **its own Worker with its own labels,
   name and limits**. It shares the Cloudflare account's free limits with the other two.
