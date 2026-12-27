@@ -48,3 +48,10 @@ test('closing the page at the gifts brings back the same ones, and a gift is onl
   const back = open(); assert.deepEqual(back.gifts, [{ sign: got }]);
   back.finish(); assert.deepEqual(open().gifts, [{ sign: got }]); assert.equal(open().run, null);
 });
+
+test('a decoration stays where they put it', () => {
+  const ls = memoryStorage(), open = () => { const store = openStore(ls); return openProgress(store.player(store.active())); };
+  openStore(ls).player('first').set('gifts', [{ sign: 'a red rug' }, { sign: 'a big cat' }]);
+  open().put('a big cat', 300.4, 700.6);
+  assert.deepEqual(open().gifts, [{ sign: 'a red rug' }, { sign: 'a big cat', x: 300, y: 701 }]);
+});

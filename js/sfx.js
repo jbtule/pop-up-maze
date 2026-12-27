@@ -97,3 +97,23 @@ export const shift = () => play(t => { flap(t, .28, .34, false); flap(t + .14, .
 export const fold = () => play(t => { [0, .07, .14, .22].forEach(d => flap(t + d, .28, .34, false)); [.2, .28, .36].forEach(d => snap(t + d, .16)); snap(t + .5, .45); tone('sine', 110, 42, t + .5, .3, .5); noise(t + .5, .3, .25, 'lowpass', 420); });
 /** The big page turns over, and settles. */
 export const turn = secs => play(t => { noise(t, secs * .95, .42, 'bandpass', 380, secs * .5, 1300); noise(t + secs * .2, secs * .6, .1, 'highpass', 3000, secs * .3); noise(t + secs * .92, .22, .3, 'lowpass', 500); tone('sine', 90, 48, t + secs * .92, .2, .3); });
+
+/* ---- things at home, when they're tapped ---- */
+const slide = (t, f, dur, level, type = 'triangle') => { for (let i = 0; i < f.length - 1; i++) tone(type, f[i], f[i + 1], t + i * dur, dur * 1.15, level); };
+const HOME = {
+  lamp: t => { noise(t, .03, .3, 'bandpass', 2400); tone('triangle', 320, 260, t, .05, .2); },
+  clock: t => [0, .55, 1.1].forEach(d => bell(55, t + d, .4, 1.3)),
+  bell: t => { bell(76, t, .45, 1.6); bell(83, t + .02, .18, 1.2); bell(76, t + .4, .3, 1.4); },
+  ball: t => [0, .42, .7, .88].forEach((d, i) => tone('sine', 190, 90, t + d, .12, .45 - i * .1)),
+  drum: t => [0, .22, .33, .5].forEach(d => { tone('sine', 150, 60, t + d, .2, .6); noise(t + d, .05, .25, 'lowpass', 900); }),
+  kite: t => { noise(t, 1.1, .22, 'bandpass', 500, .5, 1500); },
+  bed: t => { slide(t, [180, 230, 170, 210], .1, .25, 'sine'); },
+  plant: t => [67, 71, 74, 79].forEach((m, i) => bell(m, t + i * .08, .2, .4)),
+  rug: t => { flap(t, .3, .35); flap(t + .22, .3, .3, false); },
+  cat: t => slide(t, [520, 760, 700, 430], .13, .22), dog: t => [0, .26].forEach(d => { tone('sawtooth', 260, 130, t + d, .12, .22); noise(t + d, .08, .2, 'lowpass', 1000); }),
+  pig: t => [0, .2, .36].forEach(d => { tone('sawtooth', 150, 110, t + d, .1, .2); noise(t + d, .1, .2, 'bandpass', 700); }),
+  frog: t => [0, .3].forEach(d => slide(t + d, [140, 300, 180], .07, .3, 'square')), owl: t => [0, .32].forEach((d, i) => tone('sine', 400, 350, t + d, i ? .5 : .2, .4)),
+  place: t => [79, 84, 88, 91].forEach((m, i) => bell(m, t + i * .07, .16, .6)),
+};
+export const tapped = what => play(t => (HOME[what] ?? HOME.place)(t));
+export const thud = () => play(t => { tone('sine', 140, 60, t, .12, .35); noise(t, .06, .15, 'lowpass', 700); });

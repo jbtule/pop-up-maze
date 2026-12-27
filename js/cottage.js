@@ -11,7 +11,7 @@ import { trinket } from './trinket.js';
 const ROOM = [0, 0, 1180, 820], FLOOR = 588;            // the page is the room; the floor starts here
 /** Where each place stands: the middle of its foot. The crowns are in the middle; the shelf and the rack hang on the wall. */
 const STAND = { crown: [590, 636, 1], gem: [196, 632, 1], egg: [990, 640, 1], coin: [800, 630, .95], ring: [404, 632, 1], cup: [222, 372, 1], wand: [962, 372, 1] };
-const START = [[330, 752], [860, 756], [600, 772], [1060, 770], [470, 712], [730, 706], [180, 720], [960, 712], [400, 790], [780, 794]]; // where decorations go until they're moved
+const START = [[330, 752], [860, 756], [600, 772], [1090, 716], [470, 712], [730, 706], [180, 720], [960, 712], [400, 790], [780, 794]]; // where decorations go until they're moved
 const beam = '#5b3b2a', edge = '#e6d3bd';
 const wood = (d, w = 26) => `<path d="${d}" fill="none" stroke="${edge}" stroke-width="${w + 6}"/><path d="${d}" fill="none" stroke="${beam}" stroke-width="${w}"/>`;
 const PANES = Array.from({ length: 9 }, (_, i) => `M${420 + i * 44} 90L${420 + i * 44 + 270} 360M${760 - i * 44 + 270} 90L${760 - i * 44} 360`).join('');
@@ -49,7 +49,7 @@ export async function dress({ home, gifts }) {
   for (const [kind, sign] of Object.entries(PLACES)) {
     const [x, y, s] = STAND[kind], t = thing(sign), d = depthAt(y), own = have.has(sign);
     const c = await picture((own ? '' : 'faint ') + sign, own ? page(t) : faint(t), t.w + 8, t.h + 8, d, { x, y: y + 4, scale: s });
-    next.add(c); if (own) list.push({ o: c, sign, x, y });
+    next.add(c); if (own) list.push({ o: c, sign, x, y, t, size: s, what: 'place' });
     if (own) TREASURES.filter(n => kindOf(n) === kind).forEach((name, i) => {  // each treasure has its own spot, found or not
       if (!kept.includes(name)) return;
       const [px, py] = SPOTS[t.what][i], g = trinket(name), tall = { gem: 24, egg: 26, cup: 26, coin: 22, ring: 4, wand: 18, crown: 16 }[kind], k = .8;
@@ -62,7 +62,7 @@ export async function dress({ home, gifts }) {
     const t = thing(g.sign), [x, y] = Number.isFinite(g.x) && Number.isFinite(g.y) ? [g.x, g.y] : START[i % START.length].map((v, j) => v - Math.floor(i / START.length) * (j ? 9 : 34));
     i++;
     const o = await picture(g.sign, page(t), t.w + 8, t.h + 8, depthAt(y, t.what), { x, y: y + 4, scale: t.size * SMALL });
-    next.add(o); list.push({ o, sign: g.sign, x, y, free: true, t });
+    next.add(o); list.push({ o, sign: g.sign, x, y, free: true, t, size: t.size * SMALL, what: t.what });
   }
   if (my !== turn) return;                               // someone else's by now
   next.add(heap(home.filter(t => !kept.includes(t)), 96, 780, 20, 150));
@@ -79,10 +79,62 @@ export function resize(w, h) {
 /** Slides the room along, by a part of the screen's width. */
 export function slide(by) { const was = pan; pan = Math.max(-reach, Math.min(reach, pan - by * (frame[2] - frame[0]))); frame[0] += pan - was; frame[2] += pan - was; }
 
+/* ---- moving things and tapping them ---- */
+const HANGS = ['kite', 'clock', 'bell'];                  // these can hang on the wall; anything else drops to the floor
+const LOW = 806, HIGH = FLOOR + 24;
+const spot = (u, v) => [frame[0] + u * (frame[2] - frame[0]), frame[1] + v * (frame[3] - frame[1])];
+let lift = null;
+function stand(it) { const d = depthAt(it.y, it.what); it.o.position.copy(place(it.x, it.y + 4, d)); it.o.scale.setScalar(d / it.o.userData.d); it.o.children[0].renderOrder = -d; }
+/** The nearest thing at a spot on the screen, if any. */
+function under(u, v) {
+  const [x, y] = spot(u, v), pad = 12;
+  return things.filter(i => Math.abs(x - i.x) < i.t.w * i.size / 2 + pad && y < i.y + pad && y > i.y - i.t.h * i.size - pad).sort((a, b) => depthAt(a.y, a.what) - depthAt(b.y, b.what))[0] ?? null;
+}
+/** A finger went down. True if it's on something that can be moved. */
+export function grab(u, v) { const it = under(u, v); if (!it?.free) return false; const [x, y] = spot(u, v); lift = { it, dx: it.x - x, dy: it.y - y, moved: false, from: [x, y] }; return true; }
+export function carry(u, v) {
+  const [x, y] = spot(u, v), { it } = lift;
+  if (!lift.moved && Math.hypot(x - lift.from[0], y - lift.from[1]) < 12) return;
+  lift.moved = true;
+  it.x = Math.min(1150, Math.max(30, x + lift.dx)); it.y = Math.min(LOW, Math.max(it.t.h * it.size + 50, y + lift.dy)); stand(it);
+}
+/** Let go. Returns { sign, x, y } if it was moved, for saving, with fell if it dropped to the floor. */
+export function letGo() {
+  const l = lift; lift = null;
+  if (!l?.moved) return null;
+  const { it } = l, fell = !HANGS.includes(it.what) && it.y < HIGH;
+  if (fell) { it.drop = { from: it.y, at: clock }; it.y = HIGH; }
+  stand(it);
+  return { sign: it.sign, x: it.x, y: it.y, fell };
+}
+/** Tapped: it does its trick. Returns what it is, for its sound, or null. */
+export function tap(u, v) { const it = under(u, v); if (!it) return null; it.trick = clock; if (it.what === 'lamp') it.lit = !it.lit; return it.what; }
+
+const hop = k => Math.abs(Math.sin(k * Math.PI)) * (1 - k * .3);
+/* Each trick moves a card for a while: p its picture, k from 0 to 1, u a page pixel there. */
+const TRICKS = {
+  clock: [1.8, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 6) * .05 * (1 - k); }], bell: [1.6, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 7) * .3 * (1 - k); }],
+  ball: [1.1, (p, k, u) => { p.position.y = Math.abs(Math.sin(k ** .7 * Math.PI * 4)) * (1 - k) * 170 * u; }], drum: [.75, (p, k) => { p.scale.y = 1 - Math.abs(Math.sin(k * Math.PI * 4)) * .13; }],
+  kite: [2.2, (p, k, u) => { p.position.set(Math.sin(k * Math.PI * 2) * 130 * u, Math.sin(k * Math.PI) * 150 * u, 0); p.rotation.z = -Math.cos(k * Math.PI * 2) * .35 * Math.sin(k * Math.PI); }],
+  bed: [.8, (p, k) => { p.scale.y = 1 + Math.sin(k * Math.PI * 5) * .1 * (1 - k); }], plant: [1.3, (p, k) => { const s = Math.sin(k * Math.PI); p.scale.set(1 + s * .12, 1 + s * .35, 1); }],
+  rug: [1.5, (p, k, u) => { p.position.y = Math.sin(k * Math.PI) * 70 * u; p.rotation.z = Math.sin(k * Math.PI * 4) * .08; }], lamp: [.3, (p, k) => { p.scale.y = 1 - Math.sin(k * Math.PI) * .05; }],
+  place: [.7, (p, k) => { p.scale.setScalar(1 + Math.sin(k * Math.PI) * .05); }],
+  pet: [.9, (p, k, u) => { const h = hop((k * 2) % 1) * (k < 1 ? 1 : 0); p.position.y = h * 60 * u; p.scale.set(1 + (.5 - h) * .1, 1 - (.5 - h) * .1, 1); }],
+};
+function perform(it, calm) {
+  const [p] = it.o.children, [secs, move] = TRICKS[it.what] ?? TRICKS.pet, k = it.trick === undefined ? 1 : Math.min(1, (clock - it.trick) / secs), u = it.o.userData.d / F;
+  p.position.set(0, 0, 0); p.rotation.z = 0; p.scale.set(1, 1, 1);
+  if (k < 1 && !calm) move(p, k, u);
+  if (it.drop) { const f = Math.min(1, (clock - it.drop.at) / .35); p.position.y += (it.y - it.drop.from) * (1 - f * f) * u; if (f === 1) it.drop = null; }
+  if (lift?.it === it && lift.moved) p.scale.multiplyScalar(1.07);
+  if (it.what === 'lamp') { it.shine ??= glowAt(705, -169, 1, 1, 0, it.o); it.shine.position.set(0, (it.t.h * it.size - 60 * it.size) * u, .02); it.shine.scale.setScalar(420 * it.size * u); it.shine.renderOrder = p.renderOrder + .5; it.shine.material.opacity += ((it.lit ? .85 : 0) - it.shine.material.opacity) * .2; }
+}
+
 export function tick(dt, calm) {
   clock += dt;
   const t = clock - shown;
   things.forEach(({ o }, i) => { o.rotation.x = -Math.PI / 2 * (1 - spring((t - .1 - Math.min(i, 12) * .06) / .55)); });
   flames.forEach((f, i) => { f.material.opacity = calm ? .5 : .5 + Math.sin(clock * 2.3 + i * 2) * .06; });
+  for (const it of things) perform(it, calm);
   aim(cam, frame);
 }

@@ -83,6 +83,8 @@ export function openProgress(own) {
       own.set('gifts', gifts); save();
       return run.gift;
     },
+    /** They moved a decoration, to a spot on the cottage's page. */
+    put(sign, x, y) { gifts = gifts.map(g => (g.sign === sign ? { ...g, x: Math.round(x), y: Math.round(y) } : g)); own.set('gifts', gifts); },
     /** Whether there's a harder maze to offer. */
     get canGoOn() { return level < LEVELS.length; },
     /** Done at the center, the only place the next level can be reached from. It's theirs to choose. */
