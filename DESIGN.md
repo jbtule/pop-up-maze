@@ -247,7 +247,13 @@ See `prototype/` and `design/room-sketch.jpg`.
 - **Who's playing** is asked on the hill when there's more than one, with a button each in their color (`js/players.js`). "Take a break" goes
   back there from any room. Removing a player asks twice, and is never offered for whoever played last.
 - However a maze ends, its treasure goes home. It's shown there once the hill is built.
-- With `?seed=`, `?level=` or `?treasures=` in the address, for testing, nothing is saved.
+- **It plays without internet** once it's been opened with it. `sw.js` saves every file the game is made of, whole, one version
+  at a time, so nothing loads from anywhere else: the font is in `fonts/` and three.js in `vendor/`. `js/keep.js` saves the
+  voice in the background (about 45 MB), her lines first, then the clues for the player's level. The Players page says when it's
+  all there. Only the published game does this; `node scripts/serve.mjs 8124 _site` tries it here after `scripts/stamp.mjs`.
+- Safari can clear a website's saved files, **progress too**, after a week of not being visited. A game added to the Home
+  Screen is spared that, so it has an icon (`design/icon.svg`). It keeps its own progress, apart from Safari's.
+- With `?seed=`, `?level= or `?treasures=` in the address, for testing, nothing is saved.
 - Reuse Sumgeon's sealed sync (a QR code links devices, no login), as **its own Worker with its own labels,
   name and limits**. It shares the Cloudflare account's free limits with the other two.
 - **Maps are small.** Packed layouts measured about 150 bytes each at 20 choices (`design/maze/map_size.py`),
@@ -263,7 +269,7 @@ See `prototype/` and `design/room-sketch.jpg`.
 4. Profiles, saving, treasure and spending it to stay.
 5. The map book and achievements.
 6. The overlook, cottage and enchantress.
-7. Offline and sync.
+7. Offline (done) and sync.
 8. Riddles mode.
 
 ## 12. Still open

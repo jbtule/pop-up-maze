@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Pop-Up Maze</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#241f4d">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
 @font-face{font-family:Nunito;font-weight:200 1000;font-display:swap;src:url(fonts/nunito-latin.woff2) format("woff2")}
 *{box-sizing:border-box;min-width:0}
@@ -102,6 +104,6 @@ html,body{margin:0;height:100%;background:#241f4d;color:#fff6de;font:700 16px/1.
 <div id="tower" hidden><div id="signs"></div><section id="next" hidden><p id="more">Do you want to try a harder maze next?</p><div><button id="same">Same kind of maze</button><button id="harder">Harder maze</button></div></section></div>
 <div id="start"><h1 aria-label="Pop-Up Maze"><svg viewBox="0 0 540 100" aria-hidden="true"><text x="10" y="76" fill="#ffe08a">Pop-Up<tspan fill="#fff6de" dx="14">Maze</tspan></text></svg></h1><button id="go" hidden>Go</button><button id="in" hidden>Go in</button><button id="me" hidden><i></i><span></span></button>
 <div id="who" hidden><h2>Who's playing?</h2><div id="names"></div><button id="edit" class="plain">Players</button></div></div>
-<div id="players" hidden><h2>Players</h2><p>Names stay on this device. Tap a circle to change its color.</p><ul id="list"></ul><button id="add" class="plain">Add a player</button><button id="done" class="big">Done</button></div>
+<div id="players" hidden><h2>Players</h2><p>Names stay on this device. Tap a circle to change its color.</p><ul id="list"></ul><button id="add" class="plain">Add a player</button><button id="done" class="big">Done</button><p id="offline"></p></div>
 <script type="module" src="js/game.js"></script>
 </body></html>

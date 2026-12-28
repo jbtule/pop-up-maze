@@ -1,5 +1,6 @@
 // Who's playing: the start screen's buttons, and the page for adding, naming and removing players.
 import { COLORS, NAME } from './store.js';
+import { offlineNote } from './keep.js';
 
 const $ = id => document.getElementById(id);
 const make = (tag, set) => Object.assign(document.createElement(tag), set);
@@ -52,7 +53,8 @@ export function startScreen(store, pick, play) {
 
   $('go').onclick = play;
   $('me').onclick = () => { if (store.profiles().length > 1) ask(); else $('edit').onclick(); };
-  $('edit').onclick = () => { list(); $('players').hidden = false; };
+  $('edit').onclick = () => { list(); $('players').hidden = false; note(); };
+  function note() { $('offline').textContent = offlineNote(); if (!$('players').hidden) setTimeout(note, 1000); }
   $('add').onclick = () => list(store.add(''));
   $('done').onclick = () => { $('players').hidden = true; show(true); };
   return show;

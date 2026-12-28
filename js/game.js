@@ -15,7 +15,7 @@ import { openProgress } from './progress.js';
 import { trinket, inkTrinket } from './trinket.js';
 import { warm } from './warm.js';
 import { drawCard } from './card.js';
-import { ready as readyToSay, read, speak, quiet, hush } from './voice.js';
+import { ready as readyToSay, read, speak, quiet, hush, saveVoice } from './voice.js';
 import { lineFor } from './spoken.js';
 import * as sfx from './sfx.js';
 import { seeded } from './maze.js';
@@ -343,6 +343,7 @@ function outside(scene) { place = scene; $('game').classList.toggle('home', !!sc
 function welcome(who) { outside(hill); showStart(who); }
 hill.ready.catch(e => console.error(e)).then(() => { if (place === hill) hill.open(calm); });
 welcome(true);
+ready.then(() => wait(3000)).then(() => saveVoice(me.level)); // once the graphics are ready, so it doesn't slow them down
 async function leave() {                                  // down the hill and in at the gate
   if (!place || $('start').hidden) return;
   $('start').hidden = true;
