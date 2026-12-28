@@ -121,4 +121,6 @@ const HOME = {
   place: t => [79, 84, 88, 91].forEach((m, i) => bell(m, t + i * .07, .16, .6)),
 };
 export const tapped = what => play(t => (HOME[what] ?? HOME.place)(t));
+/** A sticker pressed onto the page. */
+export const stick = () => play(t => { snap(t, .3); [79, 86].forEach((m, i) => bell(m, t + .06 + i * .08, .2, .5)); });
 export const thud = () => play(t => { tone('sine', 140, 60, t, .12, .35); noise(t, .06, .15, 'lowpass', 700); });

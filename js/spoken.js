@@ -22,6 +22,8 @@ export const LINES = {
   stay: ['Thank you! The walls are back. Your turn!', 'I stopped the trap! Now pick a path.'],
   treasure: ['You found a treasure!', 'Ooh, treasure!', "That's one for your bag!"],
   center: ['You made it!', 'You made it to my tower!'],
+  // a new sticker on the finished map's card. Never its name: that's theirs to read
+  sticker: ['Look! You got a sticker!', 'Ooh, a sticker for your book!'],
   // she says one before the signs come out, and nothing while they're being read
   gift: ['You found me! Pick a gift.', 'You found me! These are for you. Pick one!'],
   cottage: ['Look! I made you a home.'],

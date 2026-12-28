@@ -4,7 +4,8 @@ import { TREASURES, pickTreasure, nowFound } from './treasure.js';
 import { chooseClue, newMemory, rest } from './clue.js';
 import { riseOf } from './lines.js';
 import { SIGNS, offer } from './gifts.js';
-import { packMap } from './atlas.js';
+import { packMap, starred } from './atlas.js';
+import { earned, isSticker } from './stickers.js';
 
 const LATELY = 8, TRAPS = 3;                             // this many traps in this many clues, and an easier maze is offered
 const RUN = 1;                                           // a saved maze's version: one from another version is let go
@@ -19,6 +20,7 @@ const whole = (v, low, high) => Math.min(high, Math.max(low, Math.floor(v) || lo
      spent  the rooms whose treasure they've given up to stay. It stays in got, so the map can show where it was
      told   the room they stayed in by giving one up: they've heard its answer, so getting it right says nothing
      stuck  they picked a wrong path and have treasure: give one up, or start again? It's saved, so it waits for them
+     won    at the center: the stickers this maze earned, so its card can show them again
      offer, gift   at the center: the signs they can pick from, and the one they picked */
 const bagOf = run => (Array.isArray(run?.got) ? run.got.map((name, room) => ({ name, room })).filter(t => TREASURES.includes(t.name) && !(Array.isArray(run.spent) && run.spent.includes(t.room))) : []);
 const treasuresOf = run => bagOf(run).map(t => t.name);
@@ -47,6 +49,8 @@ export function openProgress(own) {
   gifts = Array.isArray(gifts) ? gifts.filter(g => SIGNS.includes(g?.sign)) : [];
   let maps = own.get('maps', []);
   maps = Array.isArray(maps) ? maps.filter(m => m && m.id) : [];
+  let stickers = own.get('stickers', []), traps = whole(own.get('traps'), 0, 1e6);
+  stickers = Array.isArray(stickers) ? stickers.filter(s => isSticker(s?.id)) : [];
   const kept = own.get('memory', {}), memory = newMemory();
   if (Array.isArray(kept.rested)) memory.rested = kept.rested.filter(t => typeof t === 'string');
   if (typeof kept.form === 'string') memory.form = kept.form;
@@ -54,11 +58,22 @@ export function openProgress(own) {
   let run = unpack(was);
   if (was && !run) over(was);                            // it can't be walked any more, but its treasure still counts
 
+  /* What they've done, for stickers. at: they're at the center now, so this maze counts too. Mazes from before there was a
+     book left no map, but each one brought a gift, and a level was only reached by finishing the one before it. */
+  function award(at = false) {
+    const before = Math.max(gifts.length - (run?.gift ? 1 : 0), maps.length), done = {
+      wins: before + (at ? 1 : 0), best: Math.max(level - 1, at ? level : 0, ...maps.map(m => m.level || 0)),
+      clean: maps.some(starred) || (at && !run.spent.length), traps: at ? traps : 0, home: at ? [...home, ...treasuresOf(run)] : home,
+    }, fresh = earned(done, stickers.map(s => s.id));
+    if (fresh.length) { stickers = [...stickers, ...fresh.map(id => ({ id, seen: false }))]; own.set('stickers', stickers); }
+    return fresh;
+  }
   function save() { own.set('run', { ...run, maze: { ...run.maze, links: [...run.maze.links] } }); }
   function over(ended) {                                 // however a maze ends, its treasure goes home
     home = [...home, ...treasuresOf(ended)]; own.set('home', home);
-    run = null; own.clear('run');
+    run = null; own.clear('run'); award();
   }
+  award();                                               // for what they did before there were stickers
 
   return {
     get level() { return level; },
@@ -68,6 +83,17 @@ export function openProgress(own) {
     get gifts() { return gifts; },
     /** The mazes they've finished, oldest first. */
     get maps() { return maps; },
+    /** Their stickers, in the order they were earned: [{ id, seen }]. */
+    get stickers() { return stickers; },
+    /** They've opened the book and looked. */
+    sawStickers() { if (stickers.some(s => !s.seen)) { stickers = stickers.map(s => ({ ...s, seen: true })); own.set('stickers', stickers); } },
+    /** They're at the center: the stickers this maze earned, the same ones if they come back to its card. */
+    arrive() {
+      if (run.k !== run.maze.rooms.length) throw new Error('not at the center');
+      const had = Array.isArray(run.won) ? run.won.filter(isSticker) : [], fresh = award(true);
+      if (fresh.length || !run.won) { run.won = [...had, ...fresh]; save(); }
+      return run.won;
+    },
     /** A new maze, from its entrance. */
     start(maze) { run = { v: RUN, maze, k: 0, y: 0, went: [], got: [], clue: null, spent: [], stuck: false }; save(); },
     /** The treasure they've found in this maze and still have: [{ name, room }]. */
@@ -83,7 +109,7 @@ export function openProgress(own) {
       if (run.stuck) throw new Error('they have to choose first');
       const { exits } = run.maze.rooms[run.k], { clue } = run, gem = exits[i].treasure ? clue.treasure : null;
       rest(memory, clue.text); own.set('memory', memory);  // it's about to be read aloud
-      if (exits[i].right || gem) { if (run.told !== run.k) went(0); } else went(1);
+      if (exits[i].right || gem) { if (run.told !== run.k) went(0); } else { went(1); own.set('traps', ++traps); }
       if (!exits[i].right && !gem) { if (bagOf(run).length) { run = { ...run, stuck: true }; save(); } else over(run); return false; }
       if (gem) { words = nowFound(words, gem); own.set('words', words); }  // the newest one brings in the next
       run = { ...run, k: run.k + 1, y: run.y + riseOf(clue.items[i]), went: [...run.went, i], got: [...run.got, gem], clue: null };
@@ -122,7 +148,9 @@ export function openProgress(own) {
     /** Done at the center, the only place the next level can be reached from. It's theirs to choose. */
     finish(harder = false) {
       if (run.k !== run.maze.rooms.length) throw new Error('not at the center');
+      this.arrive();                                     // before its map is saved, so it isn't counted twice
       maps = [...maps, packMap(run, level, Math.random().toString(36).slice(2, 10))]; own.set('maps', maps);
+      traps = 0; own.set('traps', traps);
       if (harder && this.canGoOn) setLevel(level + 1);
       over(run);
     },

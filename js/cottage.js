@@ -26,7 +26,7 @@ const BOARDS = `<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="240
 export const scene = new T.Scene(), cam = new T.Camera();
 backdrop(scene, ['#241f4d', '#2d2759', '#241f4d']);
 scene.add(new T.HemisphereLight('#ffffff', '#9a88b0', 1.7)); { const l = new T.DirectionalLight('#fff0cf', 1.5); l.position.set(3, 6, 8); scene.add(l); }
-let clock = 0, shown = -9, frame = ROOM, pan = 0, reach = 0, things = [], here = new T.Group(), flames = [];
+let clock = 0, shown = -9, frame = ROOM, pan = 0, reach = 0, things = [], here = new T.Group(), flames = [], glints = [], fresh = false;
 scene.add(here);
 const ready = (async () => {
   scene.add(await picture('back', BACK, 1180, 620, 30, { x: 590, y: 620 }), await picture('boards', BOARDS, 1180, 240, 29, { x: 590, y: 824 }));
@@ -36,13 +36,14 @@ const ready = (async () => {
 const page = t => `<svg xmlns="http://www.w3.org/2000/svg" width="${t.w + 8}" height="${t.h + 8}" viewBox="-4 -4 ${t.w + 8} ${t.h + 8}">${t.svg}</svg>`;
 /** Only its outline, for a place they don't have yet. */
 const faint = t => page({ ...t, svg: `<g opacity=".7">${t.svg.replace(/fill="[^"]*"/g, 'fill="none"').replace(/stroke="(?!none)[^"]*"/g, 'stroke="#4a3024"').replace(/stroke-width="[^"]*"/g, 'stroke-width="3" stroke-dasharray="7 7"').replace(/opacity="\.\d+" stroke="none"/g, '')}</g>` });
+const GLINT = '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="-30 -30 60 60"><path d="M0 -27Q3 -3 27 0Q3 3 0 27Q-3 3 -27 0Q-3 -3 0 -27Z" fill="#fff3b0" stroke="#f0a92c" stroke-width="2.5" stroke-linejoin="round"/></svg>';
 const SMALL = .8;                                         // decorations, next to the places
 /** How far back something stands, by where its foot is. Nearer things are drawn over farther ones. */
 const depthAt = (y, what) => 27 - Math.max(0, y - 380) / 440 * 7 + (what === 'rug' ? 1.4 : 0);  // a rug lies under the rest
 
 let turn = 0;
 /** Whose cottage it is. */
-export async function dress({ home, gifts }) {
+export async function dress({ home, gifts, stickers }) {
   const my = ++turn, next = new T.Group(), list = [];
   await ready;
   const have = new Set(gifts.map(g => g.sign)), kept = home.filter(t => have.has(PLACES[kindOf(t)]));
@@ -58,6 +59,8 @@ export async function dress({ home, gifts }) {
   }
   const d = depthAt(382), o = await picture('book', page(BOOK), BOOK.w + 8, BOOK.h + 8, d, { x: 652, y: 386, scale: .92 });
   next.add(o); list.push({ o, x: 652, y: 382, t: BOOK, size: .92, what: 'book' });
+  const shine = await Promise.all([[592, 316, 1], [704, 306, 1.25], [606, 390, .7]].map(async ([x, y, scale]) => { const g = await picture('glint', GLINT, 60, 60, d - .5, { x, y, scale }); next.add(g); return g.children[0]; }));
+  const news = stickers.some(s => !s.seen);
   let i = 0;
   for (const g of gifts) {
     if (Object.values(PLACES).includes(g.sign)) continue;
@@ -68,8 +71,10 @@ export async function dress({ home, gifts }) {
   }
   if (my !== turn) return;                               // someone else's by now
   next.add(heap(home.filter(t => !kept.includes(t)), 96, 780, 20, 150));
-  scene.remove(here); here = next; scene.add(here); things = list;
+  scene.remove(here); here = next; scene.add(here); things = list; glints = shine; fresh = news;
 }
+/** They've looked at their new stickers, so the book stops sparkling. */
+export function looked() { fresh = false; }
 export function open(calm) { shown = calm ? -9 : clock; }
 
 export function resize(w, h) {
@@ -138,6 +143,7 @@ export function tick(dt, calm) {
   const t = clock - shown;
   things.forEach(({ o }, i) => { o.rotation.x = -Math.PI / 2 * (1 - spring((t - .1 - Math.min(i, 12) * .06) / .55)); });
   flames.forEach((f, i) => { f.material.opacity = calm ? .5 : .5 + Math.sin(clock * 2.3 + i * 2) * .06; });
+  glints.forEach((g, i) => { g.visible = fresh && t > .8; g.scale.setScalar(calm ? 1 : .55 + .45 * Math.sin(clock * 2.6 + i * 2.1)); });  // a new sticker in the book
   for (const it of things) perform(it, calm);
   aim(cam, frame);
 }

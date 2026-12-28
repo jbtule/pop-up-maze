@@ -183,8 +183,12 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
   and all, just as it was planned (`js/card.js`). It's drawn from the plan alone, so saved maps can use it too.
 - A spent treasure leaves a faint trace on the map. A map finished without giving one up gets
   a gold star. Clues are not kept on saved maps.
-- Other achievements **(proposed)**: first find of each type, a full set, 5/10/25 maps, best room reached,
-  finishing after three or more resets. Named in simple words. Never taken away.
+- **Stickers** (`js/stickers.js`, pictures in `js/stickerart.js`) are on the book's other page: the ones they have in full color, the rest
+  as faint outlines with the name underneath, to read. The first map, and 5, 10 and 25; a gold star; all three of a kind
+  of treasure, seven of those; finishing at each harder level; and finishing after three or more wrong paths. Never taken away.
+- New stickers go on the finished map's card. She cheers, but **never says their names**. One that's earned when a trap sends
+  treasure home waits in the book, which sparkles on the windowsill until it's opened.
+- What they did before there were stickers counts, except that old mazes left no map to show.
 
 ## 7. The maze
 `js/maze.js` plans the whole maze before the first room. `design/maze/planner.html` draws them to look at.
@@ -276,7 +280,7 @@ See `prototype/` and `design/room-sketch.jpg`.
 2. Clues, traps, resets, and a center to reach. **Playable: try it with the kids here.**
 3. Voice and highlighting.
 4. Profiles, saving, treasure and spending it to stay.
-5. The map book and achievements.
+5. The map book and stickers (done).
 6. The overlook, cottage and enchantress.
 7. Offline (done) and sync.
 8. Riddles mode.

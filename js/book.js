@@ -1,19 +1,22 @@
-// The map book: every maze they've finished, newest first, two to a spread. It lies on the cottage's windowsill.
+// The map book: every maze they've finished, newest first, two to a spread, and their stickers. It lies on the cottage's windowsill.
 import { unpackMap, starred } from './atlas.js';
 import { drawCard } from './card.js';
 import { BOOK } from './things.js';
+import { STICKERS, nameOf } from './stickers.js';
+import { pictureOfSticker } from './stickerart.js';
 import * as sfx from './sfx.js';
 
 const $ = id => document.getElementById(id);
 const make = (tag, set) => Object.assign(document.createElement(tag), set);
 const star = '<svg class="star" viewBox="-12 -12 24 24" aria-label="Gold star"><path d="M0 -10.5L3 -3.6L10.4 -3L4.8 1.9L6.5 9.2L0 5.3L-6.5 9.2L-4.8 1.9L-10.4 -3L-3 -3.6Z"/></svg>';
-let maps = [], first = 0, still = false, big = null;
+let maps = [], first = 0, still = false, big = null, mine = [], page = 'maps', saw = null;
 
 const perPage = () => (innerWidth > innerHeight * 1.05 ? 2 : 1);
 const pages = () => Math.max(1, Math.ceil(maps.length / perPage()));
 
-/** me: their progress. */
-export function openBook(me, calm) {
+/** me: their progress. looked: called once they've seen their new stickers. It opens to those, if there are any. */
+export function openBook(me, calm, looked) {
+  mine = me.stickers; page = mine.some(s => !s.seen) ? 'stickers' : 'maps'; saw = () => { me.sawStickers(); looked(); };
   still = calm; big = null; first = 0;
   // number: which one it was, counting from their first
   maps = me.maps.map((m, i) => ({ number: i + 1, star: starred(m), ...unpackMap(m) })).filter(m => m.maze).reverse();
@@ -36,7 +39,29 @@ function sheet(m, whole) {
   s.innerHTML = `<span>Map ${m.number}${m.star ? star : ''}</span>`; s.append(c); s.setAttribute('aria-label', `Map ${m.number}${m.star ? ', with a gold star' : ''}`);
   return [s, () => drawCard(c, m.maze, m.went, m.gems)];
 }
+function sticker(id, have) {
+  const s = make('div', { className: have ? 'sticker' : 'sticker todo', innerHTML: pictureOfSticker(id, have) }), n = make('span', { textContent: nameOf(id) });
+  s.append(n); if (!have) s.setAttribute('aria-label', `${nameOf(id)}, not yet`), s.setAttribute('role', 'img');
+  return s;
+}
+/** Sets out the finished map's new stickers on its card, unseen. Returns what sticks them on, one by one. */
+export function stickersFor(ids) {
+  const all = ids.map(id => sticker(id, true)); all.forEach(s => s.classList.add('wait'));
+  $('won').replaceChildren(...all); $('won').hidden = !ids.length; $('won').parentNode.classList.toggle('has', ids.length > 0);
+  return calm => all.forEach((s, i) => setTimeout(() => { s.classList.remove('wait'); if (!calm) { s.classList.add('pop'); if (!$('card').hidden) sfx.stick(); } }, calm ? 0 : i * 450));
+}
+function showStickers() {
+  const isNew = mine.filter(s => !s.seen).map(s => s.id);
+  $('spread').className = 'page'; $('spread').parentNode.className = '';
+  $('spread').replaceChildren(...STICKERS.map(({ id }) => { const s = sticker(id, mine.some(m => m.id === id)), n = isNew.indexOf(id); if (n >= 0 && !still) { s.classList.add('pop'); s.firstChild.style.animationDelay = `${.3 + n * .3}s`; } return s; }));
+  if (isNew.length && !still) sfx.stick();
+  $('newer').hidden = $('older').hidden = true; $('shut').textContent = 'Close';
+  if (isNew.length) { mine = mine.map(s => ({ ...s, seen: true })); saw(); }
+}
 function show() {
+  for (const t of ['maps', 'stickers']) $(t).setAttribute('aria-pressed', t === page);
+  $('stickers').classList.toggle('new', page === 'maps' && mine.some(s => !s.seen));
+  if (page === 'stickers') { showStickers(); return; }
   const n = perPage(), here = big ? [big] : maps.slice(first, first + n), made = here.map(m => sheet(m, !!big));
   $('spread').className = $('spread').parentNode.className = big ? 'one' : ''; $('spread').replaceChildren(...made.map(([s]) => s));
   if (!maps.length) $('spread').append(make('p', { textContent: 'Your next map will go here!' }));
@@ -46,6 +71,7 @@ function show() {
   $('shut').textContent = big ? 'Back' : 'Close';
 }
 const turn = by => { first = Math.min((pages() - 1) * perPage(), Math.max(0, first + by * perPage())); if (!still) sfx.turn(.5); show(); };
+for (const t of ['maps', 'stickers']) $(t).onclick = () => { if (page === t && !big) return; page = t; big = null; if (!still) sfx.turn(.5); show(); };
 $('newer').onclick = () => turn(-1); $('older').onclick = () => turn(1);
 $('shut').onclick = () => { if (big) { big = null; show(); } else $('book').hidden = true; };
 addEventListener('resize', () => { if ($('book').hidden) return; first -= first % perPage(); show(); });
