@@ -35,8 +35,21 @@ export function hallLine(maze, k, i) {
   return corners([...exitLine(maze, k, i).points, ...cells.slice(1).map(c => spotOf(maze, c)), wayIn(maze, k + 1)]);
 }
 
-/** A wrong turn: from the room's center to where the path's walls close up. They come back the same way. */
-export const wrongLine = (maze, k, i) => [placeRoom(maze, k).C, ...exitLine(maze, k, i).points];
+/* From a wrong path's first cell to one of its dead ends: the nearest that's a few cells in, or the deepest if none is.
+   It goes by links alone, which is all a map in the book keeps of a wrong path. */
+const FAR = 3;
+function deadEnd(maze, first) {
+  const n = maze.size, seen = new Set([first]), ways = [[first]];
+  const next = c => [c - n, c - 1, c + 1, c + n].filter(d => maze.links.has(c < d ? `${c},${d}` : `${d},${c}`));
+  for (const way of ways) {
+    const on = next(way.at(-1)).filter(c => !seen.has(c));
+    if (!on.length && way.length > FAR) return way;
+    for (const c of on) { seen.add(c); ways.push([...way, c]); }
+  }
+  return ways.at(-1);
+}
+/** A wrong turn: from the room's center to one of that path's dead ends. They come back the same way. */
+export const wrongLine = (maze, k, i) => corners([placeRoom(maze, k).C, ...exitLine(maze, k, i).points, ...deadEnd(maze, maze.rooms[k].exits[i].cells[0]).slice(1).map(c => spotOf(maze, c))]);
 
 /** Where a treasure floats, in the passage that has one. */
 export const gemSpot = ([, a, b]) => ({ x: a.x + (b.x - a.x) * .55, z: a.z + (b.z - a.z) * .55 });
