@@ -9,7 +9,7 @@ import { openStore, memoryStorage } from './store.js';
 import { startScreen } from './players.js';
 import './offline.js';
 import './about.js';
-import { chosen, update, watch } from './update.js';
+import { check, chosen, watch } from './update.js';
 import * as hill from './hill.js';
 import * as tower from './tower.js';
 import * as cottage from './cottage.js';
@@ -361,7 +361,7 @@ const showStart = startScreen(store, id => {
   store.setActive(id); me = openProgress(store.player(id)); hill.dress(me, moving); hill.open(calm); cottage.dress(me);
 }, leave);
 function outside(scene) { place = scene; $('game').classList.toggle('home', !!scene); size(); }
-function welcome(who) { outside(hill); showStart(who); if (!moving) update(); }
+function welcome(who) { outside(hill); showStart(who); if (!moving) check(); }
 hill.ready.catch(e => console.error(e)).then(() => { if (place === hill) hill.open(calm); });
 welcome(!chosen);
 // A new version may load here, on the hill with nothing open over it, and nowhere else. Everything is saved by then.
