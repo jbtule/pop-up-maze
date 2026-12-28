@@ -53,6 +53,19 @@ test('clues that were read aloud still rest after coming back', () => {
   }
 });
 
+test('the same answer does not come up twice running, even after coming back or a trap', () => {
+  const ls = memoryStorage(), random = seeded(9); let last = [];
+  for (let n = 0; n < 60; n++) {
+    const me = open(ls);
+    if (me.run?.stuck) { me.giveUp(); continue; }
+    if (me.run?.k === 15) { me.finish(); continue; }
+    if (!me.run) me.start(maze(n % 5));
+    const { items } = me.ask(random), were = [right(me), gem(me)].filter(i => i >= 0).map(i => items[i]);
+    for (const t of last) assert.ok(!items.includes(t), t);
+    last = were; me.pick(n % 7 === 6 ? wrong(me) : right(me));
+  }
+});
+
 test('with storage broken or full of nonsense, the game still runs', () => {
   const fails = () => { throw new Error('no'); };
   for (const ls of [undefined, { getItem: fails, setItem: fails, removeItem: fails, key: fails, length: 0 }]) { const me = open(ls); walk(me, 15); me.finish(true); assert.equal(me.level, 2); }
