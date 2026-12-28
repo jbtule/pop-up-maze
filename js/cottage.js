@@ -4,7 +4,9 @@ import * as T from 'three';
 import { F, aim, backdrop, flat, frameOf, glowAt, picture, place, spring } from './diorama.js';
 import { heap } from './heap.js';
 import { PLACES, kindOf } from './gifts.js';
-import { BOOK, SPOTS, thing } from './things.js';
+import { BOOK, SPOTS, STRINGS, thing } from './things.js';
+import * as bits from './bits.js';
+import { BEAT, TUNE } from './tune.js';
 import { TREASURES } from './treasure.js';
 import { trinket } from './trinket.js';
 import { towerArt } from './towers.js';
@@ -38,6 +40,8 @@ const BACK = svg(1180, 620, `<defs><linearGradient id="p" x1="0" y1="0" x2="0" y
 <g stroke="${edge}" stroke-width="3" stroke-linejoin="round">${CURTAIN}<g transform="translate(1180 0) scale(-1 1)">${CURTAIN}</g></g>${wood('M414 82H766', 8)}<circle cx="410" cy="82" r="9" fill="#f4bd38"/><circle cx="770" cy="82" r="9" fill="#f4bd38"/>
 ${wood('M116 432V410M284 432V410', 8)}<path d="M80 408H320V422H80Z" fill="#8a5a38" stroke="${edge}" stroke-width="3"/>
 ${HEARTH}${wood('M13 0V600M1167 0V600')}${wood('M20 176L132 30', 20)}${wood('M0 26H1180', 34)}${LAMP(395)}${LAMP(812)}`);
+/* The same view by day, over the night one. */
+const DAY = svg(260, 300, `<defs><clipPath id="v"><path d="M10 290V110Q10 10 130 10Q250 10 250 110V290Z"/></clipPath><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5db4ee"/><stop offset="1" stop-color="#d8f1ff"/></linearGradient></defs><g clip-path="url(#v)"><rect width="260" height="300" fill="url(#s)"/><circle cx="195" cy="82" r="50" fill="#fff2b0" opacity=".6"/><circle cx="195" cy="82" r="34" fill="#ffd84d"/><g fill="#fff"><path d="M48 116Q50 98 68 100Q78 84 94 98Q114 96 112 116Z"/><path d="M130 150Q132 138 144 140Q152 128 164 138Q178 138 176 150Z" opacity=".9"/></g><path d="M0 240Q80 190 150 220T260 200V300H0Z" fill="#8fcf86"/><path d="M0 260Q100 226 260 262V300H0Z" fill="#5fb56a"/></g><g transform="translate(-460 -90)" stroke="${edge}" stroke-width="3" stroke-linejoin="round">${CURTAIN}<g transform="translate(1180 0) scale(-1 1)">${CURTAIN}</g></g>`);
 const BOARDS = svg(1180, 240, `<rect width="1180" height="240" fill="#8f5f3f"/>${[86, 128, 180].map((y, i) => `<path d="M0 ${y}H1180" stroke="#6b432b" stroke-width="3"/>${upTo(4, j => `<path d="M${(j * 330 + i * 130) % 1180} ${y}V${[128, 180, 240][i]}" stroke="#6b432b" stroke-width="3"/>`)}`).join('')}`);
 /* A low step along the wall, where the treasure stands. The rest of the floor is theirs to fill. */
 const STEP = svg(1180, 76, `<path d="M0 0H1180V54H0Z" fill="#b98558"/><path d="M0 0H1180V7H0Z" fill="#5a3826" opacity=".55"/>${[24, 40].map(y => `<path d="M0 ${y}H1180" stroke="#a06f46" stroke-width="2"/>`).join('')}<path d="M0 54H1180V72H0Z" fill="#6e452d"/><path d="M0 54H1180" stroke="${edge}" stroke-width="4"/><path d="M0 72H1180V76H0Z" fill="#3a2418" opacity=".35"/>`);
@@ -46,10 +50,13 @@ const FLAME = svg(100, 90, '<path d="M50 4Q56 26 74 40Q92 60 78 86H22Q8 62 24 44
 export const scene = new T.Scene(), cam = new T.Camera();
 backdrop(scene, ['#241f4d', '#2d2759', '#241f4d']);
 scene.add(new T.HemisphereLight('#ffffff', '#9a88b0', 1.7)); { const l = new T.DirectionalLight('#fff0cf', 1.5); l.position.set(3, 6, 8); scene.add(l); }
-let clock = 0, shown = -9, frame = ROOM, pan = 0, reach = 0, things = [], here = new T.Group(), flames = [], fire = null, glints = [], fresh = false;
+let clock = 0, shown = -9, frame = ROOM, pan = 0, reach = 0, things = [], here = new T.Group(), flames = [], fire = null, day = null, dark = null, glints = [], fresh = false;
 scene.add(here);
 const ready = (async () => {
+  await bits.ready;
   scene.add(await picture('back', BACK, 1180, 620, 30, { x: 590, y: 620 }), await picture('boards', BOARDS, 1180, 240, 29, { x: 590, y: 824 }), await picture('step', STEP, 1180, 76, 28.5, { x: 590, y: 664 }));
+  day = await picture('day', DAY, 260, 300, 29.95, { x: 590, y: 390 }); day.visible = false; scene.add(day);
+  dark = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshBasicMaterial({ color: '#0d0b2e', transparent: true, opacity: 0, depthTest: false, depthWrite: false })); dark.position.z = -11; dark.renderOrder = 2; dark.visible = false; scene.add(dark);
   fire = await picture('fire', FLAME, 100, 90, 28.4, { x: 1020, y: 588, scale: .8 }); scene.add(fire);
   for (const [x, y, r, o] of [[395, 92, 110, .5], [812, 92, 110, .5], [1020, 560, 170, .6]]) flames.push([glowAt(x, y, 28.2, r, o, scene), o]);
 })();
@@ -62,6 +69,23 @@ const SMALL = .8;                                         // decorations, next t
 /** How far back something stands, by where its foot is. Nearer things are drawn over farther ones. */
 const depthAt = (y, what) => 27 - Math.max(0, y - 380) / 440 * 7 + (what === 'rug' ? 1.4 : 0);  // a rug lies under the rest
 
+/* The pieces that move by themselves, on the picture they belong to and hidden until it's tapped. */
+async function fit(it) {
+  const { t, o } = it, k = 24 / F * it.size; it.parts = {};
+  for (const [name, x, y, w, h, [px, py], inside] of t.parts) {
+    const { map } = (await picture(`${it.sign} ${name}`, `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><g stroke="#fffaf4" stroke-width="3" stroke-linejoin="round">${inside}</g></svg>`, w, h, 24, { x: 0, y: 0 })).children[0].material;
+    const m = new T.Mesh(new T.PlaneGeometry(w * k, h * k).translate((x + w / 2 - px) * k, (py - y - h / 2) * k, 0), flat({ map, transparent: true, depthWrite: false }));
+    const to = (qx, qy) => m.position.set((qx - t.w / 2) * k, (t.h + 4 - qy) * k, .002); to(px, py); m.visible = false; o.children[0].add(m); it.parts[name] = { m, to, px, py, under: /face|hole/.test(name) };
+  }
+}
+/* How they move: p the pieces, k from 0 to 1, n how many times it's been tapped. */
+const show = (...list) => list.forEach(x => { x.m.visible = true; });
+const PIECES = {
+  clock: (p, k) => { const e = k * k * (3 - 2 * k); show(p.face, p.hour, p.minute); p.minute.m.rotation.z = -e * Math.PI * 8; p.hour.m.rotation.z = -e * Math.PI * 2; },
+  desk: (p, k, n) => { const i = n % 4, a = p['drawer' + i], s = Math.min(1, Math.min(k, 1 - k) * 5); show(p['hole' + i], a); a.to(a.px, a.py + s * 13); a.m.scale.setScalar(1 + s * .13); },
+  harp: (p, k, n) => { const t = k * TRICKS.harp[0], line = TUNE[n % TUNE.length], i = Math.min(line.length - 1, Math.floor(t / BEAT)), since = t - i * BEAT, [x, y0, y1] = STRINGS[line[i]]; if (since > .9) return; show(p.string); p.string.m.scale.y = (y1 - y0) / 160; p.string.to(x + Math.sin(since * 75) * 5 * Math.max(0, 1 - since * 1.6), y0); },
+  table: (p, k) => { show(p.cake); p.cake.m.scale.setScalar(Math.max(.001, spring(Math.min(1, k * 7)) * Math.min(1, (1 - k) * 9))); },
+};
 let turn = 0;
 /** Whose cottage it is. */
 export async function dress({ home, gifts, stickers, level }) {
@@ -71,7 +95,7 @@ export async function dress({ home, gifts, stickers, level }) {
   for (const [kind, sign] of Object.entries(PLACES)) {
     const [x, y, s] = STAND[kind], t = thing(sign), d = depthAt(y), own = have.has(sign);
     const c = await picture((own ? '' : 'faint ') + sign, own ? page(t) : faint(t), t.w + 8, t.h + 8, d, { x, y: y + 4, scale: s });
-    next.add(c); if (own) list.push({ o: c, sign, x, y, t, size: s, what: 'place' });
+    next.add(c); if (own) list.push({ o: c, sign, x, y, t, size: s, what: 'place', kind });
     if (own) TREASURES.filter(n => kindOf(n) === kind).forEach((name, i) => {  // each treasure has its own spot, found or not
       if (!kept.includes(name)) return;
       const [px, py] = SPOTS[t.what][i], g = trinket(name), tall = { gem: 24, egg: 26, cup: 26, coin: 34, ring: 4, wand: 18, crown: 16 }[kind], k = .8;
@@ -90,11 +114,11 @@ export async function dress({ home, gifts, stickers, level }) {
     if (lead) first.add(t.what);
     const at = put ? [g.x, g.y] : lead ? home : MORE[i % MORE.length].map((v, j) => v - Math.floor(i / MORE.length) * (j ? 9 : 34)); if (!put && !lead) i++;
     const o = await picture(g.sign, page(t), t.w + 8, t.h + 8, 24, { x: at[0], y: at[1] + 4, scale: t.size * SMALL });
-    next.add(o); list.push({ o, sign: g.sign, x: at[0], y: at[1], free: true, t, size: t.size * SMALL, what: t.what });
+    const it = { o, sign: g.sign, x: at[0], y: at[1], free: true, t, size: t.size * SMALL, what: t.what }; if (t.parts) await fit(it); next.add(o); list.push(it);
   }
   if (my !== turn) return;                               // someone else's by now
   next.add(heap(home.filter(t => !kept.includes(t)), 96, 780, 20, 150));
-  scene.remove(here); here = next; scene.add(here); things = list; things.filter(it => it.free).forEach(stand); glints = shine; fresh = news;
+  scene.remove(here); here = next; scene.add(here); bits.clear(here); things = list; things.filter(it => it.free).forEach(stand); glints = shine; fresh = news;
 }
 /** They've looked at their new stickers, so the book stops sparkling. */
 export function looked() { fresh = false; }
@@ -122,14 +146,14 @@ const tops = () => [...LEDGES, ...things.filter(i => TABLES.includes(i.what)).ma
 /** The top it's standing on, if it is. */
 const restOn = it => (SMALLS.includes(it.what) ? tops().find(s => s.it !== it && Math.abs(it.x - s.x) <= s.half && Math.abs(it.y - s.y) < 2) : null);
 const depthOf = it => { const s = restOn(it); return s?.it ? depthAt(s.it.y, 'table') - .05 : depthAt(it.y, it.what); };
-function stand(it) { const d = depthOf(it); it.o.position.copy(place(it.x, it.y + 4, d)); it.o.scale.setScalar(d / it.o.userData.d); it.o.children[0].renderOrder = -d; }
+function stand(it) { const d = depthOf(it); it.o.position.copy(place(it.x, it.y + 4, d)); it.o.scale.setScalar(d / it.o.userData.d); it.o.children[0].renderOrder = -d; it.o.userData.now = d; }
 /** The nearest thing at a spot on the screen, if any. */
 function under(u, v) {
   const [x, y] = spot(u, v), pad = 12;
   return things.filter(i => Math.abs(x - i.x) < i.t.w * i.size / 2 + pad && y < i.y + pad && y > i.y - i.t.h * i.size - pad).sort((a, b) => depthOf(a) - depthOf(b))[0] ?? null;
 }
 /** A finger went down. True if it's on something that can be moved. */
-export function grab(u, v) { const it = under(u, v); if (!it?.free) return false; const [x, y] = spot(u, v); const on = TABLES.includes(it.what) ? things.filter(o => o.free && restOn(o)?.it === it) : []; lift = { it, on, dx: it.x - x, dy: it.y - y, moved: false, from: [x, y] }; return true; }
+export function grab(u, v) { const it = bits.bubbleAt(...spot(u, v)) ? null : under(u, v); if (!it?.free) return false; const [x, y] = spot(u, v); const on = TABLES.includes(it.what) ? things.filter(o => o.free && restOn(o)?.it === it) : []; lift = { it, on, dx: it.x - x, dy: it.y - y, moved: false, from: [x, y] }; return true; }
 export function carry(u, v) {
   const [x, y] = spot(u, v), { it } = lift;
   if (!lift.moved && Math.hypot(x - lift.from[0], y - lift.from[1]) < 12) return;
@@ -148,44 +172,78 @@ export function letGo() {
   it.y = to; [it, ...on].forEach(stand);
   return { put: [it, ...on].map(o => ({ sign: o.sign, x: o.x, y: o.y })), fell };
 }
-/** Tapped: it does its trick. Returns what it is, for its sound, or null. */
-export function tap(u, v) { const it = under(u, v); if (!it) return null; it.trick = clock; if (LIGHTS.includes(it.what)) it.lit = !it.lit; return it.what; }
+/** Tapped: it does its trick, and may set off something else. Returns { what, n } for its sound: n is how many times it's been
+    tapped. For a treasure place, kind too: which treasure is in it. Null if there's nothing there. */
+export function tap(u, v, calm) {
+  const bubble = bits.bubbleAt(...spot(u, v)); if (bubble) { bits.pop(bubble); return { what: 'bubble' }; }
+  const it = under(u, v); if (!it) return null;
+  const { t, what } = it;
+  if (what === 'place') { it.trick = clock; return { what: t.what, kind: it.kind }; }
+  if (what === 'harp' && clock - it.trick < TRICKS.harp[0] - .3) return null;  // let it finish its line
+  it.trick = clock; it.n = (it.n ?? -1) + 1; if (LIGHTS.includes(what)) it.lit = !it.lit;
+  if (what === 'fan') { bits.blow(); for (const o of things) if (o.what === 'candle' && o.lit) { o.lit = false; if (!calm) later(.5, () => bits.burst('candle', spotOn(o), depthOf(o), o.size, o.t, 0, false)); } }
+  if (!calm) {
+    if (what === 'jug') for (const o of things) if (o.what === 'plant' || o.what === 'vase') later(.9, () => { o.trick = clock; });     // a drink for the flowers
+    if (what === 'bell') for (const o of things) if (o.free && o !== it) o.hop = clock + .1 + Math.hypot(o.x - it.x, o.y - it.y) / 900;       // everything jumps as it hears it
+    if (what in SPELL) SPELL[what] = clock;
+    if (what !== 'book') bits.burst(what, spotOn(it), depthOf(it), it.size, t, it.n, it.lit);
+  }
+  return { what, n: it.n };
+}
+/* What changes the whole room for a while: the clock brings the day and takes it away again, the bed brings the dark, and
+   the moon makes everything float. When each began. */
+const SPELL = { clock: -99, bed: -99, moon: -99 }, LASTS = { clock: 6, bed: 5, moon: 5 };
+/** How strong it is now, from 0 to 1. */
+const spell = what => { const k = (clock - SPELL[what]) / LASTS[what]; return k > 0 && k < 1 ? Math.min(1, k * 5, (1 - k) * 5) : 0; };
+/** A spot in its picture, as one in the room. */
+const spotOn = it => (x, y) => [it.x + (x - it.t.w / 2) * it.size, it.y + (y - it.t.h) * it.size];
+let soon = [];
+const later = (secs, f) => { const list = things; soon.push([clock + secs, () => { if (list === things) f(); }]); };
 
 const hop = k => Math.abs(Math.sin(k * Math.PI)) * (1 - k * .3);
 /* Each trick moves a card for a while: p its picture, k from 0 to 1, u a page pixel there. */
 const TRICKS = {
-  clock: [1.8, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 6) * .05 * (1 - k); }], bell: [1.6, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 7) * .3 * (1 - k); }],
+  clock: [6, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 24) * .03; }], bell: [1.6, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 7) * .3 * (1 - k); }],
   ball: [1.1, (p, k, u) => { p.position.y = Math.abs(Math.sin(k ** .7 * Math.PI * 4)) * (1 - k) * 170 * u; }], drum: [.75, (p, k) => { p.scale.y = 1 - Math.abs(Math.sin(k * Math.PI * 4)) * .13; }],
   kite: [2.2, (p, k, u) => { p.position.set(Math.sin(k * Math.PI * 2) * 130 * u, Math.sin(k * Math.PI) * 150 * u, 0); p.rotation.z = -Math.cos(k * Math.PI * 2) * .35 * Math.sin(k * Math.PI); }],
-  bed: [.8, (p, k) => { p.scale.y = 1 + Math.sin(k * Math.PI * 5) * .1 * (1 - k); }], plant: [1.3, (p, k) => { const s = Math.sin(k * Math.PI); p.scale.set(1 + s * .12, 1 + s * .35, 1); }],
-  rug: [1.5, (p, k, u) => { p.position.y = Math.sin(k * Math.PI) * 70 * u; p.rotation.z = Math.sin(k * Math.PI * 4) * .08; }], lamp: [.3, (p, k) => { p.scale.y = 1 - Math.sin(k * Math.PI) * .05; }],
+  bed: [5, (p, k) => { p.scale.y = 1 + Math.sin(k * Math.PI * 8) * .035 * Math.min(1, (1 - k) * 4); }], plant: [2.4, (p, k) => { const s = Math.sin(Math.min(1, k * 1.6) * Math.PI / 2) * Math.min(1, (1 - k) * 5); p.scale.set(1 + s * .3, 1 + s * .7, 1); p.rotation.z = Math.sin(k * Math.PI * 6) * .05 * s; }],
+  rug: [5, (p, k, u) => { const a = k * Math.PI * 2, s = Math.sin(k * Math.PI); p.position.set(Math.sin(a) * 330 * u, Math.min(1, s * 1.5) * 330 * u + Math.sin(a * 3) * 34 * u, 0); p.rotation.z = -Math.cos(a) * .22 * s; }], lamp: [.3, (p, k) => { p.scale.y = 1 - Math.sin(k * Math.PI) * .05; }],
   book: [.35, (p, k) => { p.scale.setScalar(1 + Math.sin(k * Math.PI) * .08); }],
   place: [.7, (p, k) => { p.scale.setScalar(1 + Math.sin(k * Math.PI) * .05); }],
-  chair: [1.2, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 4) * .12 * (1 - k); }], table: [.8, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 6) * .03 * (1 - k); p.scale.y = 1 - Math.sin(k * Math.PI) * .06; }],
+  chair: [1.2, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 4) * .12 * (1 - k); }], table: [4, (p, k) => { const q = Math.min(1, k * 5); p.scale.y = 1 - Math.sin(q * Math.PI) * .08; }],
   bench: [.8, (p, k) => { p.scale.y = 1 + Math.sin(k * Math.PI * 5) * .1 * (1 - k); }], vase: [1.3, (p, k) => { const s = Math.sin(k * Math.PI); p.scale.set(1 + s * .06, 1 + s * .2, 1); p.rotation.z = Math.sin(k * Math.PI * 4) * .06 * (1 - k); }],
-  candle: [.3, (p, k) => { p.scale.y = 1 - Math.sin(k * Math.PI) * .05; }], star: [1.6, (p, k) => { p.scale.x = Math.cos(k * k * Math.PI * 4); }], moon: [1.8, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 5) * .16 * (1 - k); }],
+  candle: [.3, (p, k) => { p.scale.y = 1 - Math.sin(k * Math.PI) * .05; }], star: [1.6, (p, k) => { p.scale.x = Math.cos(k * k * Math.PI * 4); }], moon: [5, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 5) * .16 * (1 - k); }],
   flag: [1.6, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 5) * .12 * (1 - k); p.scale.x = 1 - Math.abs(Math.sin(k * Math.PI * 3)) * .12 * (1 - k); }], desk: [.8, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 6) * .03 * (1 - k); p.scale.y = 1 - Math.sin(k * Math.PI) * .06; }],
   jug: [1.3, (p, k, u) => { const s = Math.sin(k * Math.PI); p.rotation.z = s * .5; p.position.y = s * 26 * u; }],
-  pot: [1.4, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 10) * .05 * (1 - k); p.scale.y = 1 + Math.abs(Math.sin(k * Math.PI * 5)) * .06 * (1 - k); }], harp: [1.6, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 4) * .07 * (1 - k); }],
+  pot: [1.4, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 10) * .05 * (1 - k); p.scale.y = 1 + Math.abs(Math.sin(k * Math.PI * 5)) * .06 * (1 - k); }], harp: [6 * BEAT + 1, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 7) * .03; }],
   fan: [1.6, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 6) * .22 * (1 - k * .6) * Math.min(1, (1 - k) * 4); }],
   pet: [.9, (p, k, u) => { const h = hop((k * 2) % 1) * (k < 1 ? 1 : 0); p.position.y = h * 60 * u; p.scale.set(1 + (.5 - h) * .1, 1 - (.5 - h) * .1, 1); }],
 };
 function perform(it, calm) {
-  const [p] = it.o.children, [secs, move] = TRICKS[it.what] ?? TRICKS.pet, k = it.trick === undefined ? 1 : Math.min(1, (clock - it.trick) / secs), u = it.o.userData.d / F;
+  const [p] = it.o.children, [secs, move] = TRICKS[it.what] ?? TRICKS.pet, k = it.trick === undefined ? 1 : Math.min(1, Math.max(0, clock - it.trick) / secs), u = it.o.userData.d / F;
   p.position.set(0, 0, 0); p.rotation.z = 0; p.scale.set(1, 1, 1);
   if (k < 1 && !calm) move(p, k, u);
+  if (it.free) p.renderOrder = it.what === 'rug' && k < 1 && !calm ? 1 : -it.o.userData.now;                      // a flying one goes over everything
+  if (it.free && !calm) {
+    const f = spell('moon'), h = (clock - it.hop) / .55; if (h > 0 && h < 1) p.position.y += Math.sin(h * Math.PI) * 54 * u;
+    if (f && it.what !== 'moon') { p.position.y += f * (46 + (it.x * 7 % 60) + Math.sin(clock * 2 + it.x) * 14) * u; p.rotation.z += Math.sin(clock * 1.3 + it.y) * .14 * f; }
+  }
+  if (it.parts) { for (const q of Object.values(it.parts)) { q.m.visible = false; q.m.renderOrder = p.renderOrder + (q.under ? .01 : .02); } if (k < 1 && !calm) PIECES[it.what](it.parts, k, it.n); }
   if (it.drop) { const f = Math.min(1, (clock - it.drop.at) / .35); p.position.y += (it.y - it.drop.from) * (1 - f * f) * u; if (f === 1) it.drop = null; }
   if (lift?.it === it && lift.moved) p.scale.multiplyScalar(1.07);
-  if (LIGHTS.includes(it.what)) { it.shine ??= glowAt(705, -169, 1, 1, 0, it.o); it.shine.position.set(0, (it.t.h - (it.what === 'lamp' ? 60 : 36)) * it.size * u, .02); it.shine.scale.setScalar((it.what === 'lamp' ? 420 : 260) * it.size * u); it.shine.renderOrder = p.renderOrder + .5; it.shine.material.opacity += ((it.lit ? .85 : 0) - it.shine.material.opacity) * .2; }
+  if (LIGHTS.includes(it.what)) { it.shine ??= glowAt(705, -169, 1, 1, 0, it.o); it.shine.position.set(0, (it.t.h - (it.what === 'lamp' ? 60 : 36)) * it.size * u, .02); it.shine.scale.setScalar((it.what === 'lamp' ? 420 : 260) * it.size * u); it.shine.renderOrder = spell('bed') ? 2.5 : p.renderOrder + .5; it.shine.material.opacity += ((it.lit ? .85 : 0) - it.shine.material.opacity) * .2; }
 }
 
 export function tick(dt, calm) {
   clock += dt;
   const t = clock - shown;
   things.forEach(({ o }, i) => { o.rotation.x = -Math.PI / 2 * (1 - spring((t - .1 - Math.min(i, 12) * .06) / .55)); });
-  flames.forEach(([f, o], i) => { f.material.opacity = calm ? o : o + Math.sin(clock * 2.3 + i * 2) * .06; });
+  flames.forEach(([f, o], i) => { f.material.opacity = (calm ? o : o + Math.sin(clock * 2.3 + i * 2) * .06) * (1 - spell('clock') * .7); f.renderOrder = spell('bed') ? 2.4 : -28.2; });
+  if (day) { const a = spell('clock'); day.visible = a > 0; day.children[0].material.opacity = a; const b = spell('bed'); dark.visible = b > 0; dark.material.opacity = b * .66; }
   if (fire && !calm) fire.children[0].scale.set(1 + Math.sin(clock * 7) * .05, 1 + Math.sin(clock * 9.3) * .08 + Math.sin(clock * 5.1) * .06, 1);
   glints.forEach((g, i) => { g.visible = fresh && t > .8; g.scale.setScalar(calm ? 1 : .55 + .45 * Math.sin(clock * 2.6 + i * 2.1)); });  // a new sticker in the book
+  if (soon.length) { const now = soon.filter(([at]) => at <= clock); soon = soon.filter(([at]) => at > clock); now.forEach(([, f]) => f()); }
   for (const it of things) perform(it, calm);
+  bits.tick(dt);
   aim(cam, frame);
 }

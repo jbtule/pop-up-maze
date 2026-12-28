@@ -14,6 +14,8 @@ import { leaning } from './tilt.js';
 import * as hill from './hill.js';
 import * as tower from './tower.js';
 import * as cottage from './cottage.js';
+import * as hoard from './hoard.js';
+import { PLACES } from './gifts.js';
 import { towers } from './towers.js';
 import { offerShare, pictureOfMap } from './share.js';
 import { openBook, fly, stickersFor } from './book.js';
@@ -400,8 +402,21 @@ for (const end of ['pointerup', 'pointercancel']) gl.domElement.addEventListener
   if (e.pointerId !== held?.id) return;
   const moved = held.thing && cottage.letGo(), far = held.far; held = null;
   if (moved) { for (const m of moved.put) me.put(m.sign, m.x, m.y); if (moved.fell) setTimeout(sfx.thud, 300); else sfx.thud(); }
-  else if (!far && end === 'pointerup') { const what = cottage.tap(...at(e)); if (what) sfx.tapped(what); if (what === 'book') setTimeout(() => { if (place === cottage) openBook(me, calm, cottage.looked); }, calm ? 0 : 250); }
+  else if (!far && end === 'pointerup') { const hit = cottage.tap(...at(e), calm); if (hit) sfx.tapped(hit.what, hit.n); if (hit?.kind) lookIn(hit.kind); if (hit?.what === 'book') setTimeout(() => { if (place === cottage) openBook(me, calm, cottage.looked); }, calm ? 0 : 250); }
 });
+// Into a treasure place, to see everything they have of that kind, and back to the room
+async function lookIn(kind) {
+  if (place !== cottage || !me.home.some(t => t.endsWith(' ' + kind))) return;
+  const fade = (f, secs) => calm || during(secs, k => { gl.domElement.style.opacity = f(k); });
+  $('inside').hidden = true; await fade(k => 1 - k, .25);
+  $('kind').textContent = PLACES[kind]; $('tally').replaceChildren(...hoard.countOf(me.home, kind).map(({ name, n }) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = n; li.append(b, ' ' + name + (n > 1 ? 's' : '')); return li; }));
+  outside(hoard); hoard.open(me.home, kind, calm, v => sfx.clink(kind, Math.min(1, v / 20))); $('hoard').hidden = false; fade(k => k, .25);
+}
+$('back').onclick = async () => { $('hoard').hidden = true; sfx.unfold(); outside(cottage); $('inside').hidden = false; if (!calm) during(.25, k => { gl.domElement.style.opacity = k; }); };
+let finger = null;
+gl.domElement.addEventListener('pointerdown', e => { if (place !== hoard || finger !== null) return; finger = e.pointerId; gl.domElement.setPointerCapture(finger); hoard.down(...at(e)); });
+gl.domElement.addEventListener('pointermove', e => { if (e.pointerId === finger) hoard.move(...at(e)); });
+for (const end of ['pointerup', 'pointercancel']) gl.domElement.addEventListener(end, e => { if (e.pointerId !== finger) return; finger = null; if (hoard.up()) sfx.tapped('gem'); });
 function play() { dropRoom(now); now = null; drop(hall); hall = null; $('clue').textContent = ''; say(me.run ? 'Unfolding your labyrinth' : 'Unfolding the labyrinth'); fresh = true; begin(); }
 // Only while they're choosing: everything is saved, so whoever plays next can start from here.
 $('rest').onclick = () => { if (busy) return; busy = true; resting(false); hush(); $('paths').innerHTML = ''; sfx.unfold(); welcome(false); };
@@ -427,6 +442,7 @@ function size() {
   if (place === tower) { tower.resize(w, h); labels(); }
   if (place === hill) { hill.resize(w, h); const [x, y] = hill.gate(); $('go').style.left = x * 100 + '%'; $('go').style.top = `min(${y * 100}%, 100% - 78px)`; const [dx, dy] = hill.door(); $('in').style.left = dx * 100 + '%'; $('in').style.top = `min(${dy * 100}%, 100% - 120px)`; }
   if (place === cottage) cottage.resize(w, h);
+  if (place === hoard) hoard.resize(w, h);
   cam.fov = Math.min(82, 2 * Math.atan(Math.tan(37 * Math.PI / 180) / a) * 180 / Math.PI);
   cam.updateProjectionMatrix();
 }

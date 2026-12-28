@@ -169,7 +169,15 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
 - **Decorations** are free-form: as many as they like, anywhere, moved any time. A clock, a bell, a star, a moon, a flag or a fan can hang on
   the wall; anything else drops to the floor. Small things (a vase, a candle) can stand on a table, a desk, the mantel or the windowsill,
   and what's on a table moves with it. Each kind has its own place to start, so a new gift arrives somewhere sensible. Each does
-  something small when tapped, found out only at home: the lamp lights, a chair rocks, the flowers stretch.
+  something when tapped, found out only at home (`js/bits.js`). The harp plays a tune, a line for each tap (`js/tune.js`). The pot blows
+  big bubbles that float around the room until they're popped. The rug flies. Some change the whole room for a few seconds: the clock
+  brings the day, the bed brings the dark, the moon makes everything float, the bell makes everything hop. Some set off others: the jug
+  makes the plants grow, the fan blows out the candles and pushes the bubbles. It all goes back where it was. With reduced motion there
+  are only the sounds, and lights still go on and off.
+- **Tapping a treasure place opens a screen of its own** (`js/hoard.js`) with all the treasure of that kind they ever brought home in one
+  pile, one for each found (up to 140), and how many of each. They can drag it, throw it, tap one to make it jump, and tip the device to
+  slide it about. It's only for looking at and playing with: nothing there can be spent or lost. With reduced motion the pile is already
+  settled and doesn't tip.
 - **Gifts are things for a house:** rugs, lamps, chairs, vases, a harp. No toys, and nobody from the labyrinth, where the animals live. One
   given before this was decided is still theirs.
 - **Gifts come from the enchantress** (below). Solving her labyrinth earns one, chosen by the player.
