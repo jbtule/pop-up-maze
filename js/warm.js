@@ -20,7 +20,7 @@ export async function warm(maze) {
   for (const name of TREASURES) rest.add(trinket(name));
   const page = book({ at: V(0, 0, 0), heading: 0 }, 20, () => {});
   page.show(.5);
-  sets.push(rest, court(V(0, 0, 0), 0, 0).set, page.set);
+  sets.push(rest, ...[1, 2, 3, 4].map(n => court(V(0, 0, 0), 0, 0, n).set), page.set);
   for (const s of sets) { s.visible = false; s.traverse(o => { o.frustumCulled = false; }); }
   await Promise.race([gl.compileAsync(scene, cam), wait(4000)]);
   for (const s of sets) { s.visible = true; await frame(); await frame(); s.visible = false; }  // a few at a time, so a tap still lands

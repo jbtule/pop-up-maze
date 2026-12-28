@@ -7,6 +7,7 @@ import { PLACES, kindOf } from './gifts.js';
 import { BOOK, SPOTS, thing } from './things.js';
 import { TREASURES } from './treasure.js';
 import { trinket } from './trinket.js';
+import { towerArt } from './towers.js';
 
 const ROOM = [0, 0, 1180, 820], FLOOR = 588;            // the page is the room; the floor starts here
 /** Where each place stands: the middle of its foot. The crowns are in the middle; the shelf and the rack hang on the wall. */
@@ -18,7 +19,7 @@ const PANES = Array.from({ length: 9 }, (_, i) => `M${420 + i * 44} 90L${420 + i
 const BACK = `<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="620" viewBox="0 0 1180 620"><defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ab8c"/><stop offset="1" stop-color="#eed9b6"/></linearGradient><clipPath id="w"><path d="M470 380V200Q470 100 590 100Q710 100 710 200V380Z"/></clipPath></defs>
 <rect width="1180" height="620" fill="url(#p)"/>
 <path d="M0 500H1180V590H0Z" fill="#a9a3c0"/>${Array.from({ length: 34 }, (_, i) => `<rect x="${(i % 17) * 72 - (i > 16 ? 34 : 4) + (i * 7) % 9}" y="${i > 16 ? 546 : 504}" width="${58 + (i * 5) % 9}" height="37" rx="12" fill="${['#8d88ab', '#b9b4cf', '#9c97b8'][i % 3]}"/>`).join('')}
-<g clip-path="url(#w)"><rect x="460" y="90" width="260" height="300" fill="#262a63"/><circle cx="655" cy="172" r="34" fill="#fff1c4"/><path d="M460 330Q540 280 610 310T720 290V390H460Z" fill="#5d5fa8"/><path d="M540 322V236H568V322Z" fill="#e2b58a"/><path d="M530 238L554 186L578 238Z" fill="#d6453f"/><path d="M549 246H559V262H549Z" fill="#ffd876"/><path d="M460 350Q560 316 720 352V390H460Z" fill="#3c7566"/><g stroke="#8a6a4a" stroke-width="3" opacity=".55" fill="none">${PANES}</g></g>
+<g clip-path="url(#w)"><rect x="460" y="90" width="260" height="300" fill="#262a63"/><circle cx="655" cy="172" r="34" fill="#fff1c4"/><path d="M460 330Q540 280 610 310T720 290V390H460Z" fill="#5d5fa8"/><path d="M460 350Q560 316 720 352V390H460Z" fill="#3c7566"/><g stroke="#8a6a4a" stroke-width="3" opacity=".55" fill="none">${PANES}</g></g>
 <path d="M470 380V200Q470 100 590 100Q710 100 710 200V380Z" fill="none" stroke="${edge}" stroke-width="24"/><path d="M470 380V200Q470 100 590 100Q710 100 710 200V380Z" fill="none" stroke="${beam}" stroke-width="17"/>${wood('M446 390H734', 18)}
 ${wood('M13 0V600M1167 0V600')}${wood('M20 210L170 30M1160 210L1010 30', 20)}${wood('M0 26H1180', 34)}${wood('M0 494H1180', 12)}</svg>`;
 const BOARDS = `<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="240" viewBox="0 0 1180 240"><rect width="1180" height="240" fill="#8f5f3f"/><path d="M0 0H1180V8H0Z" fill="#5a3826"/>${[34, 74, 122, 178].map((y, i) => `<path d="M0 ${y}H1180" stroke="#6b432b" stroke-width="3"/>${[0, 1, 2, 3].map(j => `<path d="M${(j * 330 + i * 130) % 1180} ${y}V${[74, 122, 178, 240][i]}" stroke="#6b432b" stroke-width="3"/>`).join('')}`).join('')}</svg>`;
@@ -43,7 +44,7 @@ const depthAt = (y, what) => 27 - Math.max(0, y - 380) / 440 * 7 + (what === 'ru
 
 let turn = 0;
 /** Whose cottage it is. */
-export async function dress({ home, gifts, stickers }) {
+export async function dress({ home, gifts, stickers, level }) {
   const my = ++turn, next = new T.Group(), list = [];
   await ready;
   const have = new Set(gifts.map(g => g.sign)), kept = home.filter(t => have.has(PLACES[kindOf(t)]));
@@ -57,6 +58,7 @@ export async function dress({ home, gifts, stickers }) {
       g.scale.multiplyScalar(k * d / 20); g.position.copy(place(x + (px - t.w / 2) * s, y + (py - t.h - tall) * s, d - .4)); next.add(g);
     });
   }
+  next.add(await picture('view' + level, `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="148" viewBox="0 -1 30 49.3">${towerArt(level, '#efe8f4', 1.3)}</svg>`, 90, 148, 29.9, { x: 548, y: 346 }));  // the tower, out of the window
   const d = depthAt(382), o = await picture('book', page(BOOK), BOOK.w + 8, BOOK.h + 8, d, { x: 652, y: 386, scale: .92 });
   next.add(o); list.push({ o, x: 652, y: 382, t: BOOK, size: .92, what: 'book' });
   const shine = await Promise.all([[592, 316, 1], [704, 306, 1.25], [606, 390, .7]].map(async ([x, y, scale]) => { const g = await picture('glint', GLINT, 60, 60, d - .5, { x, y, scale }); next.add(g); return g.children[0]; }));

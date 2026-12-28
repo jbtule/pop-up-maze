@@ -186,6 +186,8 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
 - **How hard a maze was** shows as a row of four fairy tale towers, each grander than the last, filled in up to its level
   (`js/towers.js`): on every map in the book, the finish card, shared pictures, and the corner of the magic map while they
   play. Each harder maze's sticker is its own tower: a stone keep, an onion dome, a castle of spires.
+  The real tower matches: on the hill (`art/tower*.svg`), out of the cottage window, at the center (`js/spires.js`), and her room
+  inside (`js/rooms.js`). So choosing a harder maze puts a grander tower on the hill. The labyrinth itself stays the same.
 - **Stickers** (`js/stickers.js`, pictures in `js/stickerart.js`) are on the book's other page: the ones they have in full color, the rest
   as faint outlines with the name underneath, to read. The first map, and 5, 10 and 25; a gold star; all three of a kind
   of treasure, seven of those; finishing at each harder level; and finishing after three or more wrong paths. Never taken away.
