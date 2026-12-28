@@ -4,7 +4,7 @@
 import { CELL } from './maze.js';
 import { clock } from './paper.js';
 import { ENTRY, ahead, placeRoom } from './lines.js';
-import { parts, drawParts, marker, thereAndBack, GOLD } from './plan.js';
+import { parts, drawParts, inkParts, marker, thereAndBack, GOLD } from './plan.js';
 import { markTreasure } from './trinket.js';
 
 const SEE = 10, FINE = 16;                               // how far around them it uncovers; page pixels to a unit
@@ -60,7 +60,7 @@ function uncover(x, z, r) {
   const near = b => b.x1 > x - r && b.x0 < x + r && b.z1 > z - r && b.z0 < z + r, get = k => open.flatMap(p => p[k].filter(near).map(b => b.pts)), S = spot.width;
   sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, S, S);
   sg.setTransform(FINE, 0, 0, FINE, S / 2 - x * FINE, S / 2 - z * FINE);
-  drawParts(sg, { halls: get('halls'), floors: get('floors') });
+  inkParts(sg, { halls: get('halls'), floors: get('floors') });
   const g = sg.createRadialGradient(x, z, r * .45, x, z, r);
   g.addColorStop(0, '#000'); g.addColorStop(1, '#0000');
   sg.globalCompositeOperation = 'destination-in'; sg.fillStyle = g; sg.fillRect(x - SEE, z - SEE, SEE * 2, SEE * 2);
@@ -76,7 +76,7 @@ function fadeAhead(way, me, alpha) {
   g2.globalCompositeOperation = 'destination-out'; g2.globalAlpha = alpha; g2.fillStyle = '#000'; g2.fillRect(-1.75, -1.8, 3.5, 1.8);
   g2.globalCompositeOperation = 'source-over'; g2.globalAlpha = alpha * inkFade;
   const band = (rgb, x, w) => { const g = g2.createLinearGradient(0, -.6, 0, -4.2); g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(1, `rgba(${rgb},0)`); g2.fillStyle = g; g2.fillRect(x, -4.2, w, 4.25); };
-  band('253,241,208', -1.25, 2.5); band('63,38,20', -1.65, .4); band('63,38,20', 1.25, .4);
+  band('244,226,181', -1.25, 2.5); band('52,33,22', -1.68, .43); band('52,33,22', 1.25, .43);
   g2.restore();
 }
 
@@ -105,4 +105,15 @@ export function drawMap(me, whole = 0) {
   marker(g2, ink.map(([x, z]) => ({ x, z })), GOLD, 1.05 + whole * .6);
   for (const [x, z, name, spent] of gems) { g2.save(); g2.translate(x, z); markTreasure(g2, name, spent, .22); g2.restore(); }
   g2.fillStyle = '#c22f28'; g2.strokeStyle = '#fff6de'; g2.lineWidth = .35; g2.beginPath(); g2.arc(me.x, me.z, .95, 0, 7); g2.fill(); g2.stroke(); g2.globalAlpha = 1;
+  g2.setTransform(d, 0, 0, d, 0, 0); softEdges(w, h, Math.min(w, h) * (.2 - .13 * whole));
+}
+/** Fades the drawing out toward the edges of the sheet, over the last s of it, so it isn't cut off in a line. */
+function softEdges(w, h, s) {
+  g2.globalCompositeOperation = 'destination-out';
+  for (const [x, y, u, v] of [[0, 0, 1, 0], [w, 0, -1, 0], [0, 0, 0, 1], [0, h, 0, -1]]) {
+    const g = g2.createLinearGradient(x, y, x + u * s, y + v * s);
+    for (const [at, a] of [[0, 1], [.12, .96], [.35, .7], [.65, .26], [.88, .04], [1, 0]]) g.addColorStop(at, `rgba(0,0,0,${a})`);
+    g2.fillStyle = g; g2.fillRect(u < 0 ? w - s : 0, v < 0 ? h - s : 0, u ? s : w, v ? s : h);
+  }
+  g2.globalCompositeOperation = 'source-over';
 }

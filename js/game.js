@@ -21,6 +21,7 @@ import { openProgress } from './progress.js';
 import { trinket, inkTrinket } from './trinket.js';
 import { warm } from './warm.js';
 import { drawCard } from './card.js';
+import { dress, parchment, roll } from './parchment.js';
 import { ready as readyToSay, read, speak, quiet, hush, saveVoice } from './voice.js';
 import { LINES, lineFor } from './spoken.js';
 import { onlyLiked } from './clue.js';
@@ -34,6 +35,7 @@ const RULES = 'Read the map. Tap a path.';
 const say = t => { $('note').textContent = t; };
 
 /* ---- the next maze is always being planned, so a reset never waits ---- */
+dress($('paper')); dress(document.querySelector('#card section'), parchment, 0); document.querySelectorAll('.roll').forEach(r => dress(r, roll));
 const worker = new Worker(new URL('./maze-worker.js', import.meta.url), { type: 'module' });
 let seed = new URLSearchParams(location.search).get('seed'); // for testing: the same mazes every time
 if (seed !== null) seed = +seed;
