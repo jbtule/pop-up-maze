@@ -4,7 +4,7 @@ import * as T from 'three';
 import { F, MY, aim, backdrop, card, flat, frameOf, glow, glowAt, land, place, spring } from './diorama.js';
 import { seeded } from './maze.js';
 import { heap } from './heap.js';
-import { ask, leaning } from './tilt.js';
+import { ask, leaning, ownSwing } from './tilt.js';
 
 const EYE = 18, SIDE = 20, NEAR = 25.4, N = 21, CELL = SIDE / N, TALL = .62;  // the labyrinth: how far down it is, its size, and its walls'
 const WIDE = [0, 0, 1180, 820], HIGH = [196, 40, 1214, 1230];  // the part of the page to show on a wide screen and on a tall one
@@ -21,14 +21,14 @@ backdrop(scene, ['#15183f', '#3c4088', '#6a64a8']);
 scene.add(new T.HemisphereLight('#ffffff', '#8f86c8', 1.5)); { const l = new T.DirectionalLight('#fff0cf', 1.6); l.position.set(3, 6, 8); scene.add(l); }
 const shine = (x, y, d, r, opacity, to = scene) => glowAt(x, y, d, r, opacity, to);
 
-/* What hangs from above: o on its string at x, with y its middle, d away. pace: how quickly it swings. It turns about the top of
+/* What hangs from above: o on its string at x, with y its middle, d away. own: how it swings (js/tilt.js). It turns about the top of
    the screen, wherever that is, so its string always points the way it's hanging. */
-function hang(o, x, y, d, r, pace) { hung.push({ o, x, y, d, r, pace, from: o.position.clone(), at: 0, speed: 0 }); }
+function hang(o, x, y, d, r, own) { hung.push({ o, x, y, d, r, ...own, from: o.position.clone(), at: 0, speed: 0 }); }
 function swing(dt, calm) {
   const down = calm ? 0 : leaning();
   for (const h of hung) {
-    for (let t = Math.min(dt, .1); t > 0; t -= .016) { const s = Math.min(t, .016); h.speed += ((down - h.at) * h.pace * h.pace - h.speed * h.pace * .28) * s; h.at += h.speed * s; }
-    const a = calm ? 0 : h.at + Math.sin(clock * .7 + h.x) * .02, top = place(h.x, Math.min(frame[1], h.y - 60) - 10, h.d), dx = h.from.x - top.x, dy = h.from.y - top.y;
+    for (let t = Math.min(dt, .1); t > 0; t -= .016) { const s = Math.min(t, .016); h.speed += ((down * h.follow - h.at) * h.pace * h.pace - h.speed * h.pace * h.ease) * s; h.at += h.speed * s; }
+    const a = calm ? 0 : h.at + Math.sin(clock * h.pace * .2 + h.x) * .03, top = place(h.x, Math.min(frame[1], h.y - 60) - 10, h.d), dx = h.from.x - top.x, dy = h.from.y - top.y;
     h.o.rotation.z = a; h.o.position.set(top.x + dx * Math.cos(a) - dy * Math.sin(a), top.y + dx * Math.sin(a) + dy * Math.cos(a), h.from.z);
   }
 }
@@ -42,10 +42,10 @@ export function nudge(u, v) {
   return hit.x === 716 ? 'moon' : 'star';
 }
 const star = new T.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? .42 : 1, a = i * Math.PI / 5; star[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); }
-for (const [x, y, r] of [[60, 68, 12], [590, 43, 12], [870, 190, 9], [930, 83, 16], [1030, 150, 11], [1120, 189, 12], [1130, 59, 14], [-120, 130, 13], [-300, 60, 11], [1330, 110, 13], [1500, 200, 10], [330, -120, 12], [820, -190, 14], [500, -330, 12], [1010, -420, 11]]) {
+for (const [i, [x, y, r]] of [[60, 68, 12], [590, 43, 12], [870, 190, 9], [930, 83, 16], [1030, 150, 11], [1120, 189, 12], [1130, 59, 14], [-120, 130, 13], [-300, 60, 11], [1330, 110, 13], [1500, 200, 10], [330, -120, 12], [820, -190, 14], [500, -330, 12], [1010, -420, 11]].entries()) {
   const g = new T.Group(), d = 78, k = d / F; g.position.copy(place(x, y - 900, d)); g.scale.setScalar(k);
   const s = new T.Mesh(new T.ShapeGeometry(star), flat({ color: '#ffe08a' })), rim = new T.Mesh(new T.ShapeGeometry(star), flat({ color: '#fffaf0' })), string = new T.Mesh(new T.PlaneGeometry(1.4, 900).translate(0, -450, 0), flat({ color: '#8f8cb8' }));
-  s.scale.setScalar(r * .82); rim.scale.setScalar(r * 1.08); s.position.set(0, -900, 1); rim.position.set(0, -900, .5); g.add(string, rim, s); scene.add(g); hang(g, x, y, d, r + 16, 5.4 + (x % 5) * .35);
+  s.scale.setScalar(r * .82); rim.scale.setScalar(r * 1.08); s.position.set(0, -900, 1); rim.position.set(0, -900, .5); g.add(string, rim, s); scene.add(g); hang(g, x, y, d, r + 16, ownSwing(i));
 }
 
 /* ---- the land. It runs on past the drawing's edges, for wider and taller screens ---- */
@@ -88,7 +88,7 @@ const GATE = 24.1;                                    // just in front of the gr
 export const ready = (async () => {
   const stand = async (name, d, o, delay, to = scene) => { const c = await card(name, d, o); c.userData.delay = delay; to.add(c); grow.push(c); return c; };
   const moon = new T.Group(); shine(716, 246, 79, 190, .45, moon); moon.add(await card('moon', 77));
-  const string = new T.Mesh(new T.PlaneGeometry(2 * 77 / F, 900 * 77 / F).translate(0, 450 * 77 / F, 0), flat({ color: '#a9a6cf' })); string.position.copy(place(716, 134, 77.1)); moon.add(string); scene.add(moon); hang(moon, 716, 246, 77, 112, 3.4);
+  const string = new T.Mesh(new T.PlaneGeometry(2 * 77 / F, 900 * 77 / F).translate(0, 450 * 77 / F, 0), flat({ color: '#a9a6cf' })); string.position.copy(place(716, 134, 77.1)); moon.add(string); scene.add(moon); hang(moon, 716, 246, 77, 112, { pace: 3.4, follow: .85, ease: .28 });
   const base = MY + F * EYE / (NEAR + SIDE / 2);         // the court's middle, on the page
   for (const name of ['tower', 'tower2', 'tower3', 'tower4']) spires.push(await stand(name, NEAR + SIDE / 2, { x: 705, y: base + 6, foot: 10, scale: 1.02 }, .35));
   spires.forEach((s, i) => { s.visible = i === level - 1; });
