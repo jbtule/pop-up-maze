@@ -10,33 +10,52 @@ import { trinket } from './trinket.js';
 import { towerArt } from './towers.js';
 
 const ROOM = [0, 0, 1180, 820], FLOOR = 588;            // the page is the room; the floor starts here
-/** Where each place stands: the middle of its foot. The crowns are in the middle; the shelf and the rack hang on the wall. */
-const STAND = { crown: [590, 636, 1], gem: [196, 632, 1], egg: [990, 640, 1], coin: [800, 630, .95], ring: [404, 632, 1], cup: [222, 372, 1], wand: [962, 372, 1] };
-const START = [[330, 752], [860, 756], [600, 772], [1090, 716], [470, 712], [730, 706], [180, 720], [960, 712], [400, 790], [780, 794]]; // where decorations go until they're moved
-const beam = '#5b3b2a', edge = '#e6d3bd';
+/** Where each place stands: the middle of its foot, and its size. The crowns have the middle of the step, under the window. The
+    cups and eggs are up on the left wall, and the wands over the fire. */
+const STAND = { gem: [150, 638, .82], ring: [352, 638, .82], crown: [590, 640, .9], coin: [796, 638, .8], cup: [200, 282, .84], egg: [200, 412, .78], wand: [1006, 440, .72] };
+/** Where the first of each kind of decoration goes until it's moved, and then the rest. */
+const START = { rug: [590, 782], bed: [246, 756], lamp: [858, 694], clock: [368, 306], bell: [372, 446], star: [812, 268], moon: [800, 440], plant: [1082, 716], chair: [966, 772], table: [470, 716], bench: [718, 736], vase: [900, 470], candle: [1108, 470],
+  kite: [812, 300], ball: [250, 796], drum: [990, 786] };
+const MORE = [[330, 796], [760, 800], [470, 804], [980, 730], [230, 722], [1060, 740], [640, 712], [400, 706], [880, 806], [560, 806]];
+const beam = '#5b3b2a', edge = '#e6d3bd', svg = (w, h, inside) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inside}</svg>`;
 const wood = (d, w = 26) => `<path d="${d}" fill="none" stroke="${edge}" stroke-width="${w + 6}"/><path d="${d}" fill="none" stroke="${beam}" stroke-width="${w}"/>`;
-const PANES = Array.from({ length: 9 }, (_, i) => `M${420 + i * 44} 90L${420 + i * 44 + 270} 360M${760 - i * 44 + 270} 90L${760 - i * 44} 360`).join('');
-const BACK = `<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="620" viewBox="0 0 1180 620"><defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ab8c"/><stop offset="1" stop-color="#eed9b6"/></linearGradient><clipPath id="w"><path d="M470 380V200Q470 100 590 100Q710 100 710 200V380Z"/></clipPath></defs>
+const upTo = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+const STONES = ['#8d88ab', '#b9b4cf', '#9c97b8', '#a7a1c2'];
+/* The fireplace: a stone chimney up the wall, a wooden mantel, and the fire's own hole. */
+const HEARTH = `<path d="M918 30H1122V480H918Z" fill="#7f7a9e" stroke="${edge}" stroke-width="4"/><path d="M896 476H1144V600H896Z" fill="#7f7a9e" stroke="${edge}" stroke-width="4"/>
+${upTo(33, i => { const row = Math.floor(i / 3), x = 922 + (i % 3) * 66 + (row % 2 ? 0 : 6); return `<rect x="${x}" y="${50 + row * 39}" width="${58 + (i * 7) % 5}" height="33" rx="10" fill="${STONES[(i * 5 + row) % 4]}"/>`; })}
+${upTo(8, i => `<rect x="${i % 2 ? 1096 : 902}" y="${492 + Math.floor(i / 2) * 27}" width="40" height="22" rx="8" fill="${STONES[i % 4]}"/>`)}
+<path d="M950 600V552Q950 500 1020 500Q1090 500 1090 552V600Z" fill="#241f3a" stroke="#5f5a80" stroke-width="10"/><path d="M968 594L1062 578M976 578L1070 594" stroke="#7a4a2c" stroke-width="15" stroke-linecap="round"/>
+<path d="M880 470H1160V490H880Z" fill="#8a5a38" stroke="${edge}" stroke-width="3"/>`;
+const CURTAIN = `<path d="M428 82H500Q496 210 442 300Q470 340 462 404H424Z" fill="#8e4a78"/><path d="M446 84Q448 220 432 300M470 84Q470 200 440 292M440 312Q448 350 442 402" fill="none" stroke="#6d3560" stroke-width="4"/><path d="M424 292H452V308H424Z" fill="#f4bd38"/>`;
+const LAMP = x => `<path d="M${x} 42V62" stroke="${beam}" stroke-width="4"/><path d="M${x - 20} 74L${x} 58L${x + 20} 74Z" fill="#6a4391" stroke="${edge}" stroke-width="3" stroke-linejoin="round"/><path d="M${x - 14} 74H${x + 14}L${x + 10} 108H${x - 10}Z" fill="#ffdf83" stroke="${edge}" stroke-width="3" stroke-linejoin="round"/>`;
+const BACK = svg(1180, 620, `<defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d3b391"/><stop offset="1" stop-color="#f3e0bd"/></linearGradient><clipPath id="w"><path d="M470 380V200Q470 100 590 100Q710 100 710 200V380Z"/></clipPath></defs>
 <rect width="1180" height="620" fill="url(#p)"/>
-<path d="M0 500H1180V590H0Z" fill="#a9a3c0"/>${Array.from({ length: 34 }, (_, i) => `<rect x="${(i % 17) * 72 - (i > 16 ? 34 : 4) + (i * 7) % 9}" y="${i > 16 ? 546 : 504}" width="${58 + (i * 5) % 9}" height="37" rx="12" fill="${['#8d88ab', '#b9b4cf', '#9c97b8'][i % 3]}"/>`).join('')}
-<g clip-path="url(#w)"><rect x="460" y="90" width="260" height="300" fill="#262a63"/><circle cx="655" cy="172" r="34" fill="#fff1c4"/><path d="M460 330Q540 280 610 310T720 290V390H460Z" fill="#5d5fa8"/><path d="M460 350Q560 316 720 352V390H460Z" fill="#3c7566"/><g stroke="#8a6a4a" stroke-width="3" opacity=".55" fill="none">${PANES}</g></g>
+<path d="M0 484H1180V600H0Z" fill="#6f7fa8"/>${upTo(20, i => `<path d="M${i * 62 + 12} 508H${i * 62 + 62}V600H${i * 62 + 12}Z" fill="#7f90b8" stroke="#5d6c94" stroke-width="3"/>`)}<path d="M0 480H1180V496H0Z" fill="#55638b"/><path d="M0 480H1180" stroke="${edge}" stroke-width="3"/>
+<g clip-path="url(#w)"><rect x="460" y="90" width="260" height="300" fill="#262a63"/>${[[500, 190, 3], [532, 146, 4], [574, 176, 3], [606, 128, 3], [690, 236, 3]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffe9a6"/>`).join('')}<circle cx="655" cy="172" r="34" fill="#fff1c4"/><path d="M460 330Q540 280 610 310T720 290V390H460Z" fill="#5d5fa8"/><path d="M460 350Q560 316 720 352V390H460Z" fill="#3c7566"/></g>
 <path d="M470 380V200Q470 100 590 100Q710 100 710 200V380Z" fill="none" stroke="${edge}" stroke-width="24"/><path d="M470 380V200Q470 100 590 100Q710 100 710 200V380Z" fill="none" stroke="${beam}" stroke-width="17"/>${wood('M446 390H734', 18)}
-${wood('M13 0V600M1167 0V600')}${wood('M20 210L170 30M1160 210L1010 30', 20)}${wood('M0 26H1180', 34)}${wood('M0 494H1180', 12)}</svg>`;
-const BOARDS = `<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="240" viewBox="0 0 1180 240"><rect width="1180" height="240" fill="#8f5f3f"/><path d="M0 0H1180V8H0Z" fill="#5a3826"/>${[34, 74, 122, 178].map((y, i) => `<path d="M0 ${y}H1180" stroke="#6b432b" stroke-width="3"/>${[0, 1, 2, 3].map(j => `<path d="M${(j * 330 + i * 130) % 1180} ${y}V${[74, 122, 178, 240][i]}" stroke="#6b432b" stroke-width="3"/>`).join('')}`).join('')}</svg>`;
+<g stroke="${edge}" stroke-width="3" stroke-linejoin="round">${CURTAIN}<g transform="translate(1180 0) scale(-1 1)">${CURTAIN}</g></g>${wood('M414 82H766', 8)}<circle cx="410" cy="82" r="9" fill="#f4bd38"/><circle cx="770" cy="82" r="9" fill="#f4bd38"/>
+${wood('M116 432V410M284 432V410', 8)}<path d="M80 408H320V422H80Z" fill="#8a5a38" stroke="${edge}" stroke-width="3"/>
+${HEARTH}${wood('M13 0V600M1167 0V600')}${wood('M20 176L132 30', 20)}${wood('M0 26H1180', 34)}${LAMP(395)}${LAMP(812)}`);
+const BOARDS = svg(1180, 240, `<rect width="1180" height="240" fill="#8f5f3f"/>${[86, 128, 180].map((y, i) => `<path d="M0 ${y}H1180" stroke="#6b432b" stroke-width="3"/>${upTo(4, j => `<path d="M${(j * 330 + i * 130) % 1180} ${y}V${[128, 180, 240][i]}" stroke="#6b432b" stroke-width="3"/>`)}`).join('')}`);
+/* A low step along the wall, where the treasure stands. The rest of the floor is theirs to fill. */
+const STEP = svg(1180, 76, `<path d="M0 0H1180V54H0Z" fill="#b98558"/><path d="M0 0H1180V7H0Z" fill="#5a3826" opacity=".55"/>${[24, 40].map(y => `<path d="M0 ${y}H1180" stroke="#a06f46" stroke-width="2"/>`).join('')}<path d="M0 54H1180V72H0Z" fill="#6e452d"/><path d="M0 54H1180" stroke="${edge}" stroke-width="4"/><path d="M0 72H1180V76H0Z" fill="#3a2418" opacity=".35"/>`);
+const FLAME = svg(100, 90, '<path d="M50 4Q56 26 74 40Q92 60 78 86H22Q8 62 24 44Q28 56 36 56Q32 28 50 4Z" fill="#f2762e"/><path d="M52 34Q58 48 66 56Q74 70 66 86H34Q26 70 36 58Q40 64 44 62Q42 48 52 34Z" fill="#ffd25e"/>');
 
 export const scene = new T.Scene(), cam = new T.Camera();
 backdrop(scene, ['#241f4d', '#2d2759', '#241f4d']);
 scene.add(new T.HemisphereLight('#ffffff', '#9a88b0', 1.7)); { const l = new T.DirectionalLight('#fff0cf', 1.5); l.position.set(3, 6, 8); scene.add(l); }
-let clock = 0, shown = -9, frame = ROOM, pan = 0, reach = 0, things = [], here = new T.Group(), flames = [], glints = [], fresh = false;
+let clock = 0, shown = -9, frame = ROOM, pan = 0, reach = 0, things = [], here = new T.Group(), flames = [], fire = null, glints = [], fresh = false;
 scene.add(here);
 const ready = (async () => {
-  scene.add(await picture('back', BACK, 1180, 620, 30, { x: 590, y: 620 }), await picture('boards', BOARDS, 1180, 240, 29, { x: 590, y: 824 }));
-  for (const x of [330, 850]) flames.push(glowAt(x, 150, 28, 170, .5, scene));
+  scene.add(await picture('back', BACK, 1180, 620, 30, { x: 590, y: 620 }), await picture('boards', BOARDS, 1180, 240, 29, { x: 590, y: 824 }), await picture('step', STEP, 1180, 76, 28.5, { x: 590, y: 664 }));
+  fire = await picture('fire', FLAME, 100, 90, 28.4, { x: 1020, y: 588, scale: .8 }); scene.add(fire);
+  for (const [x, y, r, o] of [[395, 92, 110, .5], [812, 92, 110, .5], [1020, 560, 170, .6]]) flames.push([glowAt(x, y, 28.2, r, o, scene), o]);
 })();
 
 const page = t => `<svg xmlns="http://www.w3.org/2000/svg" width="${t.w + 8}" height="${t.h + 8}" viewBox="-4 -4 ${t.w + 8} ${t.h + 8}">${t.svg}</svg>`;
-/** Only its outline, for a place they don't have yet. */
-const faint = t => page({ ...t, svg: `<g opacity=".7">${t.svg.replace(/fill="[^"]*"/g, 'fill="none"').replace(/stroke="(?!none)[^"]*"/g, 'stroke="#4a3024"').replace(/stroke-width="[^"]*"/g, 'stroke-width="3" stroke-dasharray="7 7"').replace(/opacity="\.\d+" stroke="none"/g, '')}</g>` });
+/** Only its shape, for a place they don't have yet. */
+const faint = t => page({ ...t, svg: `<g opacity=".2">${t.svg.replace(/(fill|stroke)="(?!none)[^"]*"/g, '$1="#2e1f45"').replace(/ opacity="[^"]*"/g, '')}</g>` });
 const GLINT = '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="-30 -30 60 60"><path d="M0 -27Q3 -3 27 0Q3 3 0 27Q-3 3 -27 0Q-3 -3 0 -27Z" fill="#fff3b0" stroke="#f0a92c" stroke-width="2.5" stroke-linejoin="round"/></svg>';
 const SMALL = .8;                                         // decorations, next to the places
 /** How far back something stands, by where its foot is. Nearer things are drawn over farther ones. */
@@ -54,8 +73,8 @@ export async function dress({ home, gifts, stickers, level }) {
     next.add(c); if (own) list.push({ o: c, sign, x, y, t, size: s, what: 'place' });
     if (own) TREASURES.filter(n => kindOf(n) === kind).forEach((name, i) => {  // each treasure has its own spot, found or not
       if (!kept.includes(name)) return;
-      const [px, py] = SPOTS[t.what][i], g = trinket(name), tall = { gem: 24, egg: 26, cup: 26, coin: 22, ring: 4, wand: 18, crown: 16 }[kind], k = .8;
-      g.scale.multiplyScalar(k * d / 20); g.position.copy(place(x + (px - t.w / 2) * s, y + (py - t.h - tall) * s, d - .4)); next.add(g);
+      const [px, py] = SPOTS[t.what][i], g = trinket(name), tall = { gem: 24, egg: 26, cup: 26, coin: 34, ring: 4, wand: 18, crown: 16 }[kind], k = .8;
+      g.scale.multiplyScalar(k * s * d / 20); g.position.copy(place(x + (px - t.w / 2) * s, y + (py - t.h - tall) * s, d - .4)); next.add(g);
     });
   }
   next.add(await picture('view' + level, `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="148" viewBox="0 -1 30 49.3">${towerArt(level, '#efe8f4', 1.3)}</svg>`, 90, 148, 29.9, { x: 548, y: 346 }));  // the tower, out of the window
@@ -63,17 +82,18 @@ export async function dress({ home, gifts, stickers, level }) {
   next.add(o); list.push({ o, x: 652, y: 382, t: BOOK, size: .92, what: 'book' });
   const shine = await Promise.all([[592, 316, 1], [704, 306, 1.25], [606, 390, .7]].map(async ([x, y, scale]) => { const g = await picture('glint', GLINT, 60, 60, d - .5, { x, y, scale }); next.add(g); return g.children[0]; }));
   const news = stickers.some(s => !s.seen);
-  let i = 0;
+  let i = 0; const first = new Set();
   for (const g of gifts) {
     if (Object.values(PLACES).includes(g.sign)) continue;
-    const t = thing(g.sign), [x, y] = Number.isFinite(g.x) && Number.isFinite(g.y) ? [g.x, g.y] : START[i % START.length].map((v, j) => v - Math.floor(i / START.length) * (j ? 9 : 34));
-    i++;
-    const o = await picture(g.sign, page(t), t.w + 8, t.h + 8, depthAt(y, t.what), { x, y: y + 4, scale: t.size * SMALL });
-    next.add(o); list.push({ o, sign: g.sign, x, y, free: true, t, size: t.size * SMALL, what: t.what });
+    const t = thing(g.sign), home = START[t.what], put = Number.isFinite(g.x) && Number.isFinite(g.y), lead = home && !first.has(t.what);
+    if (lead) first.add(t.what);
+    const at = put ? [g.x, g.y] : lead ? home : MORE[i % MORE.length].map((v, j) => v - Math.floor(i / MORE.length) * (j ? 9 : 34)); if (!put && !lead) i++;
+    const o = await picture(g.sign, page(t), t.w + 8, t.h + 8, 24, { x: at[0], y: at[1] + 4, scale: t.size * SMALL });
+    next.add(o); list.push({ o, sign: g.sign, x: at[0], y: at[1], free: true, t, size: t.size * SMALL, what: t.what });
   }
   if (my !== turn) return;                               // someone else's by now
   next.add(heap(home.filter(t => !kept.includes(t)), 96, 780, 20, 150));
-  scene.remove(here); here = next; scene.add(here); things = list; glints = shine; fresh = news;
+  scene.remove(here); here = next; scene.add(here); things = list; things.filter(it => it.free).forEach(stand); glints = shine; fresh = news;
 }
 /** They've looked at their new stickers, so the book stops sparkling. */
 export function looked() { fresh = false; }
@@ -94,28 +114,38 @@ const LIGHTS = ['lamp', 'candle'];
 const LOW = 806, HIGH = FLOOR + 24;
 const spot = (u, v) => [frame[0] + u * (frame[2] - frame[0]), frame[1] + v * (frame[3] - frame[1])];
 let lift = null;
-function stand(it) { const d = depthAt(it.y, it.what); it.o.position.copy(place(it.x, it.y + 4, d)); it.o.scale.setScalar(d / it.o.userData.d); it.o.children[0].renderOrder = -d; }
+/* What small things can stand on: the mantel, the windowsill, and any table. */
+const SMALLS = ['vase', 'candle', 'plant', 'bell', 'clock', 'ball', 'lamp'], LEDGES = [{ x: 1020, y: 470, half: 134 }, { x: 510, y: 382, half: 44 }];
+const topOf = t => ({ x: t.x, y: t.y - (t.t.h - 30) * t.size, half: t.t.w * t.size / 2 - 6, it: t });
+const tops = () => [...LEDGES, ...things.filter(i => i.what === 'table').map(topOf)];
+/** The top it's standing on, if it is. */
+const restOn = it => (SMALLS.includes(it.what) ? tops().find(s => s.it !== it && Math.abs(it.x - s.x) <= s.half && Math.abs(it.y - s.y) < 2) : null);
+const depthOf = it => { const s = restOn(it); return s?.it ? depthAt(s.it.y, 'table') - .05 : depthAt(it.y, it.what); };
+function stand(it) { const d = depthOf(it); it.o.position.copy(place(it.x, it.y + 4, d)); it.o.scale.setScalar(d / it.o.userData.d); it.o.children[0].renderOrder = -d; }
 /** The nearest thing at a spot on the screen, if any. */
 function under(u, v) {
   const [x, y] = spot(u, v), pad = 12;
-  return things.filter(i => Math.abs(x - i.x) < i.t.w * i.size / 2 + pad && y < i.y + pad && y > i.y - i.t.h * i.size - pad).sort((a, b) => depthAt(a.y, a.what) - depthAt(b.y, b.what))[0] ?? null;
+  return things.filter(i => Math.abs(x - i.x) < i.t.w * i.size / 2 + pad && y < i.y + pad && y > i.y - i.t.h * i.size - pad).sort((a, b) => depthOf(a) - depthOf(b))[0] ?? null;
 }
 /** A finger went down. True if it's on something that can be moved. */
-export function grab(u, v) { const it = under(u, v); if (!it?.free) return false; const [x, y] = spot(u, v); lift = { it, dx: it.x - x, dy: it.y - y, moved: false, from: [x, y] }; return true; }
+export function grab(u, v) { const it = under(u, v); if (!it?.free) return false; const [x, y] = spot(u, v); const on = it.what === 'table' ? things.filter(o => o.free && restOn(o)?.it === it) : []; lift = { it, on, dx: it.x - x, dy: it.y - y, moved: false, from: [x, y] }; return true; }
 export function carry(u, v) {
   const [x, y] = spot(u, v), { it } = lift;
   if (!lift.moved && Math.hypot(x - lift.from[0], y - lift.from[1]) < 12) return;
-  lift.moved = true;
+  lift.moved = true; const was = [it.x, it.y];
   it.x = Math.min(1150, Math.max(30, x + lift.dx)); it.y = Math.min(LOW, Math.max(it.t.h * it.size + 50, y + lift.dy)); stand(it);
+  for (const o of lift.on) { o.x += it.x - was[0]; o.y += it.y - was[1]; stand(o); }        // what's on a table goes with it
 }
-/** Let go. Returns { sign, x, y } if it was moved, for saving, with fell if it dropped to the floor. */
+/** Let go. Returns { put, fell }: where each thing that moved is now, for saving, and whether it dropped. Or null. */
 export function letGo() {
   const l = lift; lift = null;
   if (!l?.moved) return null;
-  const { it } = l, fell = !HANGS.includes(it.what) && it.y < HIGH;
-  if (fell) { it.drop = { from: it.y, at: clock }; it.y = HIGH; }
-  stand(it);
-  return { sign: it.sign, x: it.x, y: it.y, fell };
+  const { it, on } = l, small = SMALLS.includes(it.what), land = small && tops().filter(s => s.it !== it && Math.abs(it.x - s.x) <= s.half && it.y > s.y - 200 && it.y < s.y + 40).sort((a, b) => Math.abs(a.y - it.y) - Math.abs(b.y - it.y))[0];
+  const to = land && (!HANGS.includes(it.what) || Math.abs(land.y - it.y) < 40) ? land.y : !HANGS.includes(it.what) && it.y < HIGH ? HIGH : it.y, fell = to > it.y + 1;
+  for (const o of [it, ...on]) { const by = to - it.y; if (o !== it) { if (fell) o.drop = { from: o.y, at: clock }; o.y += by; } }
+  if (fell) it.drop = { from: it.y, at: clock };
+  it.y = to; [it, ...on].forEach(stand);
+  return { put: [it, ...on].map(o => ({ sign: o.sign, x: o.x, y: o.y })), fell };
 }
 /** Tapped: it does its trick. Returns what it is, for its sound, or null. */
 export function tap(u, v) { const it = under(u, v); if (!it) return null; it.trick = clock; if (LIGHTS.includes(it.what)) it.lit = !it.lit; return it.what; }
@@ -148,7 +178,8 @@ export function tick(dt, calm) {
   clock += dt;
   const t = clock - shown;
   things.forEach(({ o }, i) => { o.rotation.x = -Math.PI / 2 * (1 - spring((t - .1 - Math.min(i, 12) * .06) / .55)); });
-  flames.forEach((f, i) => { f.material.opacity = calm ? .5 : .5 + Math.sin(clock * 2.3 + i * 2) * .06; });
+  flames.forEach(([f, o], i) => { f.material.opacity = calm ? o : o + Math.sin(clock * 2.3 + i * 2) * .06; });
+  if (fire && !calm) fire.children[0].scale.set(1 + Math.sin(clock * 7) * .05, 1 + Math.sin(clock * 9.3) * .08 + Math.sin(clock * 5.1) * .06, 1);
   glints.forEach((g, i) => { g.visible = fresh && t > .8; g.scale.setScalar(calm ? 1 : .55 + .45 * Math.sin(clock * 2.6 + i * 2.1)); });  // a new sticker in the book
   for (const it of things) perform(it, calm);
   aim(cam, frame);

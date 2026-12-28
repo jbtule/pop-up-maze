@@ -152,10 +152,13 @@ See `design/hill-before-first-win.jpg` and `design/hill-with-cottage.jpg`. The a
 names in `.svg` are the drawings themselves, to reuse shapes and colors from (the cottage, tower, thatch).
 
 Inside the cottage (`js/cottage.js`), one room seen from the front like a dollhouse. On a tall screen it's wider than the view, and slides:
-- **Treasure places** (one of each, ever) have **fixed spots** and can't be moved. Before it's owned, a
-  spot shows only a faint outline. Treasure with no place yet sits in a pile on the floor.
-- **Decorations** are free-form: as many as they like, anywhere, moved any time. A clock, a bell, a star or a moon can hang on the wall; anything else drops to the floor. Each does something small
-  when tapped, found out only at home: the lamp lights, a chair rocks, the flowers stretch.
+- **Treasure places** (one of each, ever) have **fixed spots** and can't be moved: a row on a low step along the wall with
+  the crowns in the middle, cups and eggs up on the left, wands over the fire. Before it's owned, a spot shows only a soft
+  shadow of its shape. Treasure with no place yet sits in a pile on the floor.
+- **Decorations** are free-form: as many as they like, anywhere, moved any time. A clock, a bell, a star or a moon can hang on
+  the wall; anything else drops to the floor. Small things (a vase, a candle) can stand on a table, the mantel or the windowsill,
+  and what's on a table moves with it. Each kind has its own place to start, so a new gift arrives somewhere sensible. Each does
+  something small when tapped, found out only at home: the lamp lights, a chair rocks, the flowers stretch.
 - **Gifts are things for a house:** rugs, lamps, chairs, vases. No toys, and nobody from the labyrinth, where the animals live. One
   given before this was decided is still theirs.
 - **Gifts come from the enchantress** (below). Solving her labyrinth earns one, chosen by the player.
