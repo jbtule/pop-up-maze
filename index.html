@@ -15,7 +15,7 @@ html,body{margin:0;height:100%;background:#241f4d;color:#fff6de;font:700 16px/1.
 #paths button:focus-visible{position:static;width:auto;height:44px;opacity:1;padding:0 18px;border-radius:22px;border:3px solid #fff6de;background:#5b3d7e;color:#fff6de;font:inherit;pointer-events:auto}
 #side{display:flex;flex-direction:column;padding:12px 14px;background:#241f4d}
 .roll{flex:none;height:24px;margin:0 -4px;border-radius:12px;border:2px solid #fff0cc;background:linear-gradient(#a8743c,#f3d79c 40%,#93612f);box-shadow:0 5px 8px #0a0b2a88;position:relative;z-index:1}
-#paper{flex:1;min-height:0;display:flex;flex-direction:column;margin:-6px 4px;background:radial-gradient(circle at 50% 45%,#fbecc6,#f0d9a4 62%,#cf9f5d);border-inline:3px solid #fff3d2;color:#38225e}
+#paper{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;margin:-6px 4px;background:radial-gradient(circle at 50% 45%,#fbecc6,#f0d9a4 62%,#cf9f5d);border-inline:3px solid #fff3d2;color:#38225e}
 #clue{flex:none;margin:0;padding:26px 20px 14px;min-height:7.4em;font-weight:800;font-size:clamp(22px,2.7vw,34px);line-height:1.32;border-bottom:3px solid #a87b4155}
 #clue span{border-radius:.3em;padding:0 .08em}
 #clue .on{background:#b99aff}
@@ -118,6 +118,7 @@ button.sticker{padding:0;border:0;background:none;color:inherit;font-family:inhe
 #start .plain,#players .plain,#rest{padding:10px 16px;border:0;background:none;color:#d5cdf2;font:700 16px Nunito,ui-rounded,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px}
 #foot{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px}
 #foot #note{margin:0}
+.towers{display:inline-block;height:1.45em;vertical-align:-.36em;overflow:visible}#hard{position:absolute;right:6px;bottom:10px;padding:2px 5px;border-radius:8px;background:#f3dfb0d9;color:#38225e;font-size:20px;line-height:1}#card h2 .towers{height:1.15em;vertical-align:-.17em;margin-left:.2em}
 #rest{padding:12px 10px;font-size:14px;cursor:pointer}
 #rest[hidden]{display:block;visibility:hidden}
 #players{position:fixed;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;gap:14px;padding:16px;background:radial-gradient(circle at 50% 30%,#3c4189,#1c1f50 70%);overflow:auto}
@@ -135,9 +136,9 @@ button.sticker{padding:0;border:0;background:none;color:inherit;font-family:inhe
 </head><body>
 <main id="game" class="home">
 <div id="view"><div id="paths"></div><section id="give" hidden><p>Give a treasure to stay</p><div id="bag"></div><p class="or">or</p><button id="over">Start again</button></section><section id="easier" hidden><p>Do you want an easier maze?</p><div><button id="ease">Easier maze</button><button id="keep">Same kind of maze</button></div></section></div>
-<aside id="side"><div class="roll"></div><div id="paper"><p id="clue"></p><canvas id="map" aria-label="Map of the path walked so far"></canvas></div><div class="roll"></div><div id="foot"><p id="note">Unfolding the labyrinth</p><button id="rest" hidden>Take a break</button></div></aside>
+<aside id="side"><div class="roll"></div><div id="paper"><p id="clue"></p><canvas id="map" aria-label="Map of the path walked so far"></canvas><span id="hard"></span></div><div class="roll"></div><div id="foot"><p id="note">Unfolding the labyrinth</p><button id="rest" hidden>Take a break</button></div></aside>
 </main>
-<div id="card" hidden><section><h2>You made it!</h2><canvas id="whole" aria-label="Your finished map"></canvas><div id="won" hidden></div><div id="after"><button id="tell" class="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7L12 2.5L16.5 7M8 10.5H5V21H19V10.5H16"/></svg>Share</button><button id="again">Next</button></div></section><svg id="flown" hidden></svg></div>
+<div id="card" hidden><section><h2>You made it! <span id="level"></span></h2><canvas id="whole" aria-label="Your finished map"></canvas><div id="won" hidden></div><div id="after"><button id="tell" class="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7L12 2.5L16.5 7M8 10.5H5V21H19V10.5H16"/></svg>Share</button><button id="again">Next</button></div></section><svg id="flown" hidden></svg></div>
 <div id="inside" hidden><button id="out">Go out</button></div>
 <div id="book" hidden><section><div id="tabs"><button id="maps">My maps</button><button id="stickers">My stickers</button></div><div id="spread"></div><nav><button id="newer" aria-label="Newer maps">◀</button><button id="send" class="share" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7L12 2.5L16.5 7M8 10.5H5V21H19V10.5H16"/></svg>Share</button><button id="shut">Close</button><button id="older" aria-label="Older maps">▶</button></nav></section></div>
 <div id="tower" hidden><div id="signs"></div><section id="next" hidden><p id="more">Do you want to try a harder maze next?</p><div><button id="same">Same kind of maze</button><button id="harder">Harder maze</button></div></section></div>

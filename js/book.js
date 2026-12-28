@@ -5,6 +5,7 @@ import { BOOK } from './things.js';
 import { STICKERS, nameOf } from './stickers.js';
 import { pictureOfSticker } from './stickerart.js';
 import { offerShare, pictureOfMap, pictureOfOne } from './share.js';
+import { towers } from './towers.js';
 import * as sfx from './sfx.js';
 
 const $ = id => document.getElementById(id);
@@ -20,7 +21,7 @@ export function openBook(me, calm, looked) {
   mine = me.stickers; page = mine.some(s => !s.seen) ? 'stickers' : 'maps'; saw = () => { me.sawStickers(); looked(); };
   still = calm; big = null; first = 0;
   // number: which one it was, counting from their first
-  maps = me.maps.map((m, i) => ({ number: i + 1, star: starred(m), at: m.at, ...unpackMap(m) })).filter(m => m.maze).reverse();
+  maps = me.maps.map((m, i) => ({ number: i + 1, star: starred(m), at: m.at, level: m.level, ...unpackMap(m) })).filter(m => m.maze).reverse();
   $('book').hidden = false; if (!calm) sfx.turn(.5); show();
 }
 /** The finished map shrinks into the book, so they know where to find it. Then the card closes. */
@@ -37,7 +38,7 @@ export async function fly() {
 }
 function sheet(m, whole) {
   const s = make('button', { className: whole ? 'sheet big' : 'sheet', onclick: () => { big = whole ? null : m; if (!still) sfx.thud(); show(); } }), c = make('canvas');
-  s.innerHTML = `<span>Map ${m.number}${m.star ? star : ''}</span>`; s.append(c); s.setAttribute('aria-label', `Map ${m.number}${m.star ? ', with a gold star' : ''}`);
+  s.innerHTML = `<span>Map ${m.number}${towers(m.level)}${m.star ? star : ''}</span>`; s.append(c); s.setAttribute('aria-label', `Map ${m.number}, level ${m.level}${m.star ? ', with a gold star' : ''}`);
   return [s, () => drawCard(c, m.maze, m.went, m.gems)];
 }
 function sticker(id, have, tap = null) {
