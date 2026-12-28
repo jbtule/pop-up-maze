@@ -35,8 +35,12 @@ await Promise.all(Object.entries(ART).map(async([k,s])=>{const im=new Image();im
 
 /* ---- sky, hung on strings; it travels with the reader ---- */
 export const sky=new T.Group();scene.add(sky);
+const hung=[],TOP=56;                                            // each turns about a spot on its string, just above what can be seen
+/** They swing toward down, as the device is held: down is what tilt.js calls the lean. */
+export function swingSky(dt,down){for(const h of hung){for(let t=dt;t>0;t-=.016){const s=Math.min(t,.016);h.speed+=((down-h.at)*h.pace*h.pace-h.speed*h.pace*.28)*s;h.at+=h.speed*s}h.o.rotation.z=h.at}}
 {const basic=o=>new T.MeshBasicMaterial({fog:false,...o});
-const hang=(m,az,y,d)=>{m.position.set(Math.sin(az)*d,y,-Math.cos(az)*d);m.lookAt(0,0,0);const s=new T.Mesh(new T.BoxGeometry(.05,60,.05),basic({color:'#aaa7d6'}));s.position.copy(m.position);s.position.y+=30;sky.add(s,m);return m};
+const hang=(m,az,y,d)=>{m.position.set(Math.sin(az)*d,y,-Math.cos(az)*d);m.lookAt(0,0,0);const s=new T.Mesh(new T.BoxGeometry(.05,60,.05),basic({color:'#aaa7d6'}));s.position.copy(m.position);s.position.y+=30;
+  const o=new T.Group();o.position.set(m.position.x,TOP,m.position.z);o.rotation.y=-az;sky.add(o);o.updateWorldMatrix(true,false);o.attach(s);o.attach(m);hung.push({o,at:0,speed:0,pace:y===35?3.4:4.6+(hung.length%5)*.35});return m};
 const st=new T.Shape();for(let i=0;i<10;i++){const r=i%2?.46:1,a=i*PI/5;st[i?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r)}
 const sg=new T.ExtrudeGeometry(st,{depth:.15,bevelEnabled:false});
 for(let i=0;i<30;i++){const m=hang(new T.Mesh(sg,[basic({color:'#ffe08a'}),basic({color:'#fffaf0'})]),i*PI/15+rnd(-.08,.08),rnd(23,40),62);m.scale.setScalar(rnd(.8,1.6));m.userData.spin=rnd(.2,.6);}
