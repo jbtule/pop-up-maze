@@ -38,3 +38,8 @@ test('the published game saves every file it loads, and loads nothing from anywh
   assert.ok(read('js/offline.js').includes("'sw.js'"));  // never stamped
   assert.ok(!/(?:src|href)="https?:|@import|cdn\./.test(page));
 });
+
+test('no two things on the page have the same id', () => {
+  const ids = [...readFileSync(new URL('../index.html', import.meta.url), 'utf8').matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
+});
