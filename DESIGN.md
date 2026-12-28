@@ -281,6 +281,11 @@ See `prototype/` and `design/room-sketch.jpg`.
   switches players. The button is a sign because "Take a break" was harder to read than the clues. Removing a player asks twice, and is never offered for whoever played last.
 - **How the reading is going** is kept as counts (`js/tally.js`), once for each room, when they pick. A second try after giving
   up a treasure isn't counted, since they've heard the answer. It never keeps which clues they had.
+  - **The Stats page** (`js/stats.js`), for grown-ups, opens from each name on the Players page: right picks beside what a guesser
+    would get, days played, each kind of clue, wrong paths and finished mazes. It says someone is reading only when they're clearly past luck.
+  - A wrong path doesn't say which word was misread, so there are no scores for words. It's a mix-up only when one word tells the two
+    things apart, like the red door and the blue door, and the clue didn't name the one they picked.
+  - No word can be heard there, and it doesn't show how long they take.
 - However a maze ends, its treasure goes home. It's shown there once the hill is built.
 - **It plays without internet** once it's been opened with it. `sw.js` saves every file the game is made of, whole, one version
   at a time, so nothing loads from anywhere else: the font is in `fonts/` and three.js in `vendor/`. `js/keep.js` saves the

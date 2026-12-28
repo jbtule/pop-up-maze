@@ -1,4 +1,5 @@
 // Who's playing: the start screen's buttons, and the page for adding, naming and removing players.
+import { openStats } from './stats.js';
 import { COLORS, NAME } from './store.js';
 import { offlineNote } from './keep.js';
 
@@ -37,7 +38,9 @@ export function startScreen(store, pick, play) {
       const dot = make('button', { className: 'dot' });
       dot.style.background = p.color; dot.setAttribute('aria-label', `Change the color of player ${i + 1}`);
       dot.onclick = () => { p.color = COLORS[(COLORS.indexOf(p.color) + 1) % COLORS.length]; store.recolor(p.id, p.color); dot.style.background = p.color; };
-      li.append(dot, name);
+      const stats = make('button', { className: 'plain stats', textContent: 'Stats', onclick: () => openStats(store.player(p.id), label({ name: name.value.trim() }, i)) });
+      stats.setAttribute('aria-label', `Stats for player ${i + 1}`);
+      li.append(dot, name, stats);
       if (all.length > 1) {                               // it takes everything they've done, so it asks twice
         const off = make('button', { className: 'plain off', textContent: 'Remove' });
         if (p.id === store.active()) { off.style.visibility = 'hidden'; }  // never whoever played last
