@@ -14,17 +14,21 @@ const whole = (v, low, high) => Math.min(high, Math.max(low, Math.floor(v) || lo
      went   the path taken in each room so far
      got    the treasure found on the way out of each room, or null
      clue   the clue for room k and what's in its paths, once they've been picked
+     spent  the rooms whose treasure they've given up to stay. It stays in got, so the map can show where it was
+     stuck  they picked a wrong path and have treasure: give one up, or start again? It's saved, so it waits for them
      offer, gift   at the center: the signs they can pick from, and the one they picked */
-const treasuresOf = run => (Array.isArray(run?.got) ? run.got.filter(t => TREASURES.includes(t)) : []);
+const bagOf = run => (Array.isArray(run?.got) ? run.got.map((name, room) => ({ name, room })).filter(t => TREASURES.includes(t.name) && !(Array.isArray(run.spent) && run.spent.includes(t.room))) : []);
+const treasuresOf = run => bagOf(run).map(t => t.name);
 function unpack(run) {
   try {
-    const { maze, k, y, went, got, clue } = run, n = maze.rooms.length;
+    const { maze, k, y, went, got, clue, spent = [], stuck = false } = run, n = maze.rooms.length;
     const fine = run.v === RUN && Array.isArray(maze.links) && maze.entrance.length && maze.rooms.every(r => r.exits.length && r.exits.every(e => e.cells.length))
       && Number.isInteger(k) && k >= 0 && k <= n && Number.isFinite(y) && went.length === k && got.length === k
       && went.every((i, j) => { const e = maze.rooms[j].exits[i]; return e.right || e.treasure; })
-      && (clue === null || (k < n && typeof clue.text === 'string' && clue.items.length === maze.rooms[k].exits.length));
+      && (clue === null || (k < n && typeof clue.text === 'string' && clue.items.length === maze.rooms[k].exits.length))
+      && Array.isArray(spent) && spent.every((j, i) => TREASURES.includes(got[j]) && spent.indexOf(j) === i) && (!stuck || (clue && bagOf(run).length > 0));
     if (run.offer && !(k === n && Array.isArray(run.offer) && run.offer.every(s => SIGNS.includes(s)))) { delete run.offer; delete run.gift; }
-    return fine ? { ...run, maze: { ...maze, links: new Set(maze.links) } } : null;
+    return fine ? { ...run, spent, stuck, maze: { ...maze, links: new Set(maze.links) } } : null;
   } catch { return null; }
 }
 
@@ -54,23 +58,33 @@ export function openProgress(own) {
     get run() { return run; },
     get gifts() { return gifts; },
     /** A new maze, from its entrance. */
-    start(maze) { run = { v: RUN, maze, k: 0, y: 0, went: [], got: [], clue: null }; save(); },
+    start(maze) { run = { v: RUN, maze, k: 0, y: 0, went: [], got: [], clue: null, spent: [], stuck: false }; save(); },
+    /** The treasure they've found in this maze and still have: [{ name, room }]. */
+    get bag() { return bagOf(run); },
     /** The clue for the room they're coming to. It's saved before they see it, so coming back can't get them another. */
     ask(random = Math.random) {
       if (!run.clue) { run.clue = chooseClue(level, run.maze.rooms[run.k].exits, memory, random, pickTreasure(words, random)); own.set('memory', memory); save(); }
       return run.clue;
     },
     /** They picked path i, and that's settled at once: closing the page before they hear how it went changes nothing.
-        True if it goes on. A wrong one ends the maze. */
+        True if it goes on. A wrong one ends the maze, unless they have treasure: then they're stuck until spend or giveUp. */
     pick(i) {
+      if (run.stuck) throw new Error('they have to choose first');
       const { exits } = run.maze.rooms[run.k], { clue } = run, gem = exits[i].treasure ? clue.treasure : null;
       rest(memory, clue.text); own.set('memory', memory);  // it's about to be read aloud
-      if (!exits[i].right && !gem) { over(run); return false; }
+      if (!exits[i].right && !gem) { if (bagOf(run).length) { run = { ...run, stuck: true }; save(); } else over(run); return false; }
       if (gem) { words = nowFound(words, gem); own.set('words', words); }  // the newest one brings in the next
       run = { ...run, k: run.k + 1, y: run.y + riseOf(clue.items[i]), went: [...run.went, i], got: [...run.got, gem], clue: null };
       save();
       return true;
     },
+    /** They gave up the treasure from a room, so they're back in front of the same paths, with the same clue. */
+    spend(room) {
+      if (!run.stuck || !bagOf(run).some(t => t.room === room)) throw new Error('nothing to spend');
+      run = { ...run, spent: [...run.spent, room], stuck: false }; save();
+    },
+    /** They'd rather start again: the maze ends, and all their treasure goes home. */
+    giveUp() { if (!run.stuck) throw new Error('not stuck'); over(run); },
     /** At the center: the signs of the gifts to pick from, the same ones if they come back. None if they have everything. */
     offer(random = Math.random) {
       if (!run.offer) { run.offer = offer(gifts.map(g => g.sign), [...home, ...treasuresOf(run)], random); save(); }

@@ -95,6 +95,10 @@ export const unfold = () => play(t => { [0, .1, .2, .32].forEach((d, i) => flap(
 export const shift = () => play(t => { flap(t, .28, .34, false); flap(t + .14, .3, .34); snap(t + .3, .14); snap(t + .46, .24); });
 /** It all folds flat: a trap. */
 export const fold = () => play(t => { [0, .07, .14, .22].forEach(d => flap(t + d, .28, .34, false)); [.2, .28, .36].forEach(d => snap(t + d, .16)); snap(t + .5, .45); tone('sine', 110, 42, t + .5, .3, .5); noise(t + .5, .3, .25, 'lowpass', 420); });
+/** The walls start to fold, and stop. */
+export const buckle = () => play(t => { [0, .08, .17].forEach(d => flap(t + d, .3, .3, false)); snap(t + .34, .2); tone('sine', 120, 78, t + .3, .22, .25); });
+/** A treasure is given up: the bright notes of finding one, going down. */
+export const spend = () => play(t => { [84, 79, 76, 72].forEach((m, i) => bell(m, t + i * .09, .18, .6)); [96, 91, 88].forEach((m, i) => bell(m, t + .1 + i * .12, .05, .5)); });
 /** The big page turns over, and settles. */
 export const turn = secs => play(t => { noise(t, secs * .95, .42, 'bandpass', 380, secs * .5, 1300); noise(t + secs * .2, secs * .6, .1, 'highpass', 3000, secs * .3); noise(t + secs * .92, .22, .3, 'lowpass', 500); tone('sine', 90, 48, t + secs * .92, .2, .3); });
 

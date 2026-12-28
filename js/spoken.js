@@ -13,6 +13,9 @@ export const LINES = {
   yes: ['Yes!', 'You got it!', "That's it!", 'Yes, you read it!'],
   no: ['Uh oh!', 'Oops!', 'Oh no!'],
   trap: ["It's a trap! Back to the start.", 'Snap! The maze is changing!', 'A trap! Let me fold that again.'],
+  // after a wrong path, when they have treasure: the choice, and then their turn again
+  spend: ['Oh, a trap! Give me a treasure to stay, or start again.', 'The walls are folding! Give a treasure to stay, or start again.', 'Snap! Give a treasure to stop the trap, or start again.'],
+  stay: ['Thank you! The walls are back. Your turn!', 'I stopped the trap! Now pick a path.'],
   treasure: ['You found a treasure!', 'Ooh, treasure!', "That's one for your bag!"],
   center: ['You made it!', 'You made it to my tower!'],
   // she says one before the signs come out, and nothing while they're being read

@@ -90,20 +90,55 @@ test('coming back finds the same maze, room, clue and paths, whenever the page c
   }
 });
 
-test('a wrong pick counts even if the page closes before they hear it, and its treasure goes home', () => {
+const heardAll = ls => JSON.parse(ls.getItem(DEVICE + '@first:memory')).rested;
+test('with no treasure, a wrong pick ends the maze even if the page closes before they hear it', () => {
   const ls = memoryStorage(), me = open(ls);
-  walk(me, 7, true);
-  const bag = me.run.got.filter(Boolean), { text } = me.ask();
-  assert.ok(bag.length);
+  walk(me, 7);
+  const { text } = me.ask();
   assert.equal(me.pick(wrong(me)), false);
+  assert.deepEqual([open(ls).run, open(ls).home, open(ls).level], [null, [], 1]);
+  assert.ok(heardAll(ls).includes(text));
+});
+
+test('with treasure, a wrong pick waits for them to choose, however often the page closes', () => {
+  const ls = memoryStorage(), first = open(ls);
+  walk(first, 9, true);
+  const bag = first.bag.map(t => t.name), clue = first.ask(), k = first.run.k;
+  assert.ok(bag.length > 1);
+  assert.equal(first.pick(wrong(first)), false);
+  assert.throws(() => first.pick(right(first)));
+  const me = open(ls);
+  assert.deepEqual([me.run.stuck, me.run.k, me.bag.map(t => t.name), me.home], [true, k, bag, []]);
+  assert.throws(() => me.pick(right(me))); assert.throws(() => me.spend(99));
+  me.spend(me.bag[0].room);                              // the same maze, room, clue and right path
   const back = open(ls);
-  assert.deepEqual([back.run, back.home, back.level], [null, bag, 1]);
-  assert.ok(JSON.parse(ls.getItem(DEVICE + '@first:memory')).rested.includes(text));
+  assert.deepEqual([back.run.stuck, back.run.k, back.ask(() => assert.fail('it picked a new clue')), back.bag.map(t => t.name)], [false, k, clue, bag.slice(1)]);
+  assert.throws(() => back.spend(back.bag[0].room)); assert.throws(() => back.giveUp());
+  walk(back, 15 - k); back.finish();
+  assert.deepEqual(open(ls).home, bag.slice(1));         // the spent one doesn't go home
+});
+
+test('starting again takes what is left home, and the last treasure is the last chance', () => {
+  const ls = memoryStorage(), me = open(ls);
+  walk(me, 9, true); me.ask();
+  const bag = me.bag.map(t => t.name);
+  me.pick(wrong(me)); me.giveUp();
+  assert.deepEqual([open(ls).run, open(ls).home], [null, bag]);
+  const two = open(memoryStorage());
+  walk(two, 9, true); two.ask();
+  while (two.bag.length) { two.pick(wrong(two)); assert.ok(two.run.stuck); two.spend(two.bag[0].room); }
+  assert.equal(two.pick(wrong(two)), false); assert.deepEqual([two.run, two.home], [null, []]);
+});
+
+test('a maze saved before treasure could be spent still opens', () => {
+  const key = DEVICE + '@first:run', ls = memoryStorage(); walk(open(ls), 7, true);
+  const run = JSON.parse(ls.getItem(key)); delete run.spent; delete run.stuck; ls.setItem(key, JSON.stringify(run));
+  const me = open(ls); assert.deepEqual([me.run.k, me.run.spent, me.run.stuck], [7, [], false]);
 });
 
 test('a saved maze that no longer makes sense is let go, and its treasure is kept', () => {
   const key = DEVICE + '@first:run';
-  for (const spoil of [r => { r.v = 0; }, r => { r.k = 99; }, r => { delete r.maze.rooms; }, r => { r.went.pop(); }, r => { r.clue = { text: 'x' }; }, r => { r.maze.links = {}; }, r => { r.y = 'high'; }]) {
+  for (const spoil of [r => { r.v = 0; }, r => { r.k = 99; }, r => { delete r.maze.rooms; }, r => { r.went.pop(); }, r => { r.clue = { text: 'x' }; }, r => { r.maze.links = {}; }, r => { r.y = 'high'; }, r => { r.stuck = true; r.clue = null; }]) {
     const ls = memoryStorage(), me = open(ls);
     walk(me, 7, true); const bag = me.run.got.filter(Boolean), run = JSON.parse(ls.getItem(key));
     spoil(run); ls.setItem(key, JSON.stringify(run));

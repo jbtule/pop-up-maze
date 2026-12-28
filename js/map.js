@@ -5,7 +5,7 @@ import { CELL } from './maze.js';
 import { clock } from './paper.js';
 import { ENTRY, ahead, placeRoom } from './lines.js';
 import { parts, drawParts } from './plan.js';
-import { inkTrinket } from './trinket.js';
+import { markTreasure } from './trinket.js';
 
 const SEE = 10, FINE = 16;                               // how far around them it uncovers; page pixels to a unit
 const cv = document.getElementById('map'), g2 = cv.getContext('2d');
@@ -29,7 +29,10 @@ export const treasures = () => gems;
 /** Every wall of the maze, drawn flat in the 3D's units. Only for a maze that's being thrown away. */
 export const drawFolded = g => drawParts(g, { halls: all.flatMap(p => p.halls.map(b => b.pts)), floors: all.flatMap(p => p.floors.map(b => b.pts)) }, '#4a3a86', null);
 export const fade = by => inkFade = Math.max(0, inkFade - by);
-export const addTreasure = (x, z, name) => gems.push([x, z, name]);
+/** spent: they've given it up since, so only a faint trace is left. */
+export const addTreasure = (x, z, name, spent = false) => gems.push([x, z, name, spent]);
+/** They gave up the i-th treasure they found. */
+export const spendTreasure = i => { gems[i][3] = true; };
 
 export function track(x, z) {
   const l = ink.at(-1);
@@ -91,6 +94,6 @@ export function drawMap(me, whole = 0) {
   const fresh = ink.filter(p => clock - p[2] < 3.5);
   if (fresh.length > 1) line(fresh, '#a884ff66', 2.3);
   line(ink, '#a96a10', 1 + whole * .7); line(ink, '#f0b429', .62 + whole * .6);
-  for (const [x, z, name] of gems) { g2.save(); g2.translate(x, z); g2.fillStyle = '#fff6de'; g2.strokeStyle = '#5a3820'; g2.lineWidth = .22; g2.beginPath(); g2.arc(0, 0, 1.5, 0, 7); g2.fill(); g2.stroke(); inkTrinket(g2, name); g2.restore(); }
+  for (const [x, z, name, spent] of gems) { g2.save(); g2.translate(x, z); markTreasure(g2, name, spent, .22); g2.restore(); }
   g2.fillStyle = '#c22f28'; g2.strokeStyle = '#fff6de'; g2.lineWidth = .35; g2.beginPath(); g2.arc(me.x, me.z, .95, 0, 7); g2.fill(); g2.stroke(); g2.globalAlpha = 1;
 }

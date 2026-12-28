@@ -51,8 +51,10 @@ const back=x=>{const c=1.5;return 1+(c+1)*(x-1)**3+c*(x-1)**2};
 export function hinge(set,delay,sign=1){const p=new T.Group();p.rotation.x=sign*PI/2;const it={o:p,sign,delay,set};pieces.push(it);return p}
 export let clock=0;
 export const tick=dt=>clock+=dt;
-export function pop(set,down){for(const p of pieces)if(p.set===set){p.t0=clock+(down?p.delay*.35:p.delay);p.down=down}}
-export function movePieces(){for(const p of pieces){if(p.t0==null)continue;const k=Math.min(1,Math.max(0,(clock-p.t0)/(p.down?.32:.6)));const e=p.down?k*k:back(k);p.o.rotation.x=p.sign*PI/2*(p.down?e:1-e);p.o.visible=p.down?k<1:k>0;if(k>=1&&!p.down)p.t0=null}}
+export function pop(set,down){for(const p of pieces)if(p.set===set){p.t0=clock+(down?p.delay*.35:p.delay);p.down=down;p.tip=null}}
+/** The walls begin to fold and stop there, or stand up straight again. pop(set, true) folds them the rest of the way. */
+export function lean(set,on){for(const p of pieces)if(p.set===set){p.tip={t0:clock+p.delay*.2,from:p.at??0,to:on?.24:0};p.t0=null}}
+export function movePieces(){for(const p of pieces){if(p.tip){const k=Math.min(1,Math.max(0,(clock-p.tip.t0)/.5));p.at=p.tip.from+(p.tip.to-p.tip.from)*back(k);p.o.rotation.x=p.sign*PI/2*p.at;if(k>=1)p.tip=null;continue}if(p.t0==null)continue;const k=Math.min(1,Math.max(0,(clock-p.t0)/(p.down?.32:.6)));const e=p.down?k*k:back(k);const at=p.at??0;p.o.rotation.x=p.sign*PI/2*(p.down?at+(1-at)*e:1-e);p.o.visible=p.down?k<1:k>0;if(k>=1&&!p.down)p.t0=null}}
 export function newSet(){const g=new T.Group();scene.add(g);return g}
 export function drop(set){if(!set)return;scene.remove(set);set.traverse(o=>o.geometry?.dispose());pieces=pieces.filter(p=>p.set!==set)}
 export const mesh=(g,m,par,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;par.add(o);return o};

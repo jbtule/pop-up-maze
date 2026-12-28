@@ -3,7 +3,7 @@
 import { CELL } from './maze.js';
 import { placeRoom, hallLine, entranceLine } from './lines.js';
 import { parts, drawParts } from './plan.js';
-import { inkTrinket } from './trinket.js';
+import { markTreasure } from './trinket.js';
 
 /** The whole maze, and the line they walked. went: the exit taken in each room. */
 export function wholeMaze(maze, went) {
@@ -13,7 +13,7 @@ export function wholeMaze(maze, went) {
   return { halls: all.flatMap(p => p.halls), floors: all.flatMap(p => p.floors), route };
 }
 
-/** gems: [x, z, name]. rest: how much of the labyrinth around the walk has inked in, 0 to 1. */
+/** gems: [x, z, name, spent]. rest: how much of the labyrinth around the walk has inked in, 0 to 1. */
 export function drawCard(cv, maze, went, gems, rest = 1) {
   const d = Math.min(devicePixelRatio, 2), size = cv.clientWidth * d | 0, g = cv.getContext('2d'), { halls, floors, route } = wholeMaze(maze, went);
   cv.width = cv.height = size;
@@ -28,10 +28,7 @@ export function drawCard(cv, maze, went, gems, rest = 1) {
   g.globalAlpha = rest; drawParts(g, { halls, floors });
   g.globalAlpha = 1;
   rounded(route, '#a96a10', 1.9); rounded(route, '#f0b429', 1.3);
-  for (const [x, z, name] of gems) {
-    g.save(); g.translate(x, z); g.scale(1.6, 1.6); g.fillStyle = '#fff6de'; g.strokeStyle = '#5a3820'; g.lineWidth = .2;
-    g.beginPath(); g.arc(0, 0, 1.5, 0, 7); g.fill(); g.stroke(); inkTrinket(g, name); g.restore();
-  }
+  for (const [x, z, name, spent] of gems) { g.save(); g.translate(x, z); g.scale(1.6, 1.6); markTreasure(g, name, spent, .2); g.restore(); }
   // the tower, from above
   for (const [r, c] of [[4, '#3f2614'], [3.6, '#e2b58a'], [2.7, '#c8453c']]) { g.beginPath(); for (let i = 0; i < 10; i++) g.lineTo(Math.cos(i * Math.PI / 5) * r, Math.sin(i * Math.PI / 5) * r); g.closePath(); g.fillStyle = c; g.fill(); }
 }
