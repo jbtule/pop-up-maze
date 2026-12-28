@@ -57,12 +57,15 @@ test('every clue uses only its level\'s words, and no two are the same', () => {
 const sentences = allSentences();
 for (const level of [1, 2, 3, 4]) test(`level ${level}: clues fit, and nothing but reading helps`, () => {
   const seen = {}, count = (k, won, chance) => { const s = seen[k] ??= [0, 0, 0]; s[0]++; s[1] += won; s[2] += chance; };
-  const kinds = {}, order = [0, 0], long = [0, 0]; let last = '', repeats = 0, rooms = 0;
+  const kinds = {}, order = [0, 0], long = [0, 0]; let last = '', repeats = 0, rooms = 0, were = [];
   play(level, 1500, (c, d, memory, treasure) => {
     const r = read(c.text, c.items), gem = d.treasure >= 0, want = gem ? [d.right, d.treasure].sort() : [d.right];
     assert.deepEqual(r.go, want, `${c.text} | ${c.items}`);
     assert.deepEqual(r.gems, gem ? [[d.treasure, treasure]] : []);
     assert.ok(new Set(r.named).size < d.exits, 'at least one path is not mentioned');
+    // What was right lately isn't there at all, so nothing can be ruled out by remembering
+    for (const t of were) assert.ok(!c.items.includes(t), `${t} again: ${c.items}`);
+    were = [...were, ...[d.right, d.treasure].filter(i => i >= 0).map(i => c.items[i])].slice(-3);
     if (level === 1) assert.equal(r.no.length, 0, 'level 1 only names right places');
     assert.ok(levelOf(c.text.replaceAll(gem ? treasure : '\n', 'cat')) <= level, c.text);
     for (const s of c.text.match(/“?[^.]+\.(” said [^.]+\.)?/g).map(s => s.trim())) assert.ok(sentences.has(s), `not in the recordings: ${s}`);

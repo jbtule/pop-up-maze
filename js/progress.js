@@ -57,6 +57,7 @@ export function openProgress(own) {
   const kept = own.get('memory', {}), memory = newMemory();
   if (Array.isArray(kept.rested)) memory.rested = kept.rested.filter(t => typeof t === 'string');
   if (typeof kept.form === 'string') memory.form = kept.form;
+  if (Array.isArray(kept.lately)) memory.lately = kept.lately.filter(t => typeof t === 'string').slice(-3);
   const was = own.get('run');
   let run = unpack(was);
   if (was && !run) over(was);                            // it can't be walked any more, but its treasure still counts

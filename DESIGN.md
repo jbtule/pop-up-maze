@@ -235,6 +235,8 @@ planned again.
 
 **Clues and rooms:** draw a clue from the recorded pool, then put the matching things on the paths. Only
 "up" and "down" clues need the room built to suit them.
+- **The same answer doesn't come up again right away.** The last three things that were right are left out of the next room
+  altogether, not just kept from being right. If the red door were there but couldn't be it, that would rule out a path without reading.
 
 ## 8. The look
 See `prototype/` and `design/room-sketch.jpg`.

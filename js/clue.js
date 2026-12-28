@@ -113,32 +113,37 @@ export function allSentences() {
 }
 
 /* ---- a room's things, chosen without knowing which is right ---- */
-export function fillRoom(level, count, random = Math.random, boxes = true) {
-  const pick = a => a[Math.floor(random() * a.length)], known = THINGS.filter(t => levelFor(t) <= level);
+/** lately: things to leave out, as they were right not long ago. */
+export function fillRoom(level, count, random = Math.random, boxes = true, lately = []) {
+  const pick = a => a[Math.floor(random() * a.length)], known = THINGS.filter(t => levelFor(t) <= level && !lately.includes(t));
   const doors = known.filter(t => t.endsWith('door')), beasts = known.filter(t => BEASTS.includes(t)), items = [];
   const add = t => { if (items.length < count && items.every(i => together(i, t))) items.push(t); };
   // Look-alikes first, so one word is rarely enough
-  const pairs = [() => shuffle(doors, random).slice(0, 2), () => WAYS, () => { const b = pick(beasts); return [`big ${b}`, `little ${b}`]; }];
-  if (level >= 2) pairs.push(() => shuffle(doors, random).slice(0, 2));
-  if (level >= 2 && boxes) pairs.push(() => shuffle(beasts, random).slice(0, 2).map(b => `${b} in the box`));
+  const sizes = BEASTS.filter(b => known.includes(`big ${b}`) && known.includes(`little ${b}`)), boxed = known.filter(t => t.endsWith('box')), ways = WAYS.filter(t => known.includes(t)), pairs = [];
+  if (doors.length > 1) pairs.push(...Array(level >= 2 ? 2 : 1).fill(() => shuffle(doors, random).slice(0, 2)));
+  if (ways.length > 1) pairs.push(() => ways);
+  if (sizes.length) pairs.push(() => { const b = pick(sizes); return [`big ${b}`, `little ${b}`]; });
+  if (boxes && boxed.length > 1) pairs.push(() => shuffle(boxed, random).slice(0, 2));
   for (const t of pick(pairs)()) add(t);
   if (count === 4 && random() < .6) for (const t of pick(pairs)()) add(t);
-  const singles = [...beasts, ...beasts, ...doors, ...WAYS, ...known.filter(t => t === 'cave')];
+  const singles = [...beasts, ...beasts, ...doors, ...ways, ...known.filter(t => t === 'cave')];
   while (items.length < count) add(pick(singles));
   return shuffle(items, random);
 }
 
-/** Remembers what was read aloud, so it can rest before it comes up again. */
-export const newMemory = () => ({ rested: [], form: '' });
-const REST = 40;
+/** Remembers what was read aloud, so it can rest before it comes up again. lately: the last few things that were right. They're
+    left out of the next rooms altogether. If they were there but never right, that would be a way to rule out a path. */
+export const newMemory = () => ({ rested: [], form: '', lately: [] });
+const REST = 40, AGAIN = 3;                              // there are only 7 plain things at level 1, and a room needs up to 4
 
 /** exits: [{ right, treasure }], left to right. Returns { text, kind, items }, items in the same order. */
 export function chooseClue(level, exits, memory, random = Math.random, treasure = TREASURES[0]) {
-  const right = exits.findIndex(e => e.right), gem = exits.findIndex(e => e.treasure), n = exits.length;
+  const right = exits.findIndex(e => e.right), gem = exits.findIndex(e => e.treasure), n = exits.length, lately = memory.lately;
+  const wasRight = (...things) => { memory.lately = [...lately, ...things].slice(-AGAIN); };
   if (gem >= 0) {
     // Without boxes: three things and a treasure are plenty to read
-    const items = fillRoom(level, n, random, false), others = items.filter((_, i) => i !== right && i !== gem);
-    memory.form = 'gem';
+    const items = fillRoom(level, n, random, false, lately), others = items.filter((_, i) => i !== right && i !== gem);
+    memory.form = 'gem'; wasRight(items[right], items[gem]);
     return { text: treasureClue(level, items[right], items[gem], others, treasure, random).join(' '), kind: 'gem', items, treasure };
   }
   const canSay = (items, good) => byGood.get(items[good]).filter(c => c.level <= level && (!c.bad || items.includes(c.bad)));
@@ -146,8 +151,8 @@ export function chooseClue(level, exits, memory, random = Math.random, treasure 
   // Keep a set of things only if it would do whichever of them were right. Asking just about the right one
   // would make things that were right lately less likely to be right again, and that can be learned.
   const anyWay = items => items.every((_, i) => canSay(items, i).some(isFresh));
-  let items = fillRoom(level, n, random);
-  for (let tries = 0; tries < 60 && !anyWay(items); tries++) items = fillRoom(level, n, random);
+  let items = fillRoom(level, n, random, true, lately);
+  for (let tries = 0; tries < 60 && !anyWay(items); tries++) items = fillRoom(level, n, random, true, lately);
   let fits = canSay(items, right);
   if (level >= 4 && n === 3 && right !== 1) fits = fits.concat(byGood.get(right ? 'right' : 'left'));
   const fresh = fits.filter(isFresh);
@@ -158,7 +163,7 @@ export function chooseClue(level, exits, memory, random = Math.random, treasure 
   for (const k of kinds) if ((at -= weight(k)) < 0) { kind = k; break; }
   fits = fits.filter(c => c.kind === kind);
   const clue = fits[Math.floor(random() * fits.length)];
-  memory.form = clue.form;
+  memory.form = clue.form; wasRight(items[right]);
   return { text: clue.text, kind, form: clue.form, items };
 }
 /** Call when a clue is read aloud. */
