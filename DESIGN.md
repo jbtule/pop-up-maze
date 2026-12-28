@@ -166,18 +166,19 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
 - **Treasure places** (one of each, ever) have **fixed spots** and can't be moved: a row on a low step along the wall with
   the crowns in the middle, cups and eggs up on the left, wands over the fire. Before it's owned, a spot shows only a soft
   shadow of its shape. Treasure with no place yet sits in a pile on the floor.
-- **Decorations** are free-form: as many as they like, anywhere, moved any time. A clock, a bell, a star or a moon can hang on
-  the wall; anything else drops to the floor. Small things (a vase, a candle) can stand on a table, the mantel or the windowsill,
+- **Decorations** are free-form: as many as they like, anywhere, moved any time. A clock, a bell, a star, a moon, a flag or a fan can hang on
+  the wall; anything else drops to the floor. Small things (a vase, a candle) can stand on a table, a desk, the mantel or the windowsill,
   and what's on a table moves with it. Each kind has its own place to start, so a new gift arrives somewhere sensible. Each does
   something small when tapped, found out only at home: the lamp lights, a chair rocks, the flowers stretch.
-- **Gifts are things for a house:** rugs, lamps, chairs, vases. No toys, and nobody from the labyrinth, where the animals live. One
+- **Gifts are things for a house:** rugs, lamps, chairs, vases, a harp. No toys, and nobody from the labyrinth, where the animals live. One
   given before this was decided is still theirs.
 - **Gifts come from the enchantress** (below). Solving her labyrinth earns one, chosen by the player.
   **Treasure is never traded for them.**
 - Three wrapped gifts, all alike, each with a sign in words only, no pictures: a treasure place and two decorations. A place is
   offered once they've found a treasure for it, and comes back if not picked. No wrong pick. The voice
   reads the sign after the choice. The signs (`js/gifts.js`) add a few new words that can be sounded out, since a wrong
-  guess costs nothing here, and tend to share a word, so one word isn't enough to tell them apart. Closing the page brings back the
+  guess costs nothing here. The three are always different things, never one thing in two colors, and start with what they
+  have fewest of at home. Where there's a choice they share a word, so one word often isn't enough to tell them apart. Closing the page brings back the
   same three. Then she asks about a harder maze, and they go home.
 - A wall for their favorite finished maps **(proposed)**.
 

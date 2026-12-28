@@ -15,6 +15,7 @@ const ROOM = [0, 0, 1180, 820], FLOOR = 588;            // the page is the room;
 const STAND = { gem: [150, 638, .82], ring: [352, 638, .82], crown: [590, 640, .9], coin: [796, 638, .8], cup: [200, 282, .84], egg: [200, 412, .78], wand: [1006, 440, .72] };
 /** Where the first of each kind of decoration goes until it's moved, and then the rest. */
 const START = { rug: [590, 782], bed: [246, 756], lamp: [858, 694], clock: [368, 306], bell: [372, 446], star: [812, 268], moon: [800, 440], plant: [1082, 716], chair: [966, 772], table: [470, 716], bench: [718, 736], vase: [900, 470], candle: [1108, 470],
+  flag: [1020, 292], desk: [660, 704], jug: [500, 382], pot: [940, 716], harp: [330, 716], fan: [296, 138],
   kite: [812, 300], ball: [250, 796], drum: [990, 786] };
 const MORE = [[330, 796], [760, 800], [470, 804], [980, 730], [230, 722], [1060, 740], [640, 712], [400, 706], [880, 806], [560, 806]];
 const beam = '#5b3b2a', edge = '#e6d3bd', svg = (w, h, inside) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inside}</svg>`;
@@ -109,15 +110,15 @@ export function resize(w, h) {
 export function slide(by) { const was = pan; pan = Math.max(-reach, Math.min(reach, pan - by * (frame[2] - frame[0]))); frame[0] += pan - was; frame[2] += pan - was; }
 
 /* ---- moving things and tapping them ---- */
-const HANGS = ['kite', 'clock', 'bell', 'star', 'moon'];                  // these can hang on the wall; anything else drops to the floor
+const HANGS = ['kite', 'clock', 'bell', 'star', 'moon', 'flag', 'fan'], TABLES = ['table', 'desk'];                  // these can hang on the wall; anything else drops to the floor
 const LIGHTS = ['lamp', 'candle'];
 const LOW = 806, HIGH = FLOOR + 24;
 const spot = (u, v) => [frame[0] + u * (frame[2] - frame[0]), frame[1] + v * (frame[3] - frame[1])];
 let lift = null;
-/* What small things can stand on: the mantel, the windowsill, and any table. */
-const SMALLS = ['vase', 'candle', 'plant', 'bell', 'clock', 'ball', 'lamp'], LEDGES = [{ x: 1020, y: 470, half: 134 }, { x: 510, y: 382, half: 44 }];
+/* What small things can stand on: the mantel, the windowsill, and any table or desk. */
+const SMALLS = ['vase', 'candle', 'plant', 'bell', 'clock', 'ball', 'lamp', 'jug'], LEDGES = [{ x: 1020, y: 470, half: 134 }, { x: 510, y: 382, half: 44 }];
 const topOf = t => ({ x: t.x, y: t.y - (t.t.h - 30) * t.size, half: t.t.w * t.size / 2 - 6, it: t });
-const tops = () => [...LEDGES, ...things.filter(i => i.what === 'table').map(topOf)];
+const tops = () => [...LEDGES, ...things.filter(i => TABLES.includes(i.what)).map(topOf)];
 /** The top it's standing on, if it is. */
 const restOn = it => (SMALLS.includes(it.what) ? tops().find(s => s.it !== it && Math.abs(it.x - s.x) <= s.half && Math.abs(it.y - s.y) < 2) : null);
 const depthOf = it => { const s = restOn(it); return s?.it ? depthAt(s.it.y, 'table') - .05 : depthAt(it.y, it.what); };
@@ -128,7 +129,7 @@ function under(u, v) {
   return things.filter(i => Math.abs(x - i.x) < i.t.w * i.size / 2 + pad && y < i.y + pad && y > i.y - i.t.h * i.size - pad).sort((a, b) => depthOf(a) - depthOf(b))[0] ?? null;
 }
 /** A finger went down. True if it's on something that can be moved. */
-export function grab(u, v) { const it = under(u, v); if (!it?.free) return false; const [x, y] = spot(u, v); const on = it.what === 'table' ? things.filter(o => o.free && restOn(o)?.it === it) : []; lift = { it, on, dx: it.x - x, dy: it.y - y, moved: false, from: [x, y] }; return true; }
+export function grab(u, v) { const it = under(u, v); if (!it?.free) return false; const [x, y] = spot(u, v); const on = TABLES.includes(it.what) ? things.filter(o => o.free && restOn(o)?.it === it) : []; lift = { it, on, dx: it.x - x, dy: it.y - y, moved: false, from: [x, y] }; return true; }
 export function carry(u, v) {
   const [x, y] = spot(u, v), { it } = lift;
   if (!lift.moved && Math.hypot(x - lift.from[0], y - lift.from[1]) < 12) return;
@@ -163,6 +164,10 @@ const TRICKS = {
   chair: [1.2, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 4) * .12 * (1 - k); }], table: [.8, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 6) * .03 * (1 - k); p.scale.y = 1 - Math.sin(k * Math.PI) * .06; }],
   bench: [.8, (p, k) => { p.scale.y = 1 + Math.sin(k * Math.PI * 5) * .1 * (1 - k); }], vase: [1.3, (p, k) => { const s = Math.sin(k * Math.PI); p.scale.set(1 + s * .06, 1 + s * .2, 1); p.rotation.z = Math.sin(k * Math.PI * 4) * .06 * (1 - k); }],
   candle: [.3, (p, k) => { p.scale.y = 1 - Math.sin(k * Math.PI) * .05; }], star: [1.6, (p, k) => { p.scale.x = Math.cos(k * k * Math.PI * 4); }], moon: [1.8, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 5) * .16 * (1 - k); }],
+  flag: [1.6, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 5) * .12 * (1 - k); p.scale.x = 1 - Math.abs(Math.sin(k * Math.PI * 3)) * .12 * (1 - k); }], desk: [.8, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 6) * .03 * (1 - k); p.scale.y = 1 - Math.sin(k * Math.PI) * .06; }],
+  jug: [1.3, (p, k, u) => { const s = Math.sin(k * Math.PI); p.rotation.z = s * .5; p.position.y = s * 26 * u; }],
+  pot: [1.4, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 10) * .05 * (1 - k); p.scale.y = 1 + Math.abs(Math.sin(k * Math.PI * 5)) * .06 * (1 - k); }], harp: [1.6, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 4) * .07 * (1 - k); }],
+  fan: [1.6, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 6) * .22 * (1 - k * .6) * Math.min(1, (1 - k) * 4); }],
   pet: [.9, (p, k, u) => { const h = hop((k * 2) % 1) * (k < 1 ? 1 : 0); p.position.y = h * 60 * u; p.scale.set(1 + (.5 - h) * .1, 1 - (.5 - h) * .1, 1); }],
 };
 function perform(it, calm) {
