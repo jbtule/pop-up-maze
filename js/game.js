@@ -255,7 +255,7 @@ function walk(dt) {
   if (w.done < 2 && w.d >= w.away) {
     w.done = 2;
     if (w.from) { drop(w.from.set); drop(b.old); drop(hall); }
-    if (w.last) w.to = court(lineEnd(w), w.next.heading, w.y);
+    if (w.last) w.to = court(lineEnd(w), w.next.heading, w.y, me.level);
     else { const clue = me.ask(random); w.to = room(maze, w.k, w.y, clue.items); w.to.clue = clue; }
     pieces.forEach(p => { if (p.set !== w.h) p.o.visible = false; });
     hall = w.h;
@@ -287,6 +287,7 @@ const lineEnd = w => { const p = w.pts.at(-1).clone().addScaledVector(dirOf(w.ne
 
 /* ---- the card for finishing: the whole maze inks in around the way they walked ---- */
 async function finish() {
+  tower.prepare(me.level);
   await wait(calm ? 600 : 2600);                          // time to look up at the tower
   const fresh = me.arrive(), pop = stickersFor(fresh);
   $('level').innerHTML = towers(me.level); $('card').hidden = false;
@@ -306,7 +307,7 @@ $('again').onclick = async () => { $('again').disabled = $('tell').disabled = tr
 async function visit() {
   const signs = me.offer(random), had = me.run.gift;
   $('signs').className = 'down'; $('signs').replaceChildren(); $('next').hidden = true; $('next').style.top = ''; $('next').className = ''; $('tower').hidden = false;
-  outside(tower); await tower.open(had ? 0 : signs.length, calm); size();
+  outside(tower); await tower.open(had ? 0 : signs.length, calm, me.level); size();
   if (had || !signs.length) return onward();
   if (!calm) sfx.unfold();
   signs.forEach((sign, i) => {

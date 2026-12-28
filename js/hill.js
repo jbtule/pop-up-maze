@@ -12,7 +12,8 @@ const LOW = [170, 392];                                 // on a tall screen thei
 export const scene = new T.Scene(), cam = new T.Camera();
 const grow = [], sway = [], near = new T.Group();       // what pops up, what drifts, and their own hill
 let clock = 0, shown = -9, frame = WIDE, tall = false, zoom = 0, pile = null, walls = null, mat = null, settled = false, target = [705, 700];
-const house = [], puffs = [];
+const house = [], puffs = [], spires = [];              // the towers, one for each level
+let level = 1;
 
 /* ---- the sky ---- */
 backdrop(scene, ['#15183f', '#3c4088', '#6a64a8']);
@@ -69,7 +70,8 @@ export const ready = (async () => {
   const moon = await card('moon', 77); scene.add(moon);
   const string = new T.Mesh(new T.PlaneGeometry(2 * 77 / F, 900 * 77 / F).translate(0, 450 * 77 / F, 0), flat({ color: '#a9a6cf' })); string.position.copy(place(716, 134, 77.1)); scene.add(string);
   const base = MY + F * EYE / (NEAR + SIDE / 2);         // the court's middle, on the page
-  await stand('tower', NEAR + SIDE / 2, { x: 705, y: base + 6, foot: 10, scale: 1.02 }, .35);
+  for (const name of ['tower', 'tower2', 'tower3', 'tower4']) spires.push(await stand(name, NEAR + SIDE / 2, { x: 705, y: base + 6, foot: 10, scale: 1.02 }, .35));
+  spires.forEach((s, i) => { s.visible = i === level - 1; });
   shine(705, 715, GATE - .1, 60, .8);
   await stand('gate', GATE, { x: 705, y: 752, foot: 14 }, .55);
   for (const [x, y, s] of [[548, 800, 1], [705, 812, .9], [885, 795, 1.1], [1015, 775, .9], [1135, 805, 1.2], [1290, 790, 1], [1420, 820, 1.1]]) await stand('tuft', 23, { x, y, foot: 8, scale: s }, .5 + (x % 7) * .03);
@@ -83,9 +85,10 @@ export const ready = (async () => {
   for (let i = 0; i < 3; i++) { const p = new T.Mesh(round, new T.MeshBasicMaterial({ color: '#d9d5f0', transparent: true, opacity: 0, depthWrite: false })); p.renderOrder = -21; near.add(p); puffs.push(p); house.push(p); }
 })();
 
-/** Whose hill it is. home: the treasure they've brought back. gifts: the first one came with the cottage. fresh: it's new,
+/** Whose hill it is. level: which tower stands in the labyrinth. home: the treasure they've brought back. gifts: the first one came with the cottage. fresh: it's new,
     so it pops up last. */
-export function dress({ home, gifts }, fresh = false) {
+export function dress({ home, gifts, level: now }, fresh = false) {
+  level = now; spires.forEach((s, i) => { s.visible = i === level - 1; });
   if (pile) { near.remove(pile); pile.traverse(o => o.geometry?.dispose()); }
   settled = gifts.length > 0;
   pile = heap(settled ? [] : home, 205, 690, 20); near.add(pile);

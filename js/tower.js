@@ -1,14 +1,16 @@
-// The top of the tower, as in design/enchantress.jpg: the enchantress, and three wrapped gifts, all alike. What's in them is
+// The top of the tower, as in design/enchantress.jpg, with a room for each level: the enchantress, and three wrapped gifts, all alike. What's in them is
 // only on the signs, which the page puts where signs() says.
 import * as T from 'three';
 import { F, aim, backdrop, card, flat, frameOf, glowAt, land, picture, place, spring } from './diorama.js';
 import { thing } from './things.js';
+import { ROOMS, TILE, PANE, SIDE, LAMP, TABLE } from './rooms.js';
 
 const WIDE = [40, 0, 1140, 790], HIGH = [300, 60, 880, 1240];
 export const scene = new T.Scene(), cam = new T.Camera();
 backdrop(scene, ['#8d706d', '#a58577', '#bb987c']);
 let clock = 0, shown = -9, frame = WIDE, tall = false, gifts = [], taken = -1, takenAt = 0, prize = null, still = false;
-const wings = [], hung = [], ups = [], rows = new T.Group(), bench = new T.Group();
+const wings = [], ups = [];
+let room = null;                                        // { g, hung, bench, rows }: the one she's in now
 
 const box = `<path d="M8 40H140V130H8Z" fill="#8a58ab" stroke="#f7eff5" stroke-width="4"/><path d="M63 40H85V130H63Z" fill="#ffd45e" stroke="#fff0cc" stroke-width="2"/>`;
 const lid = `<path d="M4 44H152V74H4Z" fill="#a273c4" stroke="#f7eff5" stroke-width="4"/><path d="M67 44H89V74H67Z" fill="#ffd45e" stroke="#fff0cc" stroke-width="2"/><path d="M78 44Q34 4 32 32Q34 48 78 44Q122 4 124 32Q122 48 78 44Z" fill="#ffd45e" stroke="#fff0cc" stroke-width="3"/>`;
@@ -21,28 +23,44 @@ const spot = i => (tall ? [398, 850 + i * 178] : [290 + i * 300, 656]);
     it for what she asks next. */
 const at = i => { const n = gifts.length === 3 ? i : i + (3 - gifts.length) / 2; return spot(tall && taken === i ? n * (1 - slid()) : n); };
 const slid = () => { const k = still ? 1 : Math.min(1, (clock - takenAt) / .5); return k * k * (3 - 2 * k); };
-export const ready = (async () => {
-  scene.add(plank(-1500, 610, 2700, 3000, 32, '#7a5038', '#7a5038'), plank(-1500, 13, 2700, 47, 28, '#5b3b2a', '#e6d3bd'));
-  for (const y of [652, 706, 770, 850, 950]) scene.add(plank(-1500, y, 2700, y + 2, 31.9, '#5a3826', '#5a3826'));
-  scene.add(await card('window', 30)); scene.add(await card('posts', 28.5));
+/* Her room, one for each level. It's put up the first time it's needed, and what isn't hers changes with it. */
+const rooms = [];
+async function furnish(level) {
+  const g = new T.Group(), r = ROOMS[level - 1], c = r ?? { floor: '#7a5038', seam: '#5a3826', beam: '#5b3b2a', shelf: '#5b3b2a', under: '#8a5f40' }, edge = '#e6d3bd';
+  const hung = [], bench = new T.Group(), rows = new T.Group(), stand = async (name, art, { w, h }, d, x, y) => { const p = await picture(name + level, art, w, h, d, { x, y }); g.add(p); return p; };
+  g.add(plank(-1500, 610, 2700, 3000, 32, c.floor, c.floor), plank(-1500, 13, 2700, 47, 28, c.beam, edge));
+  for (const y of [652, 706, 770, 850, 950]) g.add(plank(-1500, y, 2700, y + 2, 31.9, c.seam, c.seam));
+  if (r) {
+    for (let i = -2; i < 4; i++) await stand('wall', r.wall, TILE, 31.5, i * 600 + 300, 612);
+    await stand('pane', r.window, PANE, 30, 591, 600);
+    await stand('side', r.side, SIDE, 28.5, 140, 612);
+    (await stand('side', r.side, SIDE, 28.5, 1040, 612)).scale.x = -1;
+    const t = await picture('table' + level, r.table, TABLE.w, TABLE.h, 22, { x: 590, y: 826 }); bench.add(t);
+  } else { g.add(await card('window', 30), await card('posts', 28.5)); bench.add(await card('table', 22)); }
   for (const x of [190, 990]) {
-    glowAt(x, 190, 28, 150, .7, scene);
-    const g = new T.Group(), l = await card('lantern', 27.5, { x, y: 242 }), s = new T.Mesh(new T.PlaneGeometry(4 * 27.5 / F, 100 * 27.5 / F).translate(0, -50 * 27.5 / F, 0), flat({ color: '#f7eff5' }));
-    g.position.copy(place(x, 46, 27.5)); l.position.sub(g.position); g.add(s, l); scene.add(g); hung.push(g);
+    glowAt(x, 190, 28, 150, .7, g);
+    const h = new T.Group(), l = r ? await picture('lamp' + level, r.lamp, LAMP.w, LAMP.h, 27.5, { x, y: 242 }) : await card('lantern', 27.5, { x, y: 242 }), s = new T.Mesh(new T.PlaneGeometry(4 * 27.5 / F, 100 * 27.5 / F).translate(0, -50 * 27.5 / F, 0), flat({ color: '#f7eff5' }));
+    h.position.copy(place(x, 46, 27.5)); l.position.sub(h.position); h.add(s, l); g.add(h); hung.push(h);
   }
+  rows.add(plank(-900, 668, 2100, 3000, 23, c.under, edge));
+  for (let i = 0; i < 3; i++) rows.add(plank(-900, 846 + i * 178, 2100, 862 + i * 178, 22.5, c.shelf, edge));
+  g.add(bench, rows); g.visible = false; scene.add(g);
+  return { g, hung, bench, rows };
+}
+export const ready = (async () => {
   for (const [name, way] of [['wings1', 1], ['wings2', -1]]) { const w = await card(name, 25, { across: 590 }); w.userData.way = way; scene.add(w); wings.push(w); }
   scene.add(await card('her', 24.5)); ups.push(scene.children.at(-1));
   glowAt(830, 318, 24.4, 78, .8, scene);
   const bird = await card('bird', 24); scene.add(bird); ups.push(bird);
-  bench.add(await card('table', 22)); scene.add(bench);
-  rows.add(plank(-900, 668, 2100, 3000, 23, '#8a5f40', '#e6d3bd'));
-  for (let i = 0; i < 3; i++) rows.add(plank(-900, 846 + i * 178, 2100, 862 + i * 178, 22.5, '#5b3b2a', '#e6d3bd'));
-  scene.add(rows);
 })();
 
-/** Puts out the gifts. n: how many. */
-export async function open(n, calm) {
-  await ready;
+/** Gets the room ready ahead of time. */
+export const prepare = level => (rooms[level] ??= furnish(level));
+/** Puts out the gifts, in the room at the top of the level's tower. n: how many. */
+export async function open(n, calm, level) {
+  const [r] = await Promise.all([prepare(level), ready]);
+  if (room) room.g.visible = false;
+  room = r; room.g.visible = true; shelves();
   for (const g of gifts) scene.remove(g);
   if (prize) scene.remove(prize);
   prize = null; taken = -1; gifts = [];
@@ -68,7 +86,8 @@ export function signs() {
   return gifts.map((_, i) => { const [x, y] = at(i); return tall ? [u(x - 84), v(y - 140), u(862), v(y + 4)] : [u(x - 138), v(y - 150), u(x + 138), v(y + 66)]; });
 }
 export const isTall = () => tall, sliding = () => tall && taken >= 0 && clock - takenAt < .7;
-export function resize(w, h) { tall = w < h * .95; frame = frameOf(tall ? HIGH : WIDE, w, h); rows.visible = tall; bench.visible = !tall; lay(); }
+export function resize(w, h) { tall = w < h * .95; frame = frameOf(tall ? HIGH : WIDE, w, h); shelves(); lay(); }
+function shelves() { if (room) { room.rows.visible = tall; room.bench.visible = !tall; } }
 
 export function tick(dt, calm) {
   clock += dt;
@@ -82,7 +101,7 @@ export function tick(dt, calm) {
   }
   if (!calm) {
     for (const w of wings) w.rotation.y = w.userData.way * (.16 + Math.sin(clock * 1.7) * .16);
-    hung.forEach((g, i) => { g.rotation.z = Math.sin(clock * .9 + i) * .03; });
+    room?.hung.forEach((g, i) => { g.rotation.z = Math.sin(clock * .9 + i) * .03; });
     if (ups[1]) ups[1].children[0].position.y = Math.sin(clock * 1.8) * .1;
     if (ups[0]) ups[0].children[0].position.y = Math.sin(clock * 1.7) * .03;
   }

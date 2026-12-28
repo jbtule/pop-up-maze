@@ -1,4 +1,5 @@
 // Builds a choice room and its passages from the planned maze.
+import { SPIRES } from './spires.js';
 import * as T from 'three';
 import { FANS, ENTRY, W, riseOf, ahead, placeRoom, exitLine } from './lines.js';
 import { AW, AH, H, V, dirOf, mat, cream, cap, ivyM, beast, mesh, archPath, wall, floor, sides, passage, stoneAt, pieces, clock, lantern, hinge, newSet, noSwing } from './paper.js';
@@ -65,18 +66,12 @@ function cave(p){                                         // a mouth of rock, da
   mesh(new T.ExtrudeGeometry(ring(1),{depth:.7,bevelEnabled:false}),[rock,cream],p,0,0,-.45);mesh(new T.ExtrudeGeometry(ring(.94),{depth:.08,bevelEnabled:false}),cream,p,0,0,-.52);
   const s=new T.Shape();hole.forEach(([x,y],i)=>s[i?'lineTo':'moveTo'](x*1.05,y*1.05));const o=mesh(new T.ShapeGeometry(s),dark,p,0,0,-.55);o.castShadow=o.receiveShadow=false}
 
-/** The court at the center, with the tower. at: the edge the player comes in by; heading: the way they face. */
-export function court(at,heading,y){
+/** The court at the center, with the level's tower. at: the edge the player comes in by; heading: the way they face. */
+export function court(at,heading,y,level=1){
   const set=newSet(),f=dirOf(heading),s=V(-f.z,0,f.x),C=V(at.x,y,at.z).addScaledVector(f,6),q=(a,b)=>C.clone().addScaledVector(f,a).addScaledVector(s,b);
   const pts=[q(-6,-W/2),q(-5.8,-5.8),q(5.8,-5.8),q(5.8,5.8),q(-5.8,5.8),q(-6,W/2)];floor(set,pts,y);
   for(let i=0;i<5;i++){const a=pts[i],b=pts[i+1],m=a.clone().add(b).multiplyScalar(.5);wall(set,a,b,y,H,m.multiplyScalar(2).sub(C),.1+i*.1)}
   const g=new T.Group();g.position.copy(q(1.6,0));g.rotation.y=-heading;set.add(g);const p=hinge(set,.45,-1);g.add(p);
-  const stone=mat({color:'#e2b58a',flatShading:true}),roof=mat({color:'#c8453c',flatShading:true}),lit=new T.MeshBasicMaterial({color:'#ffd876'}),oak=mat({color:'#6b4326'});
-  mesh(new T.CylinderGeometry(2,2.4,8.6,10),stone,p,0,4.3,0).rotation.y=PI/10; // a flat side faces the way in
-  for(const h of[3.6,6.2]){const r=2.4-.4*h/8.6+.08;mesh(new T.CylinderGeometry(r,r,.14,10),cream,p,0,h,0).rotation.y=PI/10}
-  mesh(new T.CylinderGeometry(2.5,2.1,.7,10),stone,p,0,8.8,0);mesh(new T.CylinderGeometry(2.66,2.66,.1,10),cream,p,0,9.18,0);mesh(new T.ConeGeometry(2.8,3.6,10),roof,p,0,11,0);
-  const cut=(w,h,m,x,yy,z)=>{const k=new T.Shape();archPath(k,0,w,h).closePath();return mesh(new T.ExtrudeGeometry(k,{depth:.12,bevelEnabled:false,curveSegments:14}),m,p,x,yy,z)};
-  const front=y=>.951*(2.4-.4*y/8.6); // where that side is at height y; it leans in, so the windows do too
-  for(const[y,w,h,m]of[[0,1.55,2.5,oak],[4.2,.75,1.25,lit],[6.6,.85,1.4,lit]]){cut(w+.35,h+.2,cream,0,y,front(y)-.04).rotation.x=-.044;cut(w,h,m,0,y+(y?.05:0),front(y)+.03).rotation.x=-.044}
-  for(const x of[-1,1]){const l=new T.Group();l.position.set(x*1.75,0,2.1);p.add(l);lantern(l,0,2.3,0)}
+  SPIRES[level-1](p);
+  for(const x of[-1,1]){const l=new T.Group();l.position.set(x*(level===4?1.45:1.75),0,level===2?2.75:2.1+(level===4?.5:0));p.add(l);lantern(l,0,2.3,0)}
   return{set,C,heading}}

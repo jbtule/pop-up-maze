@@ -1,12 +1,14 @@
 // How hard a maze is: four fairy tale towers, each grander than the last, filled in up to its level. The same mark
-// everywhere a map is shown, and each harder maze's sticker has its own tower.
+// everywhere a map is shown, and each harder maze's sticker has its own tower. The real ones, on the hill and at the
+// center, are drawn to match: art/tower*.svg and js/room.js.
 import { LEVELS } from './words.js';
 
 const W = 30, H = 48, DOOR = '#5b3d7e', LIT = '#ffb52e', GOLD = '#f7c230';
 /* One for each level, all standing at the bottom of a box W by H: [path, color, whether it's outlined]. */
 export const TOWERS = [
-  { top: 21, parts: [                                    // a little round one, with a red cap
-    ['M8 47L9 33H21L22 47Z', '#e2b58a', 1], ['M12.5 47V41.5A2.5 2.5 0 0 1 17.5 41.5V47Z', DOOR, 0], ['M4 34Q11 30 15 21Q19 30 26 34Z', '#d8483c', 1]] },
+  { top: 15, parts: [                                    // round, with a red roof
+    ['M10.5 47L11 35H19L19.5 47Z', '#e2b58a', 1], ['M13 47V42.5A2 2 0 0 1 17 42.5V47Z', DOOR, 0], ['M7.5 29H22.5V33.5L19.5 37H10.5L7.5 33.5Z', '#f3e4c6', 1],
+    ['M13 35V32.5A2 2 0 0 1 17 32.5V35Z', LIT, 0], ['M4.5 30Q11.5 26 15 15Q18.5 26 25.5 30Z', '#d8483c', 1]] },
   { top: 13, parts: [                                    // a stone keep, with battlements
     ['M7 47L8.5 27H21.5L23 47Z', '#a9a6c4', 1], ['M12 47V40A3 3 0 0 1 18 40V47Z', DOOR, 0], ['M13.7 31H16.3V36H13.7Z', LIT, 0],
     ['M4.5 27V13H9.5V17.5H12.5V13H17.5V17.5H20.5V13H25.5V27Z', '#c9c6dd', 1], ['M8.5 21H11V24H8.5ZM13.7 21H16.3V24H13.7ZM19 21H21.5V24H19Z', DOOR, 0]] },

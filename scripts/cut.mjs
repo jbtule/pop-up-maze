@@ -43,5 +43,6 @@ for (const [name, [file, which, box]] of Object.entries(PIECES)) {
   writeFileSync(join(root, 'art', name + '.svg'), `<svg xmlns="http://www.w3.org/2000/svg" width="${box[2]}" height="${box[3]}" viewBox="${box.join(' ')}"><defs>${used}</defs>${some}</svg>\n`);
   at[name] = box;
 }
+for (const n of [2, 3, 4]) at['tower' + n] = at.tower;    // the harder levels' towers were drawn straight into art/, the same size
 writeFileSync(join(root, 'js/pieces.js'), `// Made by scripts/cut.mjs: where each piece of art/ is in its drawing, as [x, y, width, height].\nexport const PIECES = {\n${Object.entries(at).map(([k, b]) => `  ${k}: [${b.join(', ')}],`).join('\n')}\n};\n`);
 console.log(`${Object.keys(at).length} pieces`);
