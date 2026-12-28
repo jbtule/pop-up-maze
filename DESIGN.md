@@ -298,6 +298,9 @@ See `prototype/` and `design/room-sketch.jpg`.
 5. The map book and stickers (done).
 6. The overlook, cottage and enchantress.
 7. Offline (done) and sync.
+   - **New versions** (`js/update.js`): every file's address has its commit in it, so a version is loaded whole. When the game comes
+     back into view, and every 15 minutes, it asks which version is published. A newer one loads only on the start screen, never in a maze.
+   - The version is small in the start screen's corner. Tapping it opens the About page, for grown-ups: credits and licenses (`js/about.js`).
 8. Riddles mode.
 
 ## 12. Still open
