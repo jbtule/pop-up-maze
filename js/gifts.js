@@ -8,7 +8,8 @@ export const kindOf = treasure => treasure.split(' ')[1];
 /** Decorations for the house, to put anywhere. Nothing here is a toy, or anyone they meet in the labyrinth. */
 export const DECOR = ['a red rug', 'a blue rug', 'a green rug', 'a yellow rug', 'a star rug', 'a moon rug', 'a big lamp', 'a little lamp', 'a red lamp', 'a star lamp', 'a moon lamp', 'a red bed', 'a blue bed',
   'a big clock', 'a little clock', 'a big plant', 'a little plant', 'a big bell', 'a gold bell', 'a red chair', 'a blue chair', 'a big chair', 'a big table', 'a little table', 'a red bench', 'a green bench',
-  'a red vase', 'a blue vase', 'a big vase', 'a red candle', 'a big candle', 'a little candle', 'a gold star', 'a big star', 'a little star', 'a gold moon', 'a big moon'];
+  'a red vase', 'a blue vase', 'a big vase', 'a red candle', 'a big candle', 'a little candle', 'a gold star', 'a big star', 'a little star', 'a gold moon', 'a big moon',
+  'a red flag', 'a star flag', 'a blue desk', 'a green desk', 'a blue jug', 'a gold jug', 'a red tub', 'a big tub', 'a big pot', 'a green pot', 'a gold harp', 'a little harp', 'a star tent', 'a green tent', 'a red fan', 'a moon fan'];
 /** Not given any more. The ones already at home are still theirs. */
 export const OLD = ['a red ball', 'a blue ball', 'a big ball', 'a red kite', 'a green kite', 'a red drum', 'a blue drum',
   'a big cat', 'a little cat', 'a big dog', 'a little dog', 'a big pig', 'a little pig', 'a big frog', 'a green frog', 'a big owl', 'a little owl', 'a cat in a box', 'a dog in a box', 'a pig in a box'];
@@ -17,13 +18,18 @@ export const SIGNS = [...Object.values(PLACES), ...DECOR, ...OLD];
 const shuffle = (list, random) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const shared = (a, b) => a.split(' ').some(w => w !== 'a' && w !== 'in' && b.split(' ').includes(w));
 
-/** Three signs to pick from: a place for a treasure they've found if one is still missing, and decorations that share a
-    word, so it takes more than one word to tell them apart. Fewer when there's little left, and none when they have it all. */
+const what = sign => sign.split(' ').at(-1);
+
+/** Three signs to pick from: a place for a treasure they've found if one is still missing, and decorations. Each is a different
+    thing, never one thing in two colors, and what they have fewest of at home comes first. Between equals, one that shares
+    a word is picked, so it often takes more than one word to tell them apart. Fewer when there's little left, and none when
+    they have it all. */
 export function offer(have, home, random = Math.random) {
   const kinds = new Set(home.map(kindOf)), place = Object.keys(PLACES).find(k => kinds.has(k) && !have.includes(PLACES[k]));
-  const left = shuffle(DECOR.filter(s => !have.includes(s)), random), some = place ? [PLACES[place]] : [];
-  if (left.length) some.push(left.shift());
-  while (some.length < 3 && left.length) { const i = left.findIndex(s => shared(s, some.at(-1))); some.push(...left.splice(Math.max(0, i), 1)); }
+  const left = shuffle(DECOR.filter(s => !have.includes(s)), random), some = place ? [PLACES[place]] : [], own = {};
+  for (const s of have) own[what(s)] = (own[what(s)] ?? 0) + 1;
+  const cost = s => (some.some(o => what(o) === what(s)) ? 100 : 0) + (own[what(s)] ?? 0) * 2 + (some.some(o => shared(s, o)) ? 0 : 1);
+  while (some.length < 3 && left.length) { const best = Math.min(...left.map(cost)); some.push(...left.splice(left.findIndex(s => cost(s) === best), 1)); }
   return shuffle(some, random);
 }
 /** Which kinds can be found at all: every place is for one. */
