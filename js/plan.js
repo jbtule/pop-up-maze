@@ -26,12 +26,13 @@ export function soft(g, pts, strokes) {
   g.lineTo(pts.at(-1).x, pts.at(-1).z);
   for (const [color, w] of strokes) { g.strokeStyle = color; g.lineWidth = w; g.stroke(); }
 }
-/** A wrong turn they came back from: the way in and the way out side by side, joined where they turned round. w: how wide it all is. */
+/** A wrong turn they came back from: the way in and the way out side by side, joined where they turned round, in orange
+    beside the gold of the way they went. w: how wide it all is. */
 export function thereAndBack(g, pts, w) {
   const a = pts.at(-2), b = pts.at(-1), t = 1 - w * .4 / Math.hypot(b.x - a.x, b.z - a.z);
   g.lineCap = g.lineJoin = 'round';
-  soft(g, pts, [['#a96a10', w * 1.24], ['#f0b429', w]]);
-  soft(g, [...pts.slice(0, -1), { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }], [['#a96a10', w * .2]]);
+  soft(g, pts, [['#94401a', w * 1.24], ['#ea8445', w]]);
+  soft(g, [...pts.slice(0, -1), { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }], [['#94401a', w * .2]]);
 }
 
 /** Walls first and floors over them, so passages open into each other. No floor color: only the walls are
