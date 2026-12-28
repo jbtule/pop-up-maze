@@ -24,4 +24,5 @@ const shell = [...named('js', '.js', v), ...named('art', '.svg', v), ...named('f
 const worker = readFileSync(join(root, 'sw.js'), 'utf8'), filled = worker.replace("VERSION = 'dev', SHELL = []", `VERSION = '${sha.slice(0, 7)}', SHELL = ${JSON.stringify(shell)}`);
 if (filled === worker) throw new Error("sw.js doesn't have VERSION and SHELL where they're expected");
 writeFileSync(join(out, 'sw.js'), filled);
+writeFileSync(join(out, 'version.json'), JSON.stringify({ sha: sha.slice(0, 7) }));  // what's published, for js/update.js. Never saved or cached
 console.log(`_site/ is ready, stamped ${v}`);

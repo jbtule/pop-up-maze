@@ -6,13 +6,22 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { route } from '../sw.js';
+import { isNew } from '../js/update.js';
 
 const root = join(import.meta.dirname, '..');
 
 test('only the page and our own saved files are answered', () => {
   const at = 'https://example.com/pop-up-maze/', files = new Set([at + 'js/game.js?v=1']);
-  for (const [url, what] of [[at, 'page'], [at + '?seed=3', 'page'], [at + 'index.html', 'page'], [at + 'js/game.js?v=1', 'shell'], [at + 'js/game.js?v=2', null], [at + 'js/game.js', null],
+  for (const [url, what] of [[at, 'page'], [at + '?seed=3', 'page'], [at + 'index.html', 'page'], [at + 'js/game.js?v=1', 'shell'], [at + 'js/game.js?v=2', null], [at + 'js/game.js', null], [at + 'version.json?t=5', null],
     ['https://example.com/', null], ['https://example.com/sumgeon/', null], ['https://voice.example/a/1.mp3', null]]) assert.equal(route(url, at, files), what, url);
+});
+
+test('a new version is loaded once, and not again and again if the page is still the old one', () => {
+  const at = 1e12, mine = 'aaaaaa1', live = 'bbbbbb2';
+  assert.equal(isNew(live, mine, null, at), true); assert.equal(isNew(mine, mine, null, at), false);
+  assert.equal(isNew(live, mine, { v: live, at: at - 5000 }, at), false); assert.equal(isNew(live, mine, { v: live, at: at - 11 * 60e3 }, at), true);
+  assert.equal(isNew('ccccccc', mine, { v: live, at }, at), true);
+  for (const odd of [undefined, null, '', 'dev', '<html>']) assert.equal(isNew(odd, mine, null, at), false);
 });
 
 test('the published game saves every file it loads, and loads nothing from anywhere else', t => {
@@ -24,7 +33,8 @@ test('the published game saves every file it loads, and loads nothing from anywh
   for (const f of readdirSync(join(out, 'js'))) for (const [, url] of read('js/' + f).matchAll(/(?:from |import |URL\()'([^']+)'/g)) if (url !== 'three') needs.add(new URL(url, 'http://x/js/').href.slice('http://x/'.length));
   for (const f of readdirSync(join(root, 'art'))) needs.add(`art/${f}?v=abcdef0`);
   for (const f of ['js/game.js?v=abcdef0', 'js/maze-worker.js?v=abcdef0']) assert.ok(needs.has(f), f);
-  for (const f of needs) if (!['js/', '', 'js/sw.js', 'audio.json?v=abcdef0'].includes(f)) assert.ok(shell.includes(f), f + ' is loaded but not saved');
+  for (const f of needs) if (!['js/', '', 'js/sw.js', 'audio.json?v=abcdef0', 'version.json?t='].includes(f)) assert.ok(shell.includes(f), f + ' is loaded but not saved');
+  assert.deepEqual(JSON.parse(read('version.json')), { sha: 'abcdef0' }); assert.ok(!shell.some(f => f.includes('version.json')));  // always asked for fresh
   assert.ok(read('js/offline.js').includes("'sw.js'"));  // never stamped
   assert.ok(!/(?:src|href)="https?:|@import|cdn\./.test(page));
 });

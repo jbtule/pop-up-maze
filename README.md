@@ -4,8 +4,7 @@ A reading game set in a magical labyrinth built like a pop-up book. A magic map 
 words; the player reads it and picks a path. Right, and the map inks in the way they walked. Wrong,
 and the whole labyrinth folds flat and pops up new.
 
-**Status:** being built. You can read your way through a labyrinth to its center. The voice has to be recorded first (`scripts/audio/build.mjs`), and
-treasure can be found but not kept.
+**Status:** playable, and still being built. It's at https://tools.tuley.name/pop-up-maze/.
 
 | Where | What |
 | --- | --- |
@@ -19,7 +18,7 @@ treasure can be found but not kept.
 | [design/](design/) | A room sketch, sample maps, and the code that made the mazes |
 
 To try the walk test, run `python3 -m http.server 8000` here, then open
-http://localhost:8000/prototype/. The game so far is at http://localhost:8000/. Both load three.js and a font from
+http://localhost:8000/prototype/. The game so far is at http://localhost:8000/. The prototype loads three.js and a font from
 the web. Adding `?seed=3` to the game gives the same mazes each time and
 `?level=3` starts at that level, for testing. `?treasures=5` starts with five treasures known.
 
@@ -32,5 +31,9 @@ charitable organizations. Commercial use needs separate permission.
 
 Third-party parts keep their own licenses:
 
-- [three.js](https://threejs.org/) (MIT) draws the 3D, loaded from jsDelivr by the prototype.
-- [Nunito](https://fonts.google.com/specimen/Nunito) (SIL Open Font License 1.1), from Google Fonts.
+- [three.js](https://threejs.org/) (MIT) draws the 3D, served with the game from `vendor/`.
+- [Nunito](https://fonts.google.com/specimen/Nunito) (SIL Open Font License 1.1), served with the game from `fonts/`.
+- The recorded voices are made with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache License 2.0): `af_heart` reads the map,
+  and `af_bella` is the enchantress.
+
+Tap the title or the version on the start screen for the same credits (`js/about.js`).

@@ -8,6 +8,8 @@ import { track, drawFolded, drawMap, wipe, solved, fade, addTreasure, spendTreas
 import { openStore, memoryStorage } from './store.js';
 import { startScreen } from './players.js';
 import './offline.js';
+import './about.js';
+import { check, chosen, watch } from './update.js';
 import * as hill from './hill.js';
 import * as tower from './tower.js';
 import * as cottage from './cottage.js';
@@ -359,9 +361,11 @@ const showStart = startScreen(store, id => {
   store.setActive(id); me = openProgress(store.player(id)); hill.dress(me, moving); hill.open(calm); cottage.dress(me);
 }, leave);
 function outside(scene) { place = scene; $('game').classList.toggle('home', !!scene); size(); }
-function welcome(who) { outside(hill); showStart(who); }
+function welcome(who) { outside(hill); showStart(who); if (!moving) check(); }
 hill.ready.catch(e => console.error(e)).then(() => { if (place === hill) hill.open(calm); });
-welcome(true);
+welcome(!chosen);
+// A new version may load here, on the hill with nothing open over it, and nowhere else. Everything is saved by then.
+watch(() => (place === hill && !moving && !$('start').hidden && ['players', 'about', 'book', 'tower'].every(i => $(i).hidden) ? { chosen: $('who').hidden } : null));
 ready.then(() => wait(3000)).then(() => saveVoice(me.level)); // once the graphics are ready, so it doesn't slow them down
 async function leave() {                                  // down the hill and in at the gate
   if (!place || $('start').hidden) return;
