@@ -11,6 +11,7 @@ import './offline.js';
 import * as hill from './hill.js';
 import * as tower from './tower.js';
 import * as cottage from './cottage.js';
+import { towers } from './towers.js';
 import { offerShare, pictureOfMap } from './share.js';
 import { openBook, fly, stickersFor } from './book.js';
 import { openProgress } from './progress.js';
@@ -113,7 +114,7 @@ function writeClue(r) {
   $('clue').className = r.clue.text.split(' ').length > 14 ? 'long' : ''; // a little smaller on a phone, so it fits
   $('clue').innerHTML = r.clue.text.split(' ').map(w => `<span>${w}</span>`).join(' ');
 }
-const resting = on => { $('rest').hidden = !on; };
+const resting = on => { $('rest').hidden = !on; $('hard').innerHTML = towers(me.level); };
 async function readAloud(text) {
   const words = [...$('clue').children];
   await read(text, i => words.forEach((w, j) => { w.className = i === j ? 'on' : ''; }));   // only the word being said
@@ -288,11 +289,11 @@ const lineEnd = w => { const p = w.pts.at(-1).clone().addScaledVector(dirOf(w.ne
 async function finish() {
   await wait(calm ? 600 : 2600);                          // time to look up at the tower
   const fresh = me.arrive(), pop = stickersFor(fresh);
-  $('card').hidden = false;
+  $('level').innerHTML = towers(me.level); $('card').hidden = false;
   $('again').focus({ preventScroll: true });
   const found = [...treasures()], { went } = me.run, draw = k => drawCard($('whole'), maze, went, found, k), t0 = performance.now();
   if (fresh.length) wait(calm ? 300 : 2600).then(async () => { await quiet(); if ($('card').hidden || $('again').disabled) return; speak(lineFor('sticker')); pop(calm); });
-  const share = () => offerShare($('tell'), pictureOfMap({ maze, went, gems: found, star: !me.run.spent.length, number: me.maps.length + 1, at: Date.now() }, fresh));
+  const share = () => offerShare($('tell'), pictureOfMap({ maze, went, gems: found, star: !me.run.spent.length, number: me.maps.length + 1, level: me.level, at: Date.now() }, fresh));
   $('tell').style.visibility = 'hidden';
   if (calm) { draw(1); share(); return; }
   const step = t => { const k = Math.min(1, Math.max(0, (t - t0 - 700) / 1800)); draw(k); if ($('card').hidden) return; if (k < 1) requestAnimationFrame(step); else share(); };

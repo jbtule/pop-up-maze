@@ -3,6 +3,7 @@
 // Never the player's name, and never a clue.
 import { drawCard } from './card.js';
 import { nameOf, whatFor } from './stickers.js';
+import { drawTowers } from './towers.js';
 import { pictureOfSticker } from './stickerart.js';
 
 const W = 1080, H = 1350, SITE = 'tools.tuley.name/pop-up-maze';  // 4:5, a good size for Messages and Photos
@@ -45,14 +46,15 @@ async function sheet() {
 }
 const finish = c => new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('no picture'))), 'image/png'));
 
-/** m: { maze, went, gems, star, number, at }. fresh: the stickers it earned, if they're new. */
+/** m: { maze, went, gems, star, number, level, at }. fresh: the stickers it earned, if they're new. */
 export async function pictureOfMap(m, fresh = []) {
   const [c, g] = await sheet(), some = fresh.slice(0, 5), size = some.length ? 690 : 850, map = canvas(size), top = 316;
   write(g, 'I found the center!', 262, 68, INK);
   drawCard(map, m.maze, m.went, m.gems, 1, size); g.drawImage(map, (W - size) / 2, top);
   for (const [i, id] of some.entries()) await stick(g, id, W / 2 + (i - (some.length - 1) / 2) * 168, top + size + 82, 146);
-  const text = [`Map ${m.number}`, dateOf(m.at)].filter(Boolean).join('  ·  '), mid = W / 2 - (m.star ? 32 : 0), wide = write(g, text, 1206, 42, SOFT, 760, mid);
-  if (m.star) starAt(g, mid + wide / 2 + 40, 1204, 25, '#f7c230', '#8a5a10');
+  const text = [`Map ${m.number}`, dateOf(m.at)].filter(Boolean).join('  ·  '), mid = W / 2 - (m.star ? 32 : 0) - 84, wide = write(g, text, 1206, 42, SOFT, 620, mid);
+  drawTowers(g, m.level, mid + wide / 2 + 24, 1199, 56, INK);
+  if (m.star) starAt(g, mid + wide / 2 + 24 + 140 + 38, 1204, 25, '#f7c230', '#8a5a10');
   return { blob: await finish(c), name: `map-${m.number}`, text: 'I found the center of the Pop-Up Maze!' };
 }
 export async function pictureOfOne({ id, at }) {

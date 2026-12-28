@@ -2,6 +2,7 @@
 import { TREASURES } from './treasure.js';
 import { kindOf } from './gifts.js';
 import { colorOf } from './trinket.js';
+import { TOWERS, towerArt } from './towers.js';
 
 const INK = '#38225e', GOLD = '#f7c230';
 const shape = (d, fill, more = '') => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" ${more}/>`;
@@ -20,8 +21,8 @@ const GEM = {
 const many = kind => TREASURES.filter(t => kindOf(t) === kind).map((t, i) => `<g transform="translate(${[60, 40, 80][i]} ${[42, 76, 76][i]})">${GEM[kind](colorOf(t))}</g>`).join('');
 const scroll = inside => shape('M28 34H92V86H28Z', '#fdf1d0') + shape('M23 29H97V39H23Z', '#e3c084') + shape('M23 81H97V91H23Z', '#e3c084') + inside;
 const number = n => scroll(`<text x="60" y="73" text-anchor="middle" font-family="Nunito,ui-rounded,system-ui,sans-serif" font-weight="800" font-size="36" fill="${INK}">${n}</text>`);
-const tower = n => shape('M42 96L46 48H74L78 96Z', '#e2b58a') + shape('M38 50L60 18L82 50Z', '#d8483c') + shape('M53 96V84A7 7 0 0 1 67 84V96Z', '#5b3d7e')
-  + Array.from({ length: n }, (_, i) => starAt(60 + (i - (n - 1) / 2) * 21, 68, 10)).join('');
+/** A level's own tower (js/towers.js). */
+const tower = n => { const { top } = TOWERS[n - 1], k = 76 / (47 - top); return `<g transform="translate(${60 - 15 * k} ${60 - (47 + top) / 2 * k}) scale(${k})">${towerArt(n, INK, 3 / k)}</g>`; };
 const heart = 'M60 94C22 68 24 34 44 32C54 31 60 41 60 45C60 41 66 31 76 32C96 34 98 68 60 94Z';
 const ART = {
   map1: ['#8fd0c0', () => scroll(`<path d="M37 74V48H58V66H72V48H83" fill="none" stroke="#d8483c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`)],
@@ -30,7 +31,7 @@ const ART = {
   traps: ['#ffdf9a', () => shape(heart, '#e8574a') + `<g transform="rotate(-24 60 62)">${shape('M40 54H80V70H40Z', '#fbe3bd')}${[52, 60, 68].map(x => `<circle cx="${x}" cy="62" r="1.8" fill="${INK}"/>`).join('')}</g>`],
   gem: ['#cfe3ff', () => many('gem')], egg: ['#d6efc4', () => many('egg')], cup: ['#ffe3b0', () => many('cup')], coin: ['#bfe6e2', () => many('coin')],
   ring: ['#f7cfe0', () => many('ring')], wand: ['#c9c2f2', () => many('wand')], crown: ['#f5b9a8', () => many('crown')],
-  hard2: ['#a8d8f0', () => tower(1)], hard3: ['#6f8fd6', () => tower(2)], hard4: ['#5b4aa8', () => tower(3)],
+  hard2: ['#ffd98f', () => tower(2)], hard3: ['#f3a78f', () => tower(3)], hard4: ['#8fd0f0', () => tower(4)],
 };
 /** Its picture. have: whether it's theirs, or only an outline of it. */
 export function pictureOfSticker(id, have = true) {
