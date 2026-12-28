@@ -6,6 +6,7 @@ import { riseOf } from './lines.js';
 import { OLD, SIGNS, offer } from './gifts.js';
 import { packMap, starred, wrongTurns } from './atlas.js';
 import { earned, isSticker } from './stickers.js';
+import { note, openTally } from './tally.js';
 
 const LATELY = 8, TRAPS = 3;                             // this many traps in this many clues, and an easier maze is offered
 const RUN = 1;                                           // a saved maze's version: one from another version is let go
@@ -52,6 +53,7 @@ export function openProgress(own) {
   maps = Array.isArray(maps) ? maps.filter(m => m && m.id) : [];
   let stickers = own.get('stickers', []), traps = whole(own.get('traps'), 0, 1e6);
   stickers = Array.isArray(stickers) ? stickers.filter(s => isSticker(s?.id)) : [];
+  const tally = openTally(own.get('tally'));
   const kept = own.get('memory', {}), memory = newMemory();
   if (Array.isArray(kept.rested)) memory.rested = kept.rested.filter(t => typeof t === 'string');
   if (typeof kept.form === 'string') memory.form = kept.form;
@@ -110,6 +112,7 @@ export function openProgress(own) {
       if (run.stuck) throw new Error('they have to choose first');
       const { exits } = run.maze.rooms[run.k], { clue } = run, gem = exits[i].treasure ? clue.treasure : null;
       rest(memory, clue.text); own.set('memory', memory);  // it's about to be read aloud
+      if (run.told !== run.k) own.set('tally', note(tally, clue, exits, i));  // once they've heard the answer, it's no sign of reading
       if (exits[i].right || gem) { if (run.told !== run.k) went(0); } else { went(1); own.set('traps', ++traps); }
       if (!exits[i].right && !gem) { if (bagOf(run).length) { run = { ...run, stuck: true, fell: i }; save(); } else over(run); return false; }
       if (gem) { words = nowFound(words, gem); own.set('words', words); }  // the newest one brings in the next

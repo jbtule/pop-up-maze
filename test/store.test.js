@@ -58,7 +58,7 @@ test('with storage broken or full of nonsense, the game still runs', () => {
   for (const ls of [undefined, { getItem: fails, setItem: fails, removeItem: fails, key: fails, length: 0 }]) { const me = open(ls); walk(me, 15); me.finish(true); assert.equal(me.level, 2); }
   for (const junk of ['{', 'null', '"x"', '-4', '999', '[]', '{"rested":3}']) {
     const ls = memoryStorage();
-    for (const k of ['profiles', 'profile', '@first:level', '@first:words', '@first:memory', '@first:home', '@first:run']) ls.setItem(DEVICE + k, junk);
+    for (const k of ['profiles', 'profile', '@first:level', '@first:words', '@first:memory', '@first:home', '@first:tally', '@first:run']) ls.setItem(DEVICE + k, junk);
     const me = open(ls);
     assert.ok(me.level >= 1 && me.level <= LEVELS.length && me.words >= 0 && me.words <= TREASURES.length);
     assert.equal(me.run, null); walk(me, 2);

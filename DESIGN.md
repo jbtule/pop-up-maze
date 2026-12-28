@@ -279,6 +279,8 @@ See `prototype/` and `design/room-sketch.jpg`.
 - **Who's playing** is asked on the hill when there's more than one, with a button each in their color (`js/players.js`). It asks when the game
   opens. The pause button on the map goes back to the hill from any room, still as whoever was playing, and their name there
   switches players. The button is a sign because "Take a break" was harder to read than the clues. Removing a player asks twice, and is never offered for whoever played last.
+- **How the reading is going** is kept as counts (`js/tally.js`), once for each room, when they pick. A second try after giving
+  up a treasure isn't counted, since they've heard the answer. It never keeps which clues they had.
 - However a maze ends, its treasure goes home. It's shown there once the hill is built.
 - **It plays without internet** once it's been opened with it. `sw.js` saves every file the game is made of, whole, one version
   at a time, so nothing loads from anywhere else: the font is in `fonts/` and three.js in `vendor/`. `js/keep.js` saves the
