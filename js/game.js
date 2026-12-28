@@ -1,7 +1,7 @@
 // Walks the player through a planned maze.
 import * as T from 'three';
 import { CAM, ENTRY, SLIDE, slideAt, hallLine, entranceLine, placeRoom, gemSpot, wrongLine } from './lines.js';
-import { EYE, V, dirOf, view, scene, cam, gl, sky, moon, lamp, swing, pieces, clock, tick, pop, lean, movePieces, newSet, drop, passage } from './paper.js';
+import { EYE, V, dirOf, view, scene, cam, gl, sky, swingSky, moon, lamp, swing, pieces, clock, tick, pop, lean, movePieces, newSet, drop, passage } from './paper.js';
 import { room, court, leftover, change } from './room.js';
 import { book, floatOver, sideOf } from './page.js';
 import { track, drawFolded, drawMap, wipe, solved, fade, addTreasure, spendTreasure, treasures, retrace, wrongTurn } from './map.js';
@@ -10,6 +10,7 @@ import { startScreen } from './players.js';
 import './offline.js';
 import './about.js';
 import { check, chosen, watch } from './update.js';
+import { leaning } from './tilt.js';
 import * as hill from './hill.js';
 import * as tower from './tower.js';
 import * as cottage from './cottage.js';
@@ -442,6 +443,7 @@ function frame(t) {
   lamp.position.copy(cam.position).addScaledVector(look, 3.2).add(V(0, 1, 0));
   if (!calm) swing.forEach((g, i) => { g.rotation.z = Math.sin(clock * 1.3 + i) * .07; });
   if (place) { if (warming) gl.render(scene, cam); place.tick(dt, calm); if (place === tower && tower.sliding()) labels(); gl.render(place.scene, place.cam); requestAnimationFrame(frame); return; } // underneath, the maze gets ready
+  if (!calm) swingSky(dt, leaning());
   gl.render(scene, cam); drawMap(grounded ?? cam.position, whole); requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

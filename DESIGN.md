@@ -138,6 +138,8 @@ has its own.
   hill moves down under the labyrinth.
 - **The stars and moon hang from strings,** and swing as the device is tilted (`js/tilt.js`), or when tapped. iPhones and iPads have to ask
   before a game can feel that, so the first tap on one of them asks, never the game opening. Not with reduced motion.
+  The maze's stars and moon swing with the tilt too, but not from a tap. Nothing says so: it's a secret to find. They all swing
+  together, whichever path is right.
 - **The view gives nothing away.** The labyrinth seen from the hill is scenery, not the maze about to be
   played.
 
