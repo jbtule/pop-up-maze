@@ -170,7 +170,7 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
   the wall; anything else drops to the floor. Small things (a vase, a candle) can stand on a table, a desk, the mantel or the windowsill,
   and what's on a table moves with it. Each kind has its own place to start, so a new gift arrives somewhere sensible. Each does
   something small when tapped, found out only at home: the lamp lights, a chair rocks, the flowers stretch.
-- **Gifts are things for a house:** rugs, lamps, chairs, vases, a harp, a tent. No toys, and nobody from the labyrinth, where the animals live. One
+- **Gifts are things for a house:** rugs, lamps, chairs, vases, a harp. No toys, and nobody from the labyrinth, where the animals live. One
   given before this was decided is still theirs.
 - **Gifts come from the enchantress** (below). Solving her labyrinth earns one, chosen by the player.
   **Treasure is never traded for them.**

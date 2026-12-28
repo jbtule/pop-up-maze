@@ -9,7 +9,7 @@ export const kindOf = treasure => treasure.split(' ')[1];
 export const DECOR = ['a red rug', 'a blue rug', 'a green rug', 'a yellow rug', 'a star rug', 'a moon rug', 'a big lamp', 'a little lamp', 'a red lamp', 'a star lamp', 'a moon lamp', 'a red bed', 'a blue bed',
   'a big clock', 'a little clock', 'a big plant', 'a little plant', 'a big bell', 'a gold bell', 'a red chair', 'a blue chair', 'a big chair', 'a big table', 'a little table', 'a red bench', 'a green bench',
   'a red vase', 'a blue vase', 'a big vase', 'a red candle', 'a big candle', 'a little candle', 'a gold star', 'a big star', 'a little star', 'a gold moon', 'a big moon',
-  'a red flag', 'a star flag', 'a blue desk', 'a green desk', 'a blue jug', 'a gold jug', 'a red tub', 'a big tub', 'a big pot', 'a green pot', 'a gold harp', 'a little harp', 'a star tent', 'a green tent', 'a red fan', 'a moon fan'];
+  'a red flag', 'a star flag', 'a blue desk', 'a green desk', 'a blue jug', 'a gold jug', 'a big pot', 'a green pot', 'a gold harp', 'a little harp', 'a red fan', 'a moon fan'];
 /** Not given any more. The ones already at home are still theirs. */
 export const OLD = ['a red ball', 'a blue ball', 'a big ball', 'a red kite', 'a green kite', 'a red drum', 'a blue drum',
   'a big cat', 'a little cat', 'a big dog', 'a little dog', 'a big pig', 'a little pig', 'a big frog', 'a green frog', 'a big owl', 'a little owl', 'a cat in a box', 'a dog in a box', 'a pig in a box'];

@@ -15,7 +15,7 @@ const ROOM = [0, 0, 1180, 820], FLOOR = 588;            // the page is the room;
 const STAND = { gem: [150, 638, .82], ring: [352, 638, .82], crown: [590, 640, .9], coin: [796, 638, .8], cup: [200, 282, .84], egg: [200, 412, .78], wand: [1006, 440, .72] };
 /** Where the first of each kind of decoration goes until it's moved, and then the rest. */
 const START = { rug: [590, 782], bed: [246, 756], lamp: [858, 694], clock: [368, 306], bell: [372, 446], star: [812, 268], moon: [800, 440], plant: [1082, 716], chair: [966, 772], table: [470, 716], bench: [718, 736], vase: [900, 470], candle: [1108, 470],
-  flag: [1020, 292], desk: [660, 704], jug: [500, 382], tub: [420, 796], pot: [940, 716], harp: [330, 716], tent: [700, 806], fan: [296, 138],
+  flag: [1020, 292], desk: [660, 704], jug: [500, 382], pot: [940, 716], harp: [330, 716], fan: [296, 138],
   kite: [812, 300], ball: [250, 796], drum: [990, 786] };
 const MORE = [[330, 796], [760, 800], [470, 804], [980, 730], [230, 722], [1060, 740], [640, 712], [400, 706], [880, 806], [560, 806]];
 const beam = '#5b3b2a', edge = '#e6d3bd', svg = (w, h, inside) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inside}</svg>`;
@@ -165,9 +165,9 @@ const TRICKS = {
   bench: [.8, (p, k) => { p.scale.y = 1 + Math.sin(k * Math.PI * 5) * .1 * (1 - k); }], vase: [1.3, (p, k) => { const s = Math.sin(k * Math.PI); p.scale.set(1 + s * .06, 1 + s * .2, 1); p.rotation.z = Math.sin(k * Math.PI * 4) * .06 * (1 - k); }],
   candle: [.3, (p, k) => { p.scale.y = 1 - Math.sin(k * Math.PI) * .05; }], star: [1.6, (p, k) => { p.scale.x = Math.cos(k * k * Math.PI * 4); }], moon: [1.8, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 5) * .16 * (1 - k); }],
   flag: [1.6, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 5) * .12 * (1 - k); p.scale.x = 1 - Math.abs(Math.sin(k * Math.PI * 3)) * .12 * (1 - k); }], desk: [.8, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 6) * .03 * (1 - k); p.scale.y = 1 - Math.sin(k * Math.PI) * .06; }],
-  jug: [1.3, (p, k, u) => { const s = Math.sin(k * Math.PI); p.rotation.z = s * .5; p.position.y = s * 26 * u; }], tub: [1.1, (p, k) => { p.scale.set(1 + Math.sin(k * Math.PI * 6) * .04 * (1 - k), 1 - Math.sin(k * Math.PI * 6) * .07 * (1 - k), 1); }],
+  jug: [1.3, (p, k, u) => { const s = Math.sin(k * Math.PI); p.rotation.z = s * .5; p.position.y = s * 26 * u; }],
   pot: [1.4, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 10) * .05 * (1 - k); p.scale.y = 1 + Math.abs(Math.sin(k * Math.PI * 5)) * .06 * (1 - k); }], harp: [1.6, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 4) * .07 * (1 - k); }],
-  tent: [1, (p, k) => { const s = Math.sin(k * Math.PI * 2) * (1 - k); p.scale.set(1 - s * .08, 1 + s * .14, 1); }], fan: [1.6, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 6) * .22 * (1 - k * .6) * Math.min(1, (1 - k) * 4); }],
+  fan: [1.6, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 6) * .22 * (1 - k * .6) * Math.min(1, (1 - k) * 4); }],
   pet: [.9, (p, k, u) => { const h = hop((k * 2) % 1) * (k < 1 ? 1 : 0); p.position.y = h * 60 * u; p.scale.set(1 + (.5 - h) * .1, 1 - (.5 - h) * .1, 1); }],
 };
 function perform(it, calm) {
