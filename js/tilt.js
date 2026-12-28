@@ -10,6 +10,12 @@ export function leanOf(beta, gamma, turned = 0) {
   const right = x * Math.cos(a) - y * Math.sin(a), up = x * Math.sin(a) + y * Math.cos(a);
   return Math.max(-MOST, Math.min(MOST, Math.atan2(right, Math.max(.5, -up))));
 }
+/** How the ith thing on a string swings, so they don't all move as one: how quickly, how far it follows the lean, and how
+    soon it settles. Neighbors come out far apart. */
+export function ownSwing(i) {
+  const a = (i * .618034) % 1, b = (i * .754878 + .4) % 1;
+  return { pace: 2.8 + a * 3.4, follow: .65 + b * .55, ease: .16 + ((a + b) % 1) * .2 };
+}
 /** The lean now, or 0 if it isn't known. */
 export const leaning = () => lean;
 function listen() {
