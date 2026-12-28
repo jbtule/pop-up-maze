@@ -2,7 +2,7 @@
 // which path was taken in each room and the treasure found, so a saved map can be drawn the same way later.
 import { CELL } from './maze.js';
 import { placeRoom, hallLine, entranceLine, wrongLine } from './lines.js';
-import { parts, drawParts, rounded, marker, thereAndBack, GOLD } from './plan.js';
+import { parts, inkParts, rounded, marker, thereAndBack, GOLD } from './plan.js';
 import { markTreasure } from './trinket.js';
 
 /** The whole maze, and the line they walked. went: the exit taken in each room. */
@@ -21,7 +21,7 @@ export function drawCard(cv, { maze, went, gems, wrong = [] }, rest = 1, size = 
   const k = size / (maze.size * CELL + 5);
   g.setTransform(k, 0, 0, k, size / 2, size / 2);
   g.lineCap = g.lineJoin = 'round';
-  g.globalAlpha = rest; drawParts(g, { halls, floors });
+  g.globalAlpha = rest; inkParts(g, { halls, floors });
   g.globalAlpha = 1;
   for (const [k, i] of wrong) thereAndBack(g, wrongLine(maze, k, i), 1.9);
   marker(g, rounded(route), GOLD, 1.75);

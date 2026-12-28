@@ -2,6 +2,7 @@
 // It's drawn on the device, as there's no server, and handed to the share sheet, or downloaded where files can't be shared.
 // Never the player's name, and never a clue.
 import { drawCard } from './card.js';
+import { parchment } from './parchment.js';
 import { nameOf, whatFor } from './stickers.js';
 import { drawTowers } from './towers.js';
 import { pictureOfSticker } from './stickerart.js';
@@ -39,8 +40,7 @@ async function sheet() {
   for (const [t, at, color] of [['Pop-Up', x, '#ffd97a'], ['Maze', x + a, '#fff3d2']]) { g.strokeStyle = '#5b3d7e'; g.lineWidth = 24; g.strokeText(t, at, 100); g.fillStyle = color; g.fillText(t, at, 100); }
   g.textAlign = 'center';
   g.save(); g.shadowColor = '#0a0b2acc'; g.shadowBlur = 40; g.shadowOffsetY = 16; g.fillStyle = CREAM; g.beginPath(); g.roundRect(70, 188, 940, 1062, 26); g.fill(); g.restore();
-  const paper = g.createRadialGradient(W / 2, 720, 100, W / 2, 720, 760); paper.addColorStop(0, '#fbecc6'); paper.addColorStop(.7, '#f3dfb0'); paper.addColorStop(1, '#d9b06f');
-  g.fillStyle = paper; g.beginPath(); g.roundRect(80, 198, 920, 1042, 18); g.fill();
+  g.save(); g.beginPath(); g.roundRect(80, 198, 920, 1042, 18); g.clip(); g.translate(80, 198); g.scale(1.6, 1.6); parchment(g, 575, 652, 0); g.restore();
   write(g, SITE, 1300, 36, CREAM);
   return [c, g];
 }

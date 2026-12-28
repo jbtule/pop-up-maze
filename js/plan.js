@@ -59,6 +59,50 @@ export function thereAndBack(g, pts, w) {
   marker(g, beside(w * .19), ORANGE, w * .62, 1); marker(g, beside(-w * .19).reverse(), ORANGE, w * .62, 4);
 }
 
+/* The walls, as a quill would ink them: thicker here and thinner there, darker where the ink pooled. All of it goes by the spot
+   on the map, never by which stroke it is, so passages still meet and a piece drawn again lands on itself. */
+const rough = (x, z) => (Math.sin(x * .62 + z * .5) + .8 * Math.sin(x * 1.27 - z * 1.13 + 1) + .22 * Math.sin(x * 3.3 + z * 3.7 + 2)) / 2;
+const strokes = new WeakMap();
+/** A line's outline w wide, give or take vary, as a path to fill. */
+function quill(pts, w, vary) {
+  const key = `${w}`, had = strokes.get(pts) ?? strokes.set(pts, {}).get(pts);
+  if (had[key]) return had[key];
+  const p = new Path2D(), at = (x, z, nx, nz) => { const h = w / 2 + vary * rough(x + nx * w / 2, z + nz * w / 2); return [x + nx * h, z + nz * h]; };
+  pts.forEach((a, i) => {
+    for (let j = 0; j < 36; j++) { const t = -j * Math.PI / 18; p[j ? 'lineTo' : 'moveTo'](...at(a.x, a.z, Math.cos(t), Math.sin(t))); }
+    p.closePath();
+    const b = pts[i + 1], d = b && Math.hypot(b.x - a.x, b.z - a.z);
+    if (!d) return;
+    const n = Math.ceil(d / .25), nx = -(b.z - a.z) / d, nz = (b.x - a.x) / d, side = (j, s) => at(a.x + (b.x - a.x) * j / n, a.z + (b.z - a.z) * j / n, nx * s, nz * s);
+    for (let j = 0; j <= n; j++) p[j ? 'lineTo' : 'moveTo'](...side(j, 1));
+    for (let j = n; j >= 0; j--) p.lineTo(...side(j, -1));
+    p.closePath();
+  });
+  return had[key] = p;
+}
+let pool = null;
+/** Iron-gall ink, black where it's thick and brown where it's thin. It repeats every 16 units, without a seam. */
+function inkOn(g) {
+  if (!pool) {
+    const n = 128, c = document.createElement('canvas'), q = c.getContext('2d'); c.width = c.height = n;
+    const im = q.createImageData(n, n), u = Math.PI * 2 / n;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const v = .5 + .5 * (Math.sin(u * (2 * x + y)) + Math.sin(u * (3 * y - 2 * x) + 1) + .6 * Math.sin(u * (4 * x + 5 * y) + 2)) / 2.6, k = v * v, i = (y * n + x) * 4;
+      im.data.set([34 + 78 * k, 21 + 50 * k, 16 + 26 * k, 255], i);
+    }
+    q.putImageData(im, 0, 0); pool = c;
+  }
+  const p = g.createPattern(pool, 'repeat'); p.setTransform(new DOMMatrix().scale(1 / 8)); return p;
+}
+/** The labyrinth in ink on parchment. */
+export function inkParts(g, { halls, floors }, floor = '#f4e2b5') {
+  const ink = inkOn(g), room = (pts, color) => { g.beginPath(); for (const p of pts) g.lineTo(p.x, p.z); g.closePath(); g.fillStyle = color; g.fill(); };
+  g.fillStyle = ink; for (const h of halls) g.fill(quill(h, 3.36, .16));
+  for (const f of floors) { if (!f.ring) f.ring = [...f, f[0]]; g.fillStyle = ink; g.fill(quill(f.ring, .86, .16)); room(f, ink); }
+  g.fillStyle = floor; for (const h of halls) g.fill(quill(h, 2.5, .05));
+  for (const f of floors) room(f, floor);
+}
+
 /** Walls first and floors over them, so passages open into each other. No floor color: only the walls are
     drawn, thick enough to make out from high up. */
 export function drawParts(g, { halls, floors }, wall = '#3f2614', floor = '#fdf1d0') {
