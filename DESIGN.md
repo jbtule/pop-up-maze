@@ -176,11 +176,13 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
 - **She never speaks while a clue or a gift sign is waiting to be read,** and never hints.
 
 ## 6. Maps and achievements
-- Every finished map is saved to a **map book**, and that's an achievement in itself.
+- Every finished map is saved to a **map book** (`js/book.js`), and that's an achievement in itself. It lies on the cottage's
+  windowsill from their first win: newest first, two to a spread, or one on a tall screen. Tap a map to see it big. After
+  a win, the finished map shrinks into the book, so they know where it went.
 - At the center, a card shows the finished map: the rest of the labyrinth inks in around the path, walls, dead ends
   and all, just as it was planned (`js/card.js`). It's drawn from the plan alone, so saved maps can use it too.
-- A spent treasure leaves a faint trace on the map. A map finished with no wrong paths gets
-  a gold star **(proposed)**. Clues are not kept on saved maps.
+- A spent treasure leaves a faint trace on the map. A map finished without giving one up gets
+  a gold star. Clues are not kept on saved maps.
 - Other achievements **(proposed)**: first find of each type, a full set, 5/10/25 maps, best room reached,
   finishing after three or more resets. Named in simple words. Never taken away.
 
@@ -263,9 +265,9 @@ See `prototype/` and `design/room-sketch.jpg`.
 - With `?seed=`, `?level= or `?treasures=` in the address, for testing, nothing is saved.
 - Reuse Sumgeon's sealed sync (a QR code links devices, no login), as **its own Worker with its own labels,
   name and limits**. It shares the Cloudflare account's free limits with the other two.
-- **Maps are small.** Packed layouts measured about 150 bytes each at 20 choices (`design/maze/map_size.py`),
-  so 300 a player is about 45 KB of Sumgeon's 64 KB limit. If a book fills, keep favorites, gold stars and
-  the newest.
+- **Maps are small.** A saved map (`js/atlas.js`) is under 2 KB, because it keeps every dead end so it can be drawn whole. 300 is about
+  half a megabyte, which is fine on the device but too much for Sumgeon's 64 KB sync limit. Sync will need a bigger limit, one map
+  at a time, or tighter packing (`design/maze/map_size.py` got the paths alone to about 150 bytes).
 - **Save the layout, not the random seed,** or improving the maze maker would change old maps.
 - A finished map never changes, so merging is a union by id. A run in progress stays on its device.
 

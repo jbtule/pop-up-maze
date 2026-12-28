@@ -38,4 +38,6 @@ export function thing(sign) {
   return { what, w, h, size: SIZE[how] ?? 1, svg: `<g stroke="#fffaf4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${svg}</g>` };
 }
 /** The same as a whole picture. */
+/** The map book, on the windowsill: closed, with a little maze on its cover. */
+export const BOOK = { w: 132, h: 112, what: 'book', svg: '<path d="M14 96L20 104H126V14L118 8Z" fill="#fdf1d0" stroke="#fffaf0" stroke-width="4" stroke-linejoin="round"/><path d="M20 99H122M121 16V98" stroke="#cbb184" stroke-width="2" fill="none"/><path d="M8 6H114V96H8Z" fill="#7a4fa6" stroke="#fffaf0" stroke-width="4" stroke-linejoin="round"/><path d="M8 6H24V96H8Z" fill="#54337a"/><g fill="none" stroke="#f7c95a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M36 18H102V84H36V30"/><path d="M50 84V46H88V70H64"/><path d="M50 32H88"/></g><circle cx="69" cy="58" r="4.5" fill="#e2453c"/>' };
 export function pictureOf(sign) { const { w, h, svg } = thing(sign); return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="-4 -4 ${w + 8} ${h + 8}">${svg}</svg>`; }

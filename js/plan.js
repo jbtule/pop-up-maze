@@ -3,7 +3,8 @@
 import { CELL } from './maze.js';
 import { FANS, W, ENTRY, ahead, spotOf, placeRoom, exitLine, hallLine, entranceLine } from './lines.js';
 
-/** The maze in parts: the way in, then each room with every passage that leaves it. The center is in the last. */
+/** The maze in parts: the way in, then each room with every passage that leaves it. The center is in the last.
+    In a map from the book, which is always drawn whole, a wrong path is only known by its first cell: the rest goes with the way in. */
 export function parts(maze) {
   const gate = entranceLine(maze), out = [{ halls: [gate.slice(0, 2), gate.slice(-2)], floors: [] }], owner = new Map();
   for (const c of maze.entrance) owner.set(c, 0);
@@ -12,7 +13,7 @@ export function parts(maze) {
     r.exits.forEach((e, i) => { halls.push(exitLine(maze, k, i).points); if (e.right) halls.push(hallLine(maze, k, i).slice(-2)); for (const c of e.cells) owner.set(c, k + 1); });
     out.push({ halls, floors: [[ahead(back, heading - Math.PI / 2, W / 2), ...Array.from({ length: n + 1 }, (_, i) => ahead(C, heading + (i - n / 2) * step, R)), ahead(back, heading + Math.PI / 2, W / 2)]] });
   });
-  for (const l of maze.links) { const [a, b] = l.split(',').map(Number); out[owner.get(a)].halls.push([spotOf(maze, a), spotOf(maze, b)]); }
+  for (const l of maze.links) { const [a, b] = l.split(',').map(Number); out[owner.get(a) ?? 0].halls.push([spotOf(maze, a), spotOf(maze, b)]); }
   const c = CELL * 1.45;
   out.at(-1).floors.push([[-c, -c], [c, -c], [c, c], [-c, c]].map(([x, z]) => ({ x, z })));
   return out;

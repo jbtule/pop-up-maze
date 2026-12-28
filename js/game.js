@@ -11,6 +11,7 @@ import './offline.js';
 import * as hill from './hill.js';
 import * as tower from './tower.js';
 import * as cottage from './cottage.js';
+import { openBook, fly } from './book.js';
 import { openProgress } from './progress.js';
 import { trinket, inkTrinket } from './trinket.js';
 import { warm } from './warm.js';
@@ -292,7 +293,7 @@ async function finish() {
   const step = t => { const k = Math.min(1, Math.max(0, (t - t0 - 700) / 1800)); draw(k); if (k < 1 && !$('card').hidden) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
-$('again').onclick = () => { $('card').hidden = true; visit(); };
+$('again').onclick = async () => { $('again').disabled = true; if (!calm) await fly(); $('again').disabled = false; $('card').hidden = true; visit(); };
 
 /* ---- the enchantress and her gifts. The finished maze is saved until they go home, so closing the page anywhere
    here brings them back to the center, with the same gifts ---- */
@@ -384,7 +385,7 @@ for (const end of ['pointerup', 'pointercancel']) gl.domElement.addEventListener
   if (e.pointerId !== held?.id) return;
   const moved = held.thing && cottage.letGo(), far = held.far; held = null;
   if (moved) { me.put(moved.sign, moved.x, moved.y); if (moved.fell) setTimeout(sfx.thud, 300); else sfx.thud(); }
-  else if (!far && end === 'pointerup') { const what = cottage.tap(...at(e)); if (what) sfx.tapped(what); }
+  else if (!far && end === 'pointerup') { const what = cottage.tap(...at(e)); if (what) sfx.tapped(what); if (what === 'book') setTimeout(() => { if (place === cottage) openBook(me, calm); }, calm ? 0 : 250); }
 });
 function play() { dropRoom(now); now = null; drop(hall); hall = null; $('clue').textContent = ''; say(me.run ? 'Unfolding your labyrinth' : 'Unfolding the labyrinth'); fresh = true; begin(); }
 // Only while they're choosing: everything is saved, so whoever plays next can start from here.
