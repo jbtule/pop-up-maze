@@ -71,6 +71,11 @@ their place **(proposed)**.
 **Words by level** (`js/words.js`). Each level keeps the earlier words, and **at the center they choose: the
 same kind of maze again, or a harder one**, the next level. She asks out loud. It's offered at every center until the
 last level, and nowhere else. There's no list of levels to pick from: it's one kindergarten mode that grows.
+- **Only if they gave up no treasure on the way.** Giving one up buys them past a clue, so it isn't reading their way there.
+  She says so instead of asking, so they know what to try for.
+- **An easier one is offered after three traps in the last eight clues** (`lately` in `js/progress.js`), before the new maze's first
+  clue. It's the last few clues and not the mazes in a row, because someone who reads 9 in 10 often misses the center
+  a few times running. It's always their choice, and it isn't asked again until there have been three more.
 1. The year's kindergarten high-frequency words, both lists from Sound Box Crosswords (all fine at any stage), and
    up, down, cat, dog, pig, red, blue, door, or
 2. in, box, frog, green, yellow

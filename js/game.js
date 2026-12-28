@@ -16,7 +16,7 @@ import { trinket, inkTrinket } from './trinket.js';
 import { warm } from './warm.js';
 import { drawCard } from './card.js';
 import { ready as readyToSay, read, speak, quiet, hush, saveVoice } from './voice.js';
-import { lineFor } from './spoken.js';
+import { LINES, lineFor } from './spoken.js';
 import { onlyLiked } from './clue.js';
 import * as sfx from './sfx.js';
 import { seeded } from './maze.js';
@@ -90,7 +90,8 @@ async function begin(planned, landing) {
   if (calm) pieces.forEach(p => { if (p.set === h) { p.o.rotation.x = 0; } }); else { sfx.unfold(); pop(h); await Promise.all([landing, wait(landing ? 700 : 1100)]); }
   say('Find the center!');
   const start = line[0].clone().addScaledVector(ahead, .3);
-  travel({ line: [start, ...line.slice(1)], hall: h, k, y });
+  const go = () => travel({ line: [start, ...line.slice(1)], hall: h, k, y });
+  if (me.struggling) askEasier(go); else go();
 }
 
 function showClue(r) {
@@ -99,6 +100,12 @@ function showClue(r) {
   r.branches.forEach((b, i) => { const e = document.createElement('button'); e.textContent = 'Path ' + (i + 1); e.onclick = () => choose(i); $('paths').append(e); });
   readyToSay(r.clue.text);                                // fetched, not said: the player reads it first
   busy = false; resting(true);
+}
+// Too many traps lately: would they like an easier maze? The mazes are alike, it's the clues that change, so this one will do.
+function askEasier(go) {
+  $('easier').hidden = false; quiet().then(() => { if (!$('easier').hidden) speak(lineFor('easier')); });
+  const answer = yes => { if ($('easier').hidden) return; $('easier').hidden = true; hush(); me.ease(yes); go(); };
+  $('ease').onclick = () => answer(true); $('keep').onclick = () => answer(false);
 }
 function writeClue(r) {
   $('clue').className = r.clue.text.split(' ').length > 14 ? 'long' : ''; // a little smaller on a phone, so it fits
@@ -324,8 +331,9 @@ async function pickGift(i) {
 }
 function onward() {
   const more = me.canGoOn;
-  $('more').textContent = more ? 'Do you want to try a harder maze next?' : 'Time to go home!'; $('harder').hidden = !more; $('same').textContent = more ? 'Same kind of maze' : 'Go home';
-  $('next').hidden = false; labels(); if (more) speak(lineFor('harder'));
+  const held = me.heldBack && LINES.held[0];              // it's said and shown, so they can read along
+  $('more').textContent = more ? 'Do you want to try a harder maze next?' : held || 'Time to go home!'; $('harder').hidden = !more; $('same').textContent = more ? 'Same kind of maze' : 'Go home';
+  $('next').hidden = false; labels(); if (more) speak(lineFor('harder')); else if (held) speak(held);
 }
 const home = harder => { hush(); me.finish(harder); $('tower').hidden = true; dropRoom(now); now = null; if (!calm) sfx.unfold(); moving = me.gifts.length === 1; welcome(false);
   if (moving) { speak(lineFor('cottage'), 1500); setTimeout(() => { if (!calm) sfx.unfold(); }, 1400); }

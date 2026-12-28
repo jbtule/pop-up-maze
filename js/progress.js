@@ -5,6 +5,7 @@ import { chooseClue, newMemory, rest } from './clue.js';
 import { riseOf } from './lines.js';
 import { SIGNS, offer } from './gifts.js';
 
+const LATELY = 8, TRAPS = 3;                             // this many traps in this many clues, and an easier maze is offered
 const RUN = 1;                                           // a saved maze's version: one from another version is let go
 const whole = (v, low, high) => Math.min(high, Math.max(low, Math.floor(v) || low));
 
@@ -15,6 +16,7 @@ const whole = (v, low, high) => Math.min(high, Math.max(low, Math.floor(v) || lo
      got    the treasure found on the way out of each room, or null
      clue   the clue for room k and what's in its paths, once they've been picked
      spent  the rooms whose treasure they've given up to stay. It stays in got, so the map can show where it was
+     told   the room they stayed in by giving one up: they've heard its answer, so getting it right says nothing
      stuck  they picked a wrong path and have treasure: give one up, or start again? It's saved, so it waits for them
      offer, gift   at the center: the signs they can pick from, and the one they picked */
 const bagOf = run => (Array.isArray(run?.got) ? run.got.map((name, room) => ({ name, room })).filter(t => TREASURES.includes(t.name) && !(Array.isArray(run.spent) && run.spent.includes(t.room))) : []);
@@ -36,6 +38,10 @@ function unpack(run) {
 export function openProgress(own) {
   let level = whole(own.get('level'), 1, LEVELS.length), words = whole(own.get('words'), 0, TREASURES.length), home = own.get('home', []);
   if (!Array.isArray(home)) home = [];
+  let lately = own.get('lately', []);
+  lately = Array.isArray(lately) ? lately.filter(t => t === 0 || t === 1).slice(-LATELY) : [];
+  const went = trap => { lately = [...lately, trap].slice(-LATELY); own.set('lately', lately); };
+  const setLevel = n => { level = n; own.set('level', level); lately = []; own.set('lately', lately); };
   let gifts = own.get('gifts', []);
   gifts = Array.isArray(gifts) ? gifts.filter(g => SIGNS.includes(g?.sign)) : [];
   const kept = own.get('memory', {}), memory = newMemory();
@@ -72,6 +78,7 @@ export function openProgress(own) {
       if (run.stuck) throw new Error('they have to choose first');
       const { exits } = run.maze.rooms[run.k], { clue } = run, gem = exits[i].treasure ? clue.treasure : null;
       rest(memory, clue.text); own.set('memory', memory);  // it's about to be read aloud
+      if (exits[i].right || gem) { if (run.told !== run.k) went(0); } else went(1);
       if (!exits[i].right && !gem) { if (bagOf(run).length) { run = { ...run, stuck: true }; save(); } else over(run); return false; }
       if (gem) { words = nowFound(words, gem); own.set('words', words); }  // the newest one brings in the next
       run = { ...run, k: run.k + 1, y: run.y + riseOf(clue.items[i]), went: [...run.went, i], got: [...run.got, gem], clue: null };
@@ -81,7 +88,7 @@ export function openProgress(own) {
     /** They gave up the treasure from a room, so they're back in front of the same paths, with the same clue. */
     spend(room) {
       if (!run.stuck || !bagOf(run).some(t => t.room === room)) throw new Error('nothing to spend');
-      run = { ...run, spent: [...run.spent, room], stuck: false }; save();
+      run = { ...run, spent: [...run.spent, room], told: run.k, stuck: false }; save();
     },
     /** They'd rather start again: the maze ends, and all their treasure goes home. */
     giveUp() { if (!run.stuck) throw new Error('not stuck'); over(run); },
@@ -99,9 +106,15 @@ export function openProgress(own) {
     },
     /** They moved a decoration, to a spot on the cottage's page. */
     put(sign, x, y) { gifts = gifts.map(g => (g.sign === sign ? { ...g, x: Math.round(x), y: Math.round(y) } : g)); own.set('gifts', gifts); },
-    /** Whether there's a harder maze to offer. */
-    get canGoOn() { return level < LEVELS.length; },
+    /** Whether there's a harder maze to offer: only to someone who read their own way here, without giving up a treasure. */
+    get canGoOn() { return level < LEVELS.length && !run?.spent.length; },
+    /** There would be one, if they hadn't given up a treasure. */
+    get heldBack() { return level < LEVELS.length && !!run?.spent.length; },
+    /** Too many traps lately, so it's time to ask whether they'd like an easier maze. Only before a maze's first clue. */
+    get struggling() { return level > 1 && !!run && !run.k && !run.clue && !run.stuck && lately.reduce((a, b) => a + b, 0) >= TRAPS; },
+    /** Their answer. Either way it isn't asked again until there have been that many more traps. */
+    ease(easier) { setLevel(easier && level > 1 ? level - 1 : level); },
     /** Done at the center, the only place the next level can be reached from. It's theirs to choose. */
-    finish(harder = false) { if (run.k !== run.maze.rooms.length) throw new Error('not at the center'); if (harder && level < LEVELS.length) own.set('level', ++level); over(run); },
+    finish(harder = false) { if (run.k !== run.maze.rooms.length) throw new Error('not at the center'); if (harder && this.canGoOn) setLevel(level + 1); over(run); },
   };
 }
