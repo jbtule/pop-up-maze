@@ -1,37 +1,48 @@
 // Sound effects, made with Web Audio, so there are no files to load. The waking up is from Sumgeon's sfx.js.
 // Nothing here may sound different by path before the choice is locked in.
 
-let ctx = null, out = null, hiss = null, hiddenAt = 0, stuck = 0, tick = null, played = 0, made = 0, problem = '';
+let ctx = null, out = null, hiss = null, fresh = 0, bad = false, look = 0, played = 0, made = 0, problem = '';
 
-/* iOS only starts audio inside a tap. Safari can also leave it paused, or "running" but silent after the page was in the
-   background, so every tap wakes it, and a dead one is thrown away and made again inside the tap. */
+/* iOS only starts audio inside a tap. After the page was in the background, Safari can leave it paused, or "running" but
+   silent, and nothing here can hear that. So after coming back it's made again, inside the tap, and once more on a later tap in
+   case the first came before iOS gave sound back. One that isn't really running is noticed soon after a tap, for the next one. */
+const LATER = 1200;
 function wake() {
-  const now = performance.now();
-  const dead = ctx && (ctx.state === 'closed' || hiddenAt || (ctx.state === 'running' && tick && now - tick.at > 500 && ctx.currentTime === tick.t) || (ctx.state !== 'running' && stuck && now - stuck > 1000));
-  if (dead) { ctx.close().catch(() => {}); ctx = null; }
-  hiddenAt = 0;
-  if (ctx) {
-    tick = { at: now, t: ctx.currentTime };
-    if (ctx.state === 'running') stuck = 0; else { stuck ||= now; ctx.resume().catch(() => {}); }
-    return;
-  }
-  const AC = window.AudioContext || window.webkitAudioContext;
+  const now = performance.now(), again = fresh && now >= fresh.from;
+  if (ctx && ctx.state !== 'closed' && !bad && !again) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return watch(); }
+  if (again) fresh = fresh.left > 1 ? { left: 1, from: now + LATER } : 0;
+  make();
+}
+/** Whether its clock is moving, a moment after a tap. If not, the next tap makes a new one. */
+function watch() {
+  clearTimeout(look);
+  const c = ctx, t = c.currentTime;
+  look = setTimeout(() => { if (c === ctx) bad = c.state !== 'running' || c.currentTime === t; }, 400);
+}
+function make() {
+  const AC = window.AudioContext || window.webkitAudioContext, old = ctx;
   if (!AC) return;
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older Safari */ }  // or iOS mutes it when the phone is on silent
   try {
-    ctx = new AC(); stuck = 0; tick = null; made++;
-    ctx.resume().catch(() => {});
-    const kick = ctx.createBufferSource();                // a moment of silence: Safari starts its output on it
-    kick.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); kick.connect(ctx.destination); kick.start(0);
-    out = ctx.createGain(); out.gain.value = .7; out.connect(ctx.destination);
-    hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const c = ctx = new AC(); bad = false; made++;
+    c.resume().catch(() => {});
+    c.onstatechange = () => { if (c === ctx && c.state !== 'running' && c.state !== 'closed' && !document.hidden) { bad = true; c.resume().then(() => { if (c === ctx) bad = false; }, () => {}); } };  // a call, or Siri
+    const kick = c.createBufferSource();                  // a moment of silence: Safari starts its output on it
+    kick.buffer = c.createBuffer(1, 1, c.sampleRate); kick.connect(c.destination); kick.start(0);
+    out = c.createGain(); out.gain.value = .7; out.connect(c.destination);
+    hiss = c.createBuffer(1, c.sampleRate, c.sampleRate);
     const d = hiss.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    watch();
   } catch (e) { ctx = null; problem = e.message; }
+  // Not until the new one is going: closing the only one turns sound off, and that could take the new one with it
+  if (old && old.state !== 'closed') setTimeout(() => old.close().catch(() => {}), 1000);
 }
 // Not pointerdown: to iOS a finger going down isn't a tap yet, so a sound made then may never start.
 for (const e of ['pointerup', 'click', 'touchend', 'keydown']) addEventListener(e, wake, true);
-document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = performance.now(); });
+const left = () => { if (ctx) fresh = { left: 2, from: 0 }; };
+document.addEventListener('visibilitychange', () => { if (document.hidden) left(); });
+addEventListener('pagehide', left);
 
 /** Plays fn(t), where t is when it starts. Does nothing until a tap has let sound start. */
 export function play(fn) {
@@ -42,7 +53,7 @@ export function play(fn) {
 /** For design/sounds/, to see why a device is silent. */
 export const status = () => ({ state: ctx?.state ?? 'not started', clock: ctx?.currentTime ?? 0, played, made, problem });
 /** Starts over. Call it in a tap. */
-export function restart() { if (ctx) { ctx.close().catch(() => {}); ctx = null; } wake(); }
+export function restart() { make(); }
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 /** A tone that glides from f1 to f2 over dur seconds. */
 export function tone(type, f1, f2, t, dur, level) {
