@@ -184,3 +184,12 @@ test('the level only goes up from the center, when they ask, and stops at the la
   for (let i = 0; i < LEVELS.length + 1; i++) { assert.equal(me.canGoOn, me.level < LEVELS.length); walk(me, 15); me.finish(true); }
   assert.equal(open(ls).level, LEVELS.length);
 });
+
+test('every finished maze goes in the book, once, and a trap adds nothing', () => {
+  const ls = memoryStorage();
+  walk(open(ls), 15, true); assert.equal(open(ls).maps.length, 0); open(ls).finish();
+  assert.equal(open(ls).maps.length, 1); assert.equal(open(ls).maps[0].level, 1);
+  const me = open(ls); me.start(maze(2)); me.ask(); me.pick(wrong(me)); assert.equal(open(ls).maps.length, 1);
+  walk(open(ls), 15); open(ls).finish(true); assert.deepEqual(open(ls).maps.map(m => m.level), [1, 1]);
+  assert.equal(new Set(open(ls).maps.map(m => m.id)).size, 2);
+});

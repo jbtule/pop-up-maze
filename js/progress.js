@@ -4,6 +4,7 @@ import { TREASURES, pickTreasure, nowFound } from './treasure.js';
 import { chooseClue, newMemory, rest } from './clue.js';
 import { riseOf } from './lines.js';
 import { SIGNS, offer } from './gifts.js';
+import { packMap } from './atlas.js';
 
 const LATELY = 8, TRAPS = 3;                             // this many traps in this many clues, and an easier maze is offered
 const RUN = 1;                                           // a saved maze's version: one from another version is let go
@@ -44,6 +45,8 @@ export function openProgress(own) {
   const setLevel = n => { level = n; own.set('level', level); lately = []; own.set('lately', lately); };
   let gifts = own.get('gifts', []);
   gifts = Array.isArray(gifts) ? gifts.filter(g => SIGNS.includes(g?.sign)) : [];
+  let maps = own.get('maps', []);
+  maps = Array.isArray(maps) ? maps.filter(m => m && m.id) : [];
   const kept = own.get('memory', {}), memory = newMemory();
   if (Array.isArray(kept.rested)) memory.rested = kept.rested.filter(t => typeof t === 'string');
   if (typeof kept.form === 'string') memory.form = kept.form;
@@ -63,6 +66,8 @@ export function openProgress(own) {
     get home() { return home; },
     get run() { return run; },
     get gifts() { return gifts; },
+    /** The mazes they've finished, oldest first. */
+    get maps() { return maps; },
     /** A new maze, from its entrance. */
     start(maze) { run = { v: RUN, maze, k: 0, y: 0, went: [], got: [], clue: null, spent: [], stuck: false }; save(); },
     /** The treasure they've found in this maze and still have: [{ name, room }]. */
@@ -115,6 +120,11 @@ export function openProgress(own) {
     /** Their answer. Either way it isn't asked again until there have been that many more traps. */
     ease(easier) { setLevel(easier && level > 1 ? level - 1 : level); },
     /** Done at the center, the only place the next level can be reached from. It's theirs to choose. */
-    finish(harder = false) { if (run.k !== run.maze.rooms.length) throw new Error('not at the center'); if (harder && this.canGoOn) setLevel(level + 1); over(run); },
+    finish(harder = false) {
+      if (run.k !== run.maze.rooms.length) throw new Error('not at the center');
+      maps = [...maps, packMap(run, level, Math.random().toString(36).slice(2, 10))]; own.set('maps', maps);
+      if (harder && this.canGoOn) setLevel(level + 1);
+      over(run);
+    },
   };
 }

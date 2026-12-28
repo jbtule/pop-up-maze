@@ -117,6 +117,7 @@ const HOME = {
   cat: t => slide(t, [520, 760, 700, 430], .13, .22), dog: t => [0, .26].forEach(d => { tone('sawtooth', 260, 130, t + d, .12, .22); noise(t + d, .08, .2, 'lowpass', 1000); }),
   pig: t => [0, .2, .36].forEach(d => { tone('sawtooth', 150, 110, t + d, .1, .2); noise(t + d, .1, .2, 'bandpass', 700); }),
   frog: t => [0, .3].forEach(d => slide(t + d, [140, 300, 180], .07, .3, 'square')), owl: t => [0, .32].forEach((d, i) => tone('sine', 400, 350, t + d, i ? .5 : .2, .4)),
+  book: t => { flap(t, .25, .4); snap(t + .2, .2); },
   place: t => [79, 84, 88, 91].forEach((m, i) => bell(m, t + i * .07, .16, .6)),
 };
 export const tapped = what => play(t => (HOME[what] ?? HOME.place)(t));

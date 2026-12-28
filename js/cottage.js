@@ -4,7 +4,7 @@ import * as T from 'three';
 import { F, aim, backdrop, flat, frameOf, glowAt, picture, place, spring } from './diorama.js';
 import { heap } from './heap.js';
 import { PLACES, kindOf } from './gifts.js';
-import { SPOTS, thing } from './things.js';
+import { BOOK, SPOTS, thing } from './things.js';
 import { TREASURES } from './treasure.js';
 import { trinket } from './trinket.js';
 
@@ -56,6 +56,8 @@ export async function dress({ home, gifts }) {
       g.scale.multiplyScalar(k * d / 20); g.position.copy(place(x + (px - t.w / 2) * s, y + (py - t.h - tall) * s, d - .4)); next.add(g);
     });
   }
+  const d = depthAt(382), o = await picture('book', page(BOOK), BOOK.w + 8, BOOK.h + 8, d, { x: 652, y: 386, scale: .92 });
+  next.add(o); list.push({ o, x: 652, y: 382, t: BOOK, size: .92, what: 'book' });
   let i = 0;
   for (const g of gifts) {
     if (Object.values(PLACES).includes(g.sign)) continue;
@@ -118,6 +120,7 @@ const TRICKS = {
   kite: [2.2, (p, k, u) => { p.position.set(Math.sin(k * Math.PI * 2) * 130 * u, Math.sin(k * Math.PI) * 150 * u, 0); p.rotation.z = -Math.cos(k * Math.PI * 2) * .35 * Math.sin(k * Math.PI); }],
   bed: [.8, (p, k) => { p.scale.y = 1 + Math.sin(k * Math.PI * 5) * .1 * (1 - k); }], plant: [1.3, (p, k) => { const s = Math.sin(k * Math.PI); p.scale.set(1 + s * .12, 1 + s * .35, 1); }],
   rug: [1.5, (p, k, u) => { p.position.y = Math.sin(k * Math.PI) * 70 * u; p.rotation.z = Math.sin(k * Math.PI * 4) * .08; }], lamp: [.3, (p, k) => { p.scale.y = 1 - Math.sin(k * Math.PI) * .05; }],
+  book: [.35, (p, k) => { p.scale.setScalar(1 + Math.sin(k * Math.PI) * .08); }],
   place: [.7, (p, k) => { p.scale.setScalar(1 + Math.sin(k * Math.PI) * .05); }],
   pet: [.9, (p, k, u) => { const h = hop((k * 2) % 1) * (k < 1 ? 1 : 0); p.position.y = h * 60 * u; p.scale.set(1 + (.5 - h) * .1, 1 - (.5 - h) * .1, 1); }],
 };
