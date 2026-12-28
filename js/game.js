@@ -401,7 +401,7 @@ for (const end of ['pointerup', 'pointercancel']) gl.domElement.addEventListener
 });
 function play() { dropRoom(now); now = null; drop(hall); hall = null; $('clue').textContent = ''; say(me.run ? 'Unfolding your labyrinth' : 'Unfolding the labyrinth'); fresh = true; begin(); }
 // Only while they're choosing: everything is saved, so whoever plays next can start from here.
-$('rest').onclick = () => { if (busy) return; busy = true; resting(false); hush(); $('paths').innerHTML = ''; sfx.unfold(); welcome(true); };
+$('rest').onclick = () => { if (busy) return; busy = true; resting(false); hush(); $('paths').innerHTML = ''; sfx.unfold(); welcome(false); };
 
 /* ---- touch, mouse, keys. The pointer changes the same way over every path ---- */
 const ray = new T.Raycaster();
