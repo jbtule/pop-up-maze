@@ -17,6 +17,7 @@ import { warm } from './warm.js';
 import { drawCard } from './card.js';
 import { ready as readyToSay, read, speak, quiet, hush, saveVoice } from './voice.js';
 import { lineFor } from './spoken.js';
+import { onlyLiked } from './clue.js';
 import * as sfx from './sfx.js';
 import { seeded } from './maze.js';
 
@@ -120,6 +121,7 @@ async function choose(i) {
   say(first); speak(first, 550);                              // the enchantress reacts, before the clue is read
   await Promise.all([quiet(), wait(1100)]);
   await readAloud(r.clue.text);
+  if (!line && onlyLiked(r.clue.text, r.clue.items[i])) { speak(lineFor('liked')); await quiet(); await wait(300); }
   if (!line) return me.run?.stuck ? stuck(r) : trap(r);
   solved(r.k);
   const gem = maze.rooms[r.k].exits[i].treasure && r.clue.treasure;

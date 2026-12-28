@@ -162,4 +162,6 @@ export function chooseClue(level, exits, memory, random = Math.random, treasure 
   return { text: clue.text, kind, form: clue.form, items };
 }
 /** Call when a clue is read aloud. */
+/** Whether a path is only the one the clue says we like. Liking it doesn't make it the way. */
+export const onlyLiked = (text, item) => text.toLowerCase().includes(`we like the ${item}.`);
 export function rest(memory, text) { memory.rested = [...memory.rested.filter(t => t !== text), text].slice(-REST); }
