@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLUES, allSentences, chooseClue, newMemory, rest } from '../js/clue.js';
+import { CLUES, allSentences, chooseClue, newMemory, onlyLiked, rest } from '../js/clue.js';
 import { TREASURES, pickTreasure, nowFound } from '../js/treasure.js';
 import { levelOf, wordsOf, CLASS, LEVELS } from '../js/words.js';
 import { drawChoices, seeded } from '../js/maze.js';
@@ -112,4 +112,13 @@ test('treasure words come in one at a time, in order, and stay in rotation', () 
   assert.equal(TREASURES.at(-1), 'lost crown');
   const again = new Set(Array.from({ length: 2000 }, () => pickTreasure(TREASURES.length, random)));
   assert.equal(again.size, TREASURES.length);
+});
+
+test('a path is only liked when the clue says we like that very thing, so it is never a right one', () => {
+  assert.ok(onlyLiked('We like the cat. Go to the dog.', 'cat')); assert.ok(onlyLiked('Go to the dog. We like the red door.', 'red door'));
+  for (const item of ['dog', 'red door', 'big cat']) assert.ok(!onlyLiked('We like the cat. Go to the dog.', item));
+  assert.ok(!onlyLiked('We like the big cat. Go up.', 'cat')); assert.ok(!onlyLiked('We like the cat in the box. Go up.', 'cat'));
+  let like = 0;
+  for (const c of CLUES) { assert.ok(!onlyLiked(c.text, c.good), c.text); if (c.kind === 'like') { like++; assert.ok(onlyLiked(c.text, c.bad), c.text); } }
+  assert.ok(like > 100);
 });

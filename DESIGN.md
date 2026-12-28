@@ -21,6 +21,8 @@ reads the clues, in its own voice. Her lines (`js/spoken.js`) are short, with a 
 - **Their turn:** one in every room, like "What does the map say?", but only once the clue and the paths are up. It's
   the sign to go, so it comes every time. Then she's quiet until they pick.
 - **The moment they pick:** "Yes!" or "Uh oh!", before the map reads the clue.
+- **A path the clue only says we like** ("We like the cat. Go to the dog."): once the clue has been read, "We like it, but that
+  doesn't mean it's the way!" Only ever after the choice.
 - **A trap, treasure, and the center.**
 
 **Sounds** (`js/sfx.js`, made in code, no files): a lock opening and notes that climb for a right pick, a thud and
