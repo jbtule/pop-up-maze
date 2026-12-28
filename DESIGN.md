@@ -30,6 +30,11 @@ notes that sink for a wrong one, both before she speaks; a bigger chime for trea
 the slide. Paper flaps and snaps as walls pop up, change or fold flat, and a big sheet for the page turn. All of them come after the choice, or are the same on every path and in every room. All were picked by ear in
 `design/sounds/`, which has the others.
 
+**One sound engine:** her voice plays on the same Web Audio engine as the effects, because Safari looks after one far
+better than two, and two is how the effects went silent after leaving the game while the voice carried on. Sumgeon found
+this first. If the engine isn't running, a line plays on its own audio element instead, so a clue never goes unread. The
+About page has **Test sound**, which starts a new engine and plays a chime, and a line saying how the sound is doing.
+
 A clue never comes up while she's talking, and no line of hers names a thing, a color or a way.
 
 **Length:** long; the center should not be easy to reach. 15 choices for the first few wins, then 20

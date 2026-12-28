@@ -19,6 +19,13 @@ function watch() {
   const c = ctx, t = c.currentTime;
   look = setTimeout(() => { if (c === ctx) bad = c.state !== 'running' || c.currentTime === t; }, 400);
 }
+const talking = new Map();                               // how many lines the voice is saying on each
+function close(c) { if (talking.has(c)) setTimeout(close, 500, c); else c.close().catch(() => {}); }  // never partway through a clue
+/** The one sound engine, or null before the first tap. The voice plays on it too (js/voice.js), as Sumgeon found out: with two
+    ways of making sound, Safari can stop one when the other starts. */
+export const engine = () => ctx;
+/** The voice has begun a line on c. Call what it returns when the line is over. */
+export function hold(c) { talking.set(c, (talking.get(c) ?? 0) + 1); let on = true; return () => { if (!on) return; on = false; if (talking.get(c) > 1) talking.set(c, talking.get(c) - 1); else talking.delete(c); }; }
 function make() {
   const AC = window.AudioContext || window.webkitAudioContext, old = ctx;
   if (!AC) return;
@@ -36,7 +43,7 @@ function make() {
     watch();
   } catch (e) { ctx = null; problem = e.message; }
   // Not until the new one is going: closing the only one turns sound off, and that could take the new one with it
-  if (old && old.state !== 'closed') setTimeout(() => old.close().catch(() => {}), 1000);
+  if (old && old.state !== 'closed') setTimeout(() => close(old), 1000);
 }
 // Not pointerdown: to iOS a finger going down isn't a tap yet, so a sound made then may never start.
 for (const e of ['pointerup', 'click', 'touchend', 'keydown']) addEventListener(e, wake, true);

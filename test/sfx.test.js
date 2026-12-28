@@ -17,7 +17,7 @@ class Fake {
 globalThis.window = { AudioContext: Fake }; globalThis.addEventListener = on; globalThis.document = { hidden: false, addEventListener: on };
 performance.now = () => now;
 mock.timers.enable({ apis: ['setTimeout'] });
-const { status } = await import('../js/sfx.js');
+const { status, engine, hold } = await import('../js/sfx.js');
 const fire = type => heard[type].forEach(f => f()), pass = ms => { now += ms; mock.timers.tick(ms); };
 const tap = () => { for (const e of ['pointerup', 'touchend', 'click']) fire(e); };   // what one tap sends
 const leave = () => { document.hidden = true; fire('visibilitychange'); pass(5000); document.hidden = false; fire('visibilitychange'); };
@@ -45,4 +45,10 @@ for (const kind of ['stuck', 'frozen']) test(`one that is ${kind} is replaced on
 test('a phone call while playing is noticed', () => {
   const c = open()[0], from = status().made; c.how = 'stuck'; c.state = 'interrupted'; c.onstatechange();
   tap(); assert.equal(status().made, from + 1);
+});
+test('the old one stays until the voice has finished on it', () => {
+  pass(5000); const c = engine(), done = hold(c);
+  leave(); tap(); pass(4000);
+  assert.ok(engine() !== c); assert.notEqual(c.state, 'closed');
+  done(); pass(600); assert.equal(c.state, 'closed');
 });

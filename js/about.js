@@ -1,6 +1,8 @@
 // About the game, for grown-ups: which version it is, and credits. The README's License section says the same.
 import { version } from './update.js';
 import { offlineNote } from './keep.js';
+import { restart, right, status } from './sfx.js';
+import { said } from './voice.js';
 
 const $ = id => document.getElementById(id), REPO = 'https://github.com/jbtule/pop-up-maze';
 const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`, ours = path => new URL('../' + path, import.meta.url).pathname;
@@ -13,14 +15,24 @@ const PAGE = `<h2>Pop-Up Maze</h2>
 <ul><li><b>Voices:</b> made with ${link('https://huggingface.co/hexgrad/Kokoro-82M', 'Kokoro-82M')} (Apache License 2.0). Heart reads the map, and Bella is the enchantress.</li>
 <li><b>3D:</b> ${link('https://threejs.org/', 'three.js')} (${link(ours('vendor/three-LICENSE.txt'), 'MIT License')}).</li>
 <li><b>Lettering:</b> ${link('https://fonts.google.com/specimen/Nunito', 'Nunito')} (${link(ours('fonts/Nunito-OFL.txt'), 'SIL Open Font License 1.1')}).</li></ul>
+<h3>Sound</h3>
+<p>If the sound effects ever go quiet, this starts them over.</p>
+<p><button id="ring">Test sound</button> <span id="ears" class="small"></span></p>
 <p class="small">${version ? `Version ${link(`${REPO}/commit/${version}`, version)}` : 'Not a published version'}. <span></span></p>`;
 
 $('version').lastChild.textContent = version ?? 'dev';
 $('version').setAttribute('aria-label', `About this game. Version ${version ?? 'dev'}`);
 let from = null;
 function open(e) {
-  from = e.currentTarget; $('words').innerHTML = PAGE; $('words').querySelector('.small span').textContent = offlineNote();
+  from = e.currentTarget; $('words').innerHTML = PAGE; $('words').querySelector('p.small span').textContent = offlineNote();
+  $('ring').onclick = () => { restart(); right(); };
+  listen();
   $('about').hidden = false; $('words').scrollTop = 0; $('closed').focus({ preventScroll: true });
+}
+// What the sound engine says, since a Home Screen game has nowhere else to look
+function listen() {
+  const s = status(); $('ears').textContent = `Sound: ${s.state}, ${s.played} played, started ${s.made === 1 ? 'once' : s.made + ' times'}${s.problem ? ', ' + s.problem : ''}. Voice: ${said.all} said${said.alone ? `, ${said.alone} on its own` : ''}`;
+  setTimeout(() => { if (!$('about').hidden) listen(); }, 400);
 }
 $('version').onclick = $('title').onclick = open;
 $('closed').onclick = () => { $('about').hidden = true; from?.focus({ preventScroll: true }); };
