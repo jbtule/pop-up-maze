@@ -274,7 +274,7 @@ See `prototype/` and `design/room-sketch.jpg`.
 - **A break picks up in the same maze, room, clue and paths,** with the map as it was. The clue is saved before it's
   shown, so coming back can't get an easier one. **A pick is saved the moment it's tapped,** so closing the page can't take
   back a wrong one. At the center, the finished maze is kept until they leave its card.
-- **Who's playing** is asked on the hill when there's more than one, with a button each in their color (`js/players.js`). The pause button goes
+- **Who's playing** is asked on the hill when there's more than one, with a button each in their color (`js/players.js`). The pause button on the map goes
   back there from any room. It's a sign, not words: "Take a break" was harder to read than the clues. Removing a player asks twice, and is never offered for whoever played last.
 - However a maze ends, its treasure goes home. It's shown there once the hill is built.
 - **It plays without internet** once it's been opened with it. `sw.js` saves every file the game is made of, whole, one version

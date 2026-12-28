@@ -19,9 +19,10 @@ html,body{margin:0;height:100%;background:#241f4d;color:#fff6de;font:700 16px/1.
 #clue{flex:none;margin:0;padding:26px 20px 14px;min-height:7.4em;font-weight:800;font-size:clamp(22px,2.7vw,34px);line-height:1.32;border-bottom:3px solid #a87b4155}
 #clue span{border-radius:.3em;padding:0 .08em}
 #clue .on{background:#b99aff}
-#map{flex:1;width:100%;min-height:0;display:block}
+#chart{position:relative;flex:1;min-height:0}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block}
 #note{margin:8px 4px 0;font-size:14px;color:#d5cdf2;text-align:center}
-@media(max-width:700px),(orientation:portrait){#game{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}#view{order:2;border:0;border-top:4px solid #efe8f4}#side{height:36dvh;padding:8px 12px}#paper{flex-direction:row}.roll{height:14px}#clue{flex:1;padding:18px 12px 10px;font-size:clamp(20px,6vw,28px);line-height:1.22;border:0;border-right:3px solid #a87b4155;min-height:0}#clue.long{font-size:clamp(17px,4.9vw,25px)}#map{flex:1;height:100%}#note{margin:5px 0 0;font-size:13px}}
+@media(orientation:portrait){#game{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}#view{order:2;border:0;border-top:4px solid #efe8f4}#side{height:36dvh;padding:8px 12px}#paper{flex-direction:row}.roll{height:14px}#clue{flex:1;padding:18px 12px 10px;font-size:clamp(20px,6vw,28px);line-height:1.22;border:0;border-right:3px solid #a87b4155;min-height:0}#clue.long{font-size:clamp(17px,4.9vw,25px)}#note{margin:5px 0 0;font-size:13px}}
 #card{position:fixed;inset:0;z-index:2;display:grid;place-content:center;background:#171a45b0;color:#38225e;text-align:center}
 #card[hidden],#card [hidden],#tower[hidden],#tower [hidden]{display:none}
 #tower{position:fixed;inset:0;z-index:2;overflow:hidden}
@@ -127,10 +128,8 @@ button.sticker{padding:0;border:0;background:none;color:inherit;font-family:inhe
 @media(max-aspect-ratio:19/20){#start h1{left:0;right:0;margin:auto;top:max(3%,env(safe-area-inset-top));width:min(88%,52dvh)}}
 #players button{cursor:pointer}
 #start .plain,#players .plain{padding:10px 16px;border:0;background:none;color:#d5cdf2;font:700 16px Nunito,ui-rounded,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px}
-#foot{display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px}
-#foot #note{margin:0}
 .towers{display:inline-block;height:1.45em;vertical-align:-.36em;overflow:visible}#hard:empty{display:none}#hard{position:absolute;right:6px;bottom:10px;padding:2px 5px;border-radius:8px;background:#f3dfb0d9;color:#38225e;font-size:20px;line-height:1}#card h2 .towers{height:1.15em;vertical-align:-.17em;margin-left:.2em}
-#rest{flex:none;box-sizing:border-box;width:44px;height:44px;margin:4px 0 0;padding:0;border:3px solid #fff6de;border-radius:50%;background:#5b3d7e;color:#fff6de;cursor:pointer}
+#rest{position:absolute;left:8px;bottom:12px;box-sizing:border-box;width:44px;height:44px;padding:0;border:3px solid #38225e;border-radius:50%;background:#f8e9c0;color:#38225e;cursor:pointer}
 #rest svg{display:block;width:100%;height:100%;fill:currentColor}
 #rest[hidden]{display:block;visibility:hidden}
 #players{position:fixed;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;gap:14px;padding:16px;background:radial-gradient(circle at 50% 30%,#3c4189,#1c1f50 70%);overflow:auto}
@@ -148,7 +147,7 @@ button.sticker{padding:0;border:0;background:none;color:inherit;font-family:inhe
 </head><body>
 <main id="game" class="home">
 <div id="view"><div id="paths"></div><section id="give" hidden><p>Give a treasure to stay</p><div id="bag"></div><p class="or">or</p><button id="over">Start again</button></section><section id="easier" hidden><p>Do you want an easier maze?</p><div><button id="ease">Easier maze</button><button id="keep">Same kind of maze</button></div></section></div>
-<aside id="side"><div class="roll"></div><div id="paper"><p id="clue"></p><canvas id="map" aria-label="Map of the path walked so far"></canvas><span id="hard"></span></div><div class="roll"></div><div id="foot"><p id="note">Unfolding the labyrinth</p><button id="rest" aria-label="Pause" hidden><svg viewBox="0 0 38 38" aria-hidden="true"><rect x="11" y="10" width="6" height="18" rx="2"/><rect x="21" y="10" width="6" height="18" rx="2"/></svg></button></div></aside>
+<aside id="side"><div class="roll"></div><div id="paper"><p id="clue"></p><div id="chart"><canvas id="map" aria-label="Map of the path walked so far"></canvas><button id="rest" aria-label="Pause" hidden><svg viewBox="0 0 38 38" aria-hidden="true"><rect x="11" y="10" width="6" height="18" rx="2"/><rect x="21" y="10" width="6" height="18" rx="2"/></svg></button></div><span id="hard"></span></div><div class="roll"></div><p id="note">Unfolding the labyrinth</p></aside>
 </main>
 <div id="card" hidden><section><h2>You made it! <span id="level"></span></h2><canvas id="whole" aria-label="Your finished map"></canvas><div id="won" hidden></div><div id="after"><button id="tell" class="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7L12 2.5L16.5 7M8 10.5H5V21H19V10.5H16"/></svg>Share</button><button id="again">Next</button></div></section><svg id="flown" hidden></svg></div>
 <div id="inside" hidden><button id="out">Go out</button></div>
