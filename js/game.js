@@ -141,7 +141,7 @@ function stuck(r) {
   if (!calm) { sfx.buckle(); wallsOf(r).forEach(s => lean(s, true)); }
   $('bag').replaceChildren(...me.bag.map(({ name, room }) => {
     const b = document.createElement('button'), c = document.createElement('canvas'), g = c.getContext('2d');
-    c.width = c.height = 144; g.translate(72, 72); g.scale(56, 56); g.lineJoin = 'round'; inkTrinket(g, name);
+    c.width = c.height = 144; g.translate(72, 72); g.scale(56, 56); g.lineJoin = 'round'; g.fillStyle = '#fff6de'; g.beginPath(); g.arc(0, 0, 1.2, 0, 7); g.fill(); g.scale(.78, .78); inkTrinket(g, name);
     b.setAttribute('aria-label', `Give the ${name}`); b.append(c); b.onclick = () => settle(() => stay(r, room)); return b;
   }));
   $('over').onclick = () => settle(() => { me.giveUp(); trap(r); });
