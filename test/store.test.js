@@ -199,7 +199,7 @@ test('stickers come from finishing mazes, stay, and are new until the book is op
   const ls = memoryStorage(); assert.deepEqual(ids(open(ls)), []);
   walk(open(ls), 15); assert.deepEqual(ids(open(ls)), []);  // not until they've arrived
   assert.deepEqual(open(ls).arrive(), ['map1', 'star']); assert.deepEqual(open(ls).arrive(), ['map1', 'star']); // the same after coming back
-  open(ls).finish(); assert.deepEqual(open(ls).stickers, [{ id: 'map1', seen: false }, { id: 'star', seen: false }]);
+  open(ls).finish(); assert.deepEqual(open(ls).stickers.map(s => [s.id, s.seen, s.at > 0]), [['map1', false, true], ['star', false, true]]); assert.ok(open(ls).maps[0].at > 0);
   open(ls).sawStickers(); assert.ok(open(ls).stickers.every(s => s.seen));
   for (let i = 0; i < 3; i++) { walk(open(ls), 15); assert.deepEqual(open(ls).arrive(), []); open(ls).finish(); }
   walk(open(ls), 15); assert.deepEqual(open(ls).arrive(), ['map5']); open(ls).finish(true);
@@ -220,7 +220,7 @@ test('what they had before there were stickers counts, and a trap can bring home
   const ls = memoryStorage(), set = (k, v) => ls.setItem(DEVICE + '@first:' + k, JSON.stringify(v));
   set('home', ['red gem', 'blue gem', 'big gem', 'red egg', 'big egg']); set('level', 3);
   set('gifts', ['a red ball', 'a red bed', 'a big cat', 'a little pig', 'a gold bell'].map(sign => ({ sign })));
-  assert.deepEqual(ids(open(ls)), ['map1', 'map5', 'gem', 'hard2']);
+  assert.deepEqual(ids(open(ls)), ['map1', 'map5', 'gem', 'hard2']); assert.ok(open(ls).stickers.every(s => !('at' in s)));  // nobody knows when
   const me = open(ls); walk(me, 3); me.ask();
   const run = JSON.parse(ls.getItem(DEVICE + '@first:run')); run.got[0] = 'dragon egg'; ls.setItem(DEVICE + '@first:run', JSON.stringify(run));
   const back = open(ls); back.pick(wrong(back)); assert.ok(!ids(back).includes('egg')); back.giveUp(); assert.ok(ids(open(ls)).includes('egg'));

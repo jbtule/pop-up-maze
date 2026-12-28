@@ -14,7 +14,7 @@ export const DEVICE = 'pop-up-maze:';
 //   memory   the clues that are resting (js/clue.js)
 //   home     the treasure they've brought back, never taken away
 //   maps     every maze they've finished, never taken away (js/atlas.js)
-//   stickers the ones in their book, never taken away: [{ id, seen }] (js/stickers.js). seen: they've opened the book since
+//   stickers the ones in their book, never taken away: [{ id, seen, at }] (js/stickers.js). seen: they've opened the book since. at: when
 //   traps    wrong paths since they last finished a maze
 //   gifts    what the enchantress gave them, never taken away: [{ sign, x, y }] (js/gifts.js), with
 //            where in the cottage it is once they've moved it
