@@ -4,7 +4,7 @@
 import { CELL } from './maze.js';
 import { clock } from './paper.js';
 import { ENTRY, ahead, placeRoom } from './lines.js';
-import { parts, drawParts, thereAndBack } from './plan.js';
+import { parts, drawParts, marker, thereAndBack, GOLD } from './plan.js';
 import { markTreasure } from './trinket.js';
 
 const SEE = 10, FINE = 16;                               // how far around them it uncovers; page pixels to a unit
@@ -101,8 +101,8 @@ export function drawMap(me, whole = 0) {
   for (const [pts, when] of turns) { g2.globalAlpha = inkFade * Math.min(1, (clock - when) / .6); thereAndBack(g2, pts, 1.35 + whole * .55); }
   g2.globalAlpha = inkFade;
   const fresh = ink.filter(p => clock - p[2] < 3.5);
-  if (fresh.length > 1) line(fresh, '#a884ff66', 2.3);
-  line(ink, '#a96a10', 1 + whole * .7); line(ink, '#f0b429', .62 + whole * .6);
+  if (fresh.length > 1) line(fresh, '#ffd04a80', 2.1);
+  marker(g2, ink.map(([x, z]) => ({ x, z })), GOLD, 1.05 + whole * .6);
   for (const [x, z, name, spent] of gems) { g2.save(); g2.translate(x, z); markTreasure(g2, name, spent, .22); g2.restore(); }
   g2.fillStyle = '#c22f28'; g2.strokeStyle = '#fff6de'; g2.lineWidth = .35; g2.beginPath(); g2.arc(me.x, me.z, .95, 0, 7); g2.fill(); g2.stroke(); g2.globalAlpha = 1;
 }

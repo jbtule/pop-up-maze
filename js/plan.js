@@ -19,20 +19,44 @@ export function parts(maze) {
   return out;
 }
 
-/** A line whose corners are soft, with a stroke or several over each other: [color, width]. */
-export function soft(g, pts, strokes) {
-  g.beginPath(); g.moveTo(pts[0].x, pts[0].z);
-  for (let i = 1; i < pts.length - 1; i++) g.arcTo(pts[i].x, pts[i].z, pts[i + 1].x, pts[i + 1].z, 1.3);
-  g.lineTo(pts.at(-1).x, pts.at(-1).z);
-  for (const [color, w] of strokes) { g.strokeStyle = color; g.lineWidth = w; g.stroke(); }
+/** The same line with its corners rounded, as points close together. */
+export function rounded(pts, r = 1.3) {
+  const out = [pts[0]], add = (p, n) => { const a = out.at(-1), k = n ?? Math.ceil(Math.hypot(p.x - a.x, p.z - a.z) / .5); for (let j = 1; j <= k; j++) out.push({ x: a.x + (p.x - a.x) * j / k, z: a.z + (p.z - a.z) * j / k }); };
+  const toward = (p, q) => { const d = Math.hypot(q.x - p.x, q.z - p.z), k = Math.min(r, d / 2) / (d || 1); return { x: p.x + (q.x - p.x) * k, z: p.z + (q.z - p.z) * k }; };
+  for (let i = 1; i < pts.length - 1; i++) {
+    const b = pts[i], a = toward(b, pts[i - 1]), c = toward(b, pts[i + 1]);
+    add(a);
+    for (let j = 1; j <= 5; j++) { const t = j / 5, u = 1 - t; out.push({ x: a.x * u * u + 2 * b.x * u * t + c.x * t * t, z: a.z * u * u + 2 * b.z * u * t + c.z * t * t }); }
+  }
+  add(pts.at(-1));
+  return out;
 }
-/** A wrong turn they came back from: the way in and the way out side by side, joined where they turned round, in orange
-    beside the gold of the way they went. w: how wide it all is. */
+
+const wave = (s, n) => (Math.sin(s * .8 + n) + Math.sin(s * 1.9 + n * 2.3) * .6) / 1.6;
+/** A felt-tip stroke through points close together: ink the paper shows through, never quite straight, darker at its edges
+    and wherever strokes cross. It wavers by how far along it is, so a line that's still growing stays as it was. n: any
+    number, so two strokes differ. */
+export function marker(g, pts, color, w, n = 0) {
+  const L = [], R = [], M = [];
+  let s = 0;
+  pts.forEach((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], d = Math.hypot(b.x - a.x, b.z - a.z) || 1, x = -(b.z - a.z) / d, z = (b.x - a.x) / d;
+    if (i) s += Math.hypot(p.x - a.x, p.z - a.z);
+    const off = w * .07 * wave(s * .7, n), h = w / 2, l = off + h * (1 + .09 * wave(s * 1.7, n + 2)), r = off - h * (1 + .09 * wave(s * 1.5, n + 5)), m = off + h * .3;
+    L.push([p.x + x * l, p.z + z * l]); R.push([p.x + x * r, p.z + z * r]); M.push([p.x + x * m, p.z + z * m]);
+  });
+  const was = g.globalAlpha, trace = (ps, shut) => { g.beginPath(); ps.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); if (shut) g.closePath(); };
+  g.save(); g.globalCompositeOperation = 'multiply'; g.lineCap = g.lineJoin = 'round'; g.fillStyle = g.strokeStyle = color;
+  trace([...L, ...R.reverse()], true); g.globalAlpha = was * .85; g.fill(); g.globalAlpha = was * .55; g.lineWidth = w * .13; g.stroke();
+  trace(M); g.globalAlpha = was * .22; g.lineWidth = w * .2; g.setLineDash([w * 3.1, w * 1.3, w * 5.3, w * 2.2]); g.stroke();   // a drier streak along it
+  g.restore();
+}
+export const GOLD = '#f5a80c', ORANGE = '#f79256';
+/** A wrong turn they came back from: one stroke in and one back out beside it, in orange next to the gold of the way they
+    went. They overlap, so the middle is darker. w: how wide it all is. */
 export function thereAndBack(g, pts, w) {
-  const a = pts.at(-2), b = pts.at(-1), t = 1 - w * .4 / Math.hypot(b.x - a.x, b.z - a.z);
-  g.lineCap = g.lineJoin = 'round';
-  soft(g, pts, [['#94401a', w * 1.24], ['#ea8445', w]]);
-  soft(g, [...pts.slice(0, -1), { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }], [['#94401a', w * .2]]);
+  const line = rounded(pts), beside = k => line.map((p, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], d = Math.hypot(b.x - a.x, b.z - a.z) || 1; return { x: p.x - (b.z - a.z) / d * k, z: p.z + (b.x - a.x) / d * k }; });
+  marker(g, beside(w * .19), ORANGE, w * .62, 1); marker(g, beside(-w * .19).reverse(), ORANGE, w * .62, 4);
 }
 
 /** Walls first and floors over them, so passages open into each other. No floor color: only the walls are
