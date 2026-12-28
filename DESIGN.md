@@ -136,6 +136,8 @@ has its own.
 - **How it's built** (`js/hill.js`): `scripts/cut.mjs` cuts the pieces out of the drawings into `art/`, and they stand up
   as cards around a real 3D labyrinth, seen with the drawing's own perspective (`js/diorama.js`). On a tall screen their
   hill moves down under the labyrinth.
+- **The stars and moon hang from strings,** and swing as the device is tilted (`js/tilt.js`), or when tapped. iPhones and iPads have to ask
+  before a game can feel that, so the first tap on one of them asks, never the game opening. Not with reduced motion.
 - **The view gives nothing away.** The labyrinth seen from the hill is scenery, not the maze about to be
   played.
 
