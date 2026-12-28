@@ -27,6 +27,10 @@ export const LINES = {
   cottage: ['Look! I made you a home.'],
   taken: ["It's all yours!", 'Good pick!', 'I made it just for you!'],
   harder: ['Do you want to try a harder maze next?'],
+  // instead of that, when they gave up a treasure on the way
+  held: ['Get here without giving a treasure, and you can try a harder maze!'],
+  // after a lot of traps, before a new maze's first clue
+  easier: ['Those were tricky! Do you want an easier maze?'],
 };
 /** Lines the voice should say differently from how they're written. */
 export const SAY_AS = { 'Yes, you read it!': 'Yes, you red it!' };

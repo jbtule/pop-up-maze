@@ -130,6 +130,36 @@ test('starting again takes what is left home, and the last treasure is the last 
   assert.equal(two.pick(wrong(two)), false); assert.deepEqual([two.run, two.home], [null, []]);
 });
 
+test('a harder maze is only offered to someone who gave up no treasure', () => {
+  const me = open(memoryStorage());
+  walk(me, 9, true); me.ask(); me.pick(wrong(me)); me.spend(me.bag[0].room); walk(me, 6);
+  assert.deepEqual([me.canGoOn, me.heldBack], [false, true]);
+  me.finish(true); assert.equal(me.level, 1);
+  walk(me, 15); assert.deepEqual([me.canGoOn, me.heldBack], [true, false]); me.finish(true); assert.equal(me.level, 2);
+});
+
+test('an easier maze is offered after three traps in the last eight clues, and never below the first level', () => {
+  const ls = memoryStorage(), fall = me => { if (!me.run) me.start(maze(1)); me.ask(); me.pick(wrong(me)); }, again = () => { const me = open(ls); if (!me.run) me.start(maze(1)); return me; };
+  for (let i = 0; i < 5; i++) fall(open(ls));
+  assert.equal(again().struggling, false);               // level 1
+  walk(again(), 15); open(ls).finish(true);
+  const steady = [0, 0, 0, 0, 0, 0, 0, 1];                // 1 in 8 is fine
+  for (let i = 0; i < 24; i++) { const me = again(); if (steady[i % 8]) fall(me); else walk(me, 1); assert.equal(again().struggling, false); }
+  fall(again()); assert.equal(again().struggling, false); walk(again(), 2); assert.equal(again().struggling, false);
+  fall(again()); const me = again();
+  assert.equal(me.struggling, true); assert.equal(open(ls).struggling, true);  // still there after coming back
+  me.ease(false); assert.deepEqual([me.level, me.struggling], [2, false]);
+  fall(again()); fall(again()); assert.equal(again().struggling, false); fall(again()); assert.equal(again().struggling, true);
+  open(ls).ease(true); assert.deepEqual([open(ls).level, open(ls).struggling], [1, false]);
+});
+
+test('getting past a room by giving up a treasure is not counted as reading it', () => {
+  const ls = memoryStorage(), me = open(ls); walk(me, 9, true);
+  me.ask(); me.pick(wrong(me)); me.spend(me.bag[0].room); me.ask(); const before = ls.getItem(DEVICE + '@first:lately');
+  me.pick(right(me)); assert.equal(ls.getItem(DEVICE + '@first:lately'), before);
+  me.ask(); me.pick(right(me)); assert.notEqual(ls.getItem(DEVICE + '@first:lately'), before);
+});
+
 test('a maze saved before treasure could be spent still opens', () => {
   const key = DEVICE + '@first:run', ls = memoryStorage(); walk(open(ls), 7, true);
   const run = JSON.parse(ls.getItem(key)); delete run.spent; delete run.stuck; ls.setItem(key, JSON.stringify(run));
