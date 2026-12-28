@@ -8,8 +8,10 @@ Marked **(proposed)** where it was suggested but not confirmed. Change those fre
 3. The player taps a path. The choice is locked.
 4. "Yes!" or "Uh oh!" Then the map reads the clue aloud and lights each word.
 5. **Right:** walk the passage, around its turns, to the next room. The map inks the way walked.
-6. **Wrong:** *SNAP!* The walls fold flat. With treasure in the bag: "Give it up to stay, or take it
-   home and start again?" Otherwise it reforms and they're back at the start.
+6. **Wrong, with treasure found in this maze:** the walls start to fold and stop. They can give up one treasure, any
+   one, and be back in front of the same paths with the same clue, or start again. The choice is saved, so closing the page
+   isn't a way around it.
+   **Wrong with none, or starting again:** *SNAP!* It reforms and they're back at the start.
    The walls fold flat, the player floats up until that whole maze is below them, its folded walls faint
    on the stone, and the page turns. They come down on a new one, which is blank until its walls pop up.
 7. **The center is the win.** The enchantress lets them choose one gift, and the finished map is saved.
@@ -35,6 +37,9 @@ A clue never comes up while she's talking, and no line of hers names a thing, a 
 | --- | --- | --- |
 | 15 | about 1 in 5 | about 9 in 10 |
 | 20 | about 1 in 8 | about 8 in 10 |
+
+That's with three from the start. Finding them on the way (four in a 15-room maze, taking 7 in 10 of them) it's about
+6 in 10, and about 3 in 10 for a player who reads 8 clues in 10.
 
 So treasure is what makes the center reachable. Put a treasure clue in the first five rooms
 **(proposed)**. If a player keeps getting reset, add more treasure on the way rather than shortening
@@ -92,7 +97,7 @@ Facts about each thing can make riddles by rule; wordplay ones are written by ha
 choices looked good on a map, but too small for a small screen without zoom).
 
 ## 4. Treasure
-- Found only on treasure paths. The bag holds three **(proposed)**.
+- Found only on treasure paths. There's no limit to the bag: a maze has only a few, and a limit of three made almost no difference.
 - **During a run** one can be spent to stay after a wrong path. Any treasure works; none has powers.
   The clue read aloud has already told them which path is right, so in effect **a treasure buys them past that
   room**. That's decided, and it's the one way on without reading.
@@ -167,7 +172,7 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
 - Every finished map is saved to a **map book**, and that's an achievement in itself.
 - At the center, a card shows the finished map: the rest of the labyrinth inks in around the path, walls, dead ends
   and all, just as it was planned (`js/card.js`). It's drawn from the plan alone, so saved maps can use it too.
-- A spent treasure leaves a faint outline on the map **(proposed)**. A map finished with no wrong paths gets
+- A spent treasure leaves a faint trace on the map. A map finished with no wrong paths gets
   a gold star **(proposed)**. Clues are not kept on saved maps.
 - Other achievements **(proposed)**: first find of each type, a full set, 5/10/25 maps, best room reached,
   finishing after three or more resets. Named in simple words. Never taken away.

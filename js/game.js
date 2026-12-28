@@ -1,17 +1,17 @@
 // Walks the player through a planned maze.
 import * as T from 'three';
 import { CAM, ENTRY, SLIDE, slideAt, hallLine, entranceLine, placeRoom, gemSpot } from './lines.js';
-import { EYE, V, dirOf, view, scene, cam, gl, sky, moon, lamp, swing, pieces, clock, tick, pop, movePieces, newSet, drop, passage } from './paper.js';
+import { EYE, V, dirOf, view, scene, cam, gl, sky, moon, lamp, swing, pieces, clock, tick, pop, lean, movePieces, newSet, drop, passage } from './paper.js';
 import { room, court, leftover, change } from './room.js';
 import { book, floatOver, sideOf } from './page.js';
-import { track, drawFolded, drawMap, wipe, solved, fade, addTreasure, treasures, retrace } from './map.js';
+import { track, drawFolded, drawMap, wipe, solved, fade, addTreasure, spendTreasure, treasures, retrace } from './map.js';
 import { openStore, memoryStorage } from './store.js';
 import { startScreen } from './players.js';
 import * as hill from './hill.js';
 import * as tower from './tower.js';
 import * as cottage from './cottage.js';
 import { openProgress } from './progress.js';
-import { trinket } from './trinket.js';
+import { trinket, inkTrinket } from './trinket.js';
 import { warm } from './warm.js';
 import { drawCard } from './card.js';
 import { ready as readyToSay, read, speak, quiet, hush } from './voice.js';
@@ -60,14 +60,14 @@ function bend(raw) {
   return [...pts, raw.at(-1)];
 }
 // The map of a saved maze, as it was: each room's passages open only once the way there has been walked.
-function remember({ went, got }) {
+function remember({ went, got, spent }) {
   const at = p => V(p.x, 0, p.z), before = p => stand({ ...p, C: V(p.C.x, 0, p.C.z) }).setY(0);
   let from = entranceLine(maze).map(at);
   went.forEach((i, j) => {
     const here = before(placeRoom(maze, j)), line = hallLine(maze, j, i);
     retrace(bend([...from, here]));
     solved(j); from = [here, ...line.map(at)];
-    if (got[j]) { const p = gemSpot(line); addTreasure(p.x, p.z, got[j]); }
+    if (got[j]) { const p = gemSpot(line); addTreasure(p.x, p.z, got[j], spent.includes(j)); }
   });
   retrace(bend(from.slice(0, -1)));                      // the last stretch is walked again
 }
@@ -92,12 +92,15 @@ async function begin(planned, landing) {
 }
 
 function showClue(r) {
-  $('clue').className = r.clue.text.split(' ').length > 14 ? 'long' : ''; // a little smaller on a phone, so it fits
-  $('clue').innerHTML = r.clue.text.split(' ').map(w => `<span>${w}</span>`).join(' ');
+  writeClue(r);
   $('paths').innerHTML = '';
   r.branches.forEach((b, i) => { const e = document.createElement('button'); e.textContent = 'Path ' + (i + 1); e.onclick = () => choose(i); $('paths').append(e); });
   readyToSay(r.clue.text);                                // fetched, not said: the player reads it first
   busy = false; resting(true);
+}
+function writeClue(r) {
+  $('clue').className = r.clue.text.split(' ').length > 14 ? 'long' : ''; // a little smaller on a phone, so it fits
+  $('clue').innerHTML = r.clue.text.split(' ').map(w => `<span>${w}</span>`).join(' ');
 }
 const resting = on => { $('rest').hidden = !on; };
 async function readAloud(text) {
@@ -116,7 +119,7 @@ async function choose(i) {
   say(first); speak(first, 550);                              // the enchantress reacts, before the clue is read
   await Promise.all([quiet(), wait(1100)]);
   await readAloud(r.clue.text);
-  if (!line) return trap(r);
+  if (!line) return me.run?.stuck ? stuck(r) : trap(r);
   solved(r.k);
   const gem = maze.rooms[r.k].exits[i].treasure && r.clue.treasure;
   say(gem ? `This way, to the ${gem}!` : 'This way!');
@@ -130,6 +133,28 @@ async function choose(i) {
   travel({ line: P, hall: h, from: r, b, gem, k: r.k + 1, y });
 }
 
+/* A wrong path, when they have treasure: the walls stop halfway. Giving one up stands them up again, with the same clue
+   and paths, which they've heard by now: it buys them past the room. */
+const wallsOf = r => [r.set, ...r.branches.map(x => x.stub), hall].filter(Boolean);
+function stuck(r) {
+  $('paths').innerHTML = ''; say('A trap!');
+  if (!calm) { sfx.buckle(); wallsOf(r).forEach(s => lean(s, true)); }
+  $('bag').replaceChildren(...me.bag.map(({ name, room }) => {
+    const b = document.createElement('button'), c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = c.height = 144; g.translate(72, 72); g.scale(56, 56); g.lineJoin = 'round'; inkTrinket(g, name);
+    b.setAttribute('aria-label', `Give the ${name}`); b.append(c); b.onclick = () => settle(() => stay(r, room)); return b;
+  }));
+  $('over').onclick = () => settle(() => { me.giveUp(); trap(r); });
+  $('give').hidden = false; speak(lineFor('spend'), calm ? 0 : 500);
+}
+function settle(then) { if ($('give').hidden) return; $('give').hidden = true; hush(); then(); }
+async function stay(r, room) {
+  spendTreasure(me.run.got.slice(0, room).filter(Boolean).length); me.spend(room);
+  sfx.spend(); if (!calm) { sfx.unfold(); wallsOf(r).forEach(s => lean(s, false)); }
+  await wait(calm ? 0 : 700);
+  if (now === r) { say(RULES); showClue(r); speak(lineFor('stay')); }
+}
+
 /* Things that take a while, run by the drawing loop: during(seconds, k => ...) with k from 0 to 1 */
 const going = new Set();
 const during = (secs, fn) => new Promise(done => { const it = { t: 0, secs, fn, done }; going.add(it); fn(0); });
@@ -138,7 +163,7 @@ function keepGoing(dt) { for (const g of going) { g.t += dt; const k = Math.min(
 let grounded = null;                                      // where the map shows them while they float
 async function trap(r) {
   say('A trap! The labyrinth reforms.'); speak(lineFor('trap'), calm ? 0 : 600); if (!calm) sfx.fold();
-  const sets = [r.set, ...r.branches.map(x => x.stub), hall].filter(Boolean), floor = r.C.y, from = { at: r.C.clone(), heading: r.heading };
+  const sets = wallsOf(r), floor = r.C.y, from = { at: r.C.clone(), heading: r.heading };
   sets.forEach(s => pop(s, true));
   const away = () => { dropRoom(r); drop(hall); hall = null; now = null; };
   if (calm) {                                            // no flying: a plain fade there and back
@@ -242,7 +267,7 @@ function walk(dt) {
     if (w.last) { won = true; $('clue').textContent = 'You made it!'; say('Find the center!'); speak(lineFor('center')); finish(); return; }
     look.copy(dirOf(now.heading));
     const here = now;
-    Promise.all([quiet(), wait(calm ? 0 : 500)]).then(() => { if (now === here) { say(RULES); showClue(here); speak(lineFor(fresh ? 'start' : 'prompt')); fresh = false; } });  // the clue and paths are up: their turn
+    Promise.all([quiet(), wait(calm ? 0 : 500)]).then(() => { if (now !== here) return; if (me.run.stuck) { writeClue(here); stuck(here); } else { say(RULES); showClue(here); speak(lineFor(fresh ? 'start' : 'prompt')); fresh = false; } });  // the clue and paths are up: their turn
   }
 }
 const lineEnd = w => { const p = w.pts.at(-1).clone().addScaledVector(dirOf(w.next.heading), -.9); return p; };

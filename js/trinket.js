@@ -42,3 +42,11 @@ export function inkTrinket(g, name) {
   if (what === 'wand') { shape([[-.75, .8], [-.55, .95], [.4, -.35], [.2, -.5]]); g.fillStyle = how === 'black' ? '#fff6de' : COLOR.star; round(.42, -.55, .34); }
   if (what === 'crown') shape([[-.85, .65], [-.9, -.55], [-.4, -.05], [0, -.8], [.4, -.05], [.9, -.55], [.85, .65]]);
 }
+
+/** Its mark on a map, around 0, 0. A spent one is only a faint trace. */
+export function markTreasure(g, name, spent, line) {
+  g.fillStyle = '#fff6de'; g.strokeStyle = '#5a3820'; g.lineWidth = line; g.beginPath(); g.arc(0, 0, 1.5, 0, 7);
+  if (!spent) { g.fill(); g.stroke(); inkTrinket(g, name); return; }
+  g.globalAlpha *= .7; g.fill(); g.globalAlpha *= .5; g.setLineDash([.5, .45]); g.stroke(); g.setLineDash([]);
+  inkTrinket(g, name);
+}
