@@ -17,17 +17,20 @@ function unpackPath(text, n) {
   return cells;
 }
 
+/** The wrong turns that make sense for this maze: [room, exit] each. */
+export const wrongTurns = (list, maze) => (Array.isArray(list) ? list.filter(w => { const e = Array.isArray(w) && maze.rooms[w[0]]?.exits[w[1]]; return e && !e.right && !e.treasure; }) : []);
+
 /** run: a finished one (js/progress.js). What's kept is plain, for saving: under 2 KB. Clues aren't kept. */
-export function packMap({ maze, went, got, spent }, level, id) {
+export function packMap({ maze, went, got, spent, wrong = [] }, level, id) {
   const n = maze.size, bits = new Uint8Array(Math.ceil(n * n * 2 / 6));
   for (const l of maze.links) { const [a, b] = l.split(',').map(Number), at = a * 2 + (b - a === n ? 1 : 0); bits[Math.floor(at / 6)] |= 1 << at % 6; }
   return {
-    v: 1, id, level, n, went: went.join(''), got, spent, links: [...bits].map(b => DIGITS[b]).join(''), way: packPath(maze.entrance, n),
+    v: 1, id, level, n, went: went.join(''), got, spent, ...(wrong.length && { wrong }), links: [...bits].map(b => DIGITS[b]).join(''), way: packPath(maze.entrance, n),
     rooms: maze.rooms.map(r => [r.x, r.y, r.dir, r.exits.map(e => [e.port, e.right || e.treasure ? packPath(e.cells, n) : `${e.cells[0]}.0.`, e.right ? 1 : e.treasure ? 2 : 0])]),
   };
 }
 
-/** What the card needs to draw it (js/card.js): { maze, went, gems }, or null if it can't be read. A wrong path keeps only its
+/** What the card needs to draw it (js/card.js): { maze, went, gems, wrong }, or null if it can't be read. A wrong path keeps only its
     first cell here: the rest of it is in links. */
 export function unpackMap(map) {
   try {
@@ -37,7 +40,7 @@ export function unpackMap(map) {
     const went = [...map.went].map(Number), gems = [];
     map.got.forEach((name, k) => { if (name) { const p = gemSpot(hallLine(maze, k, went[k])); gems.push([p.x, p.z, name, map.spent.includes(k)]); } });
     if (went.length !== maze.rooms.length) return null;
-    return { maze, went, gems };
+    return { maze, went, gems, wrong: wrongTurns(map.wrong, maze) };
   } catch { return null; }
 }
 /** They read every clue on the way, and gave up no treasure to get past one. */

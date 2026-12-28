@@ -1,10 +1,10 @@
 // Walks the player through a planned maze.
 import * as T from 'three';
-import { CAM, ENTRY, SLIDE, slideAt, hallLine, entranceLine, placeRoom, gemSpot } from './lines.js';
+import { CAM, ENTRY, SLIDE, slideAt, hallLine, entranceLine, placeRoom, gemSpot, wrongLine } from './lines.js';
 import { EYE, V, dirOf, view, scene, cam, gl, sky, moon, lamp, swing, pieces, clock, tick, pop, lean, movePieces, newSet, drop, passage } from './paper.js';
 import { room, court, leftover, change } from './room.js';
 import { book, floatOver, sideOf } from './page.js';
-import { track, drawFolded, drawMap, wipe, solved, fade, addTreasure, spendTreasure, treasures, retrace } from './map.js';
+import { track, drawFolded, drawMap, wipe, solved, fade, addTreasure, spendTreasure, treasures, retrace, wrongTurn } from './map.js';
 import { openStore, memoryStorage } from './store.js';
 import { startScreen } from './players.js';
 import './offline.js';
@@ -65,13 +65,14 @@ function bend(raw) {
   return [...pts, raw.at(-1)];
 }
 // The map of a saved maze, as it was: each room's passages open only once the way there has been walked.
+const wrongTurnsIn = k => me.run.wrong.filter(w => w[0] === k).forEach(([, i]) => wrongTurn(wrongLine(maze, k, i)));
 function remember({ went, got, spent }) {
   const at = p => V(p.x, 0, p.z), before = p => stand({ ...p, C: V(p.C.x, 0, p.C.z) }).setY(0);
   let from = entranceLine(maze).map(at);
   went.forEach((i, j) => {
     const here = before(placeRoom(maze, j)), line = hallLine(maze, j, i);
     retrace(bend([...from, here]));
-    solved(j); from = [here, ...line.map(at)];
+    solved(j); wrongTurnsIn(j); from = [here, ...line.map(at)];
     if (got[j]) { const p = gemSpot(line); addTreasure(p.x, p.z, got[j], spent.includes(j)); }
   });
   retrace(bend(from.slice(0, -1)));                      // the last stretch is walked again
@@ -133,7 +134,7 @@ async function choose(i) {
   await readAloud(r.clue.text);
   if (!line && onlyLiked(r.clue.text, r.clue.items[i])) { speak(lineFor('liked')); await quiet(); await wait(300); }
   if (!line) return me.run?.stuck ? stuck(r) : trap(r);
-  solved(r.k);
+  solved(r.k); wrongTurnsIn(r.k);                         // now that they're past it
   const gem = maze.rooms[r.k].exits[i].treasure && r.clue.treasure;
   say(gem ? `This way, to the ${gem}!` : 'This way!');
   const y = r.C.y + b.rise, P = line.map((p, j) => V(p.x, j ? y : r.C.y, p.z)), h = newSet();
@@ -292,9 +293,9 @@ async function finish() {
   const fresh = me.arrive(), pop = stickersFor(fresh);
   $('level').innerHTML = towers(me.level); $('card').hidden = false;
   $('again').focus({ preventScroll: true });
-  const found = [...treasures()], { went } = me.run, draw = k => drawCard($('whole'), maze, went, found, k), t0 = performance.now();
+  const found = { maze, went: me.run.went, wrong: me.run.wrong, gems: [...treasures()] }, draw = k => drawCard($('whole'), found, k), t0 = performance.now();
   if (fresh.length) wait(calm ? 300 : 2600).then(async () => { await quiet(); if ($('card').hidden || $('again').disabled) return; speak(lineFor('sticker')); pop(calm); });
-  const share = () => offerShare($('tell'), pictureOfMap({ maze, went, gems: found, star: !me.run.spent.length, number: me.maps.length + 1, level: me.level, at: Date.now() }, fresh));
+  const share = () => offerShare($('tell'), pictureOfMap({ ...found, star: !me.run.spent.length, number: me.maps.length + 1, level: me.level, at: Date.now() }, fresh));
   $('tell').style.visibility = 'hidden';
   if (calm) { draw(1); share(); return; }
   const step = t => { const k = Math.min(1, Math.max(0, (t - t0 - 700) / 1800)); draw(k); if ($('card').hidden) return; if (k < 1) requestAnimationFrame(step); else share(); };
@@ -349,7 +350,7 @@ const home = harder => { hush(); me.finish(harder); $('tower').hidden = true; dr
 };
 $('same').onclick = () => home(false);
 $('harder').onclick = () => home(true);
-addEventListener('resize', () => { if (!$('card').hidden) drawCard($('whole'), maze, me.run.went, treasures()); });
+addEventListener('resize', () => { if (!$('card').hidden) drawCard($('whole'), { maze, went: me.run.went, wrong: me.run.wrong, gems: treasures() }); });
 
 /* ---- the hill they start from ---- */
 let place = hill;                                         // the scene outside the maze that's showing, or null in the maze

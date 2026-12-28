@@ -4,7 +4,7 @@
 import { CELL } from './maze.js';
 import { clock } from './paper.js';
 import { ENTRY, ahead, placeRoom } from './lines.js';
-import { parts, drawParts } from './plan.js';
+import { parts, drawParts, thereAndBack } from './plan.js';
 import { markTreasure } from './trinket.js';
 
 const SEE = 10, FINE = 16;                               // how far around them it uncovers; page pixels to a unit
@@ -13,13 +13,13 @@ const page = document.createElement('canvas'), pg = page.getContext('2d');   // 
 const spot = document.createElement('canvas'), sg = spot.getContext('2d');   // one round patch, soft at its edge
 spot.width = spot.height = SEE * 2 * FINE;
 
-let ink = [], gems = [], inkFade = 1, all = [], open = [], half = 0, last = null, since = 0, ways = [], solvedAt = 0;
+let ink = [], gems = [], turns = [], inkFade = 1, all = [], open = [], half = 0, last = null, since = 0, ways = [], solvedAt = 0;
 const box = pts => ({ pts, x0: Math.min(...pts.map(p => p.x)) - 2, x1: Math.max(...pts.map(p => p.x)) + 2, z0: Math.min(...pts.map(p => p.z)) - 2, z1: Math.max(...pts.map(p => p.z)) + 2 });
 const boxed = p => ({ halls: p.halls.map(box), floors: p.floors.map(box) });
 
 /** A clean page for a new maze. */
 export function wipe(maze) {
-  all = parts(maze).map(boxed); open = [all[0]]; ink = []; gems = []; inkFade = 1; last = null; since = 0; solvedAt = -9;
+  all = parts(maze).map(boxed); open = [all[0]]; ink = []; gems = []; turns = []; inkFade = 1; last = null; since = 0; solvedAt = -9;
   ways = maze.rooms.map((_, k) => { const { C, heading } = placeRoom(maze, k); return { ...ahead(C, heading, -ENTRY), heading }; });
   half = (maze.size * CELL + 5) / 2; page.width = page.height = Math.ceil(half * 2 * FINE);
 }
@@ -34,6 +34,12 @@ export const addTreasure = (x, z, name, spent = false) => gems.push([x, z, name,
 /** They gave up the i-th treasure they found. */
 export const spendTreasure = i => { gems[i][3] = true; };
 
+/** A wrong turn they came back from, once its room is solved: before that it would mark a path they're still choosing from. */
+export function wrongTurn(pts) {
+  turns.push([pts, clock]);
+  pts.slice(1).forEach((b, i) => { const a = pts[i], n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z)); for (let j = 1; j <= n; j++) uncover(a.x + (b.x - a.x) * j / n, a.z + (b.z - a.z) * j / n, 4); });
+}
+
 export function track(x, z) {
   const l = ink.at(-1);
   if (l && Math.hypot(l[0] - x, l[1] - z) < .35) return;
@@ -46,6 +52,7 @@ export function track(x, z) {
 export function retrace(pts) {
   pts.forEach((b, i) => { const a = pts[i - 1] ?? b, n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / .4) || 1; for (let j = 1; j <= n; j++) track(a.x + (b.x - a.x) * j / n, a.z + (b.z - a.z) * j / n); });
   for (const p of ink) p[2] = -9;                        // it isn't newly walked, so it doesn't glow
+  for (const t of turns) t[1] = -9;
   solvedAt = -9;
 }
 
@@ -81,7 +88,7 @@ export function drawMap(me, whole = 0) {
   if (ink.length < 2) return;
   let k = Math.min(w, h * 1.2) / 36, cx = me.x, cz = me.z;
   if (whole) {
-    const xs = ink.map(p => p[0]), zs = ink.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), fit = Math.min(w / (x1 - x0 + 12), h * .92 / (z1 - z0 + 12));
+    const at = [...ink, ...turns.flatMap(([pts]) => pts.map(p => [p.x, p.z]))], xs = at.map(p => p[0]), zs = at.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), fit = Math.min(w / (x1 - x0 + 12), h * .92 / (z1 - z0 + 12));
     k += (Math.min(k, fit) - k) * whole; cx += ((x0 + x1) / 2 - cx) * whole; cz += ((z0 + z1) / 2 - cz) * whole;
   }
   g2.globalAlpha = inkFade; g2.translate(w / 2, h * (.45 + .05 * whole)); g2.scale(k, k); g2.translate(-cx, -cz);
@@ -91,6 +98,8 @@ export function drawMap(me, whole = 0) {
   if (next && gone > 0) fadeAhead(ways[next - 1], me, gone);
   const line = (a, c, lw) => { g2.strokeStyle = c; g2.lineWidth = lw; g2.beginPath(); a.forEach((p, i) => g2[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g2.stroke(); };
   g2.lineCap = g2.lineJoin = 'round';
+  for (const [pts, when] of turns) { g2.globalAlpha = inkFade * Math.min(1, (clock - when) / .6); thereAndBack(g2, pts, 1.35 + whole * .55); }
+  g2.globalAlpha = inkFade;
   const fresh = ink.filter(p => clock - p[2] < 3.5);
   if (fresh.length > 1) line(fresh, '#a884ff66', 2.3);
   line(ink, '#a96a10', 1 + whole * .7); line(ink, '#f0b429', .62 + whole * .6);

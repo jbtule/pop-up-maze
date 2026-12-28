@@ -181,7 +181,8 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
   a win, the finished map shrinks into the book, so they know where it went.
 - At the center, a card shows the finished map: the rest of the labyrinth inks in around the path, walls, dead ends
   and all, just as it was planned (`js/card.js`). It's drawn from the plan alone, so saved maps can use it too.
-- A spent treasure leaves a faint trace on the map. A map finished without giving one up gets
+- A spent treasure leaves a faint trace on the map, and the wrong turn it bought them back from is drawn too, there and back in orange
+  (`thereAndBack` in `js/plan.js`). The magic map adds it only once they're past that room, so it never marks a path they can still pick. A map finished without giving one up gets
   a gold star. Clues are not kept on saved maps.
 - **How hard a maze was** shows as a row of four fairy tale towers, each grander than the last, filled in up to its level
   (`js/towers.js`): on every map in the book, the finish card, shared pictures, and the corner of the magic map while they
