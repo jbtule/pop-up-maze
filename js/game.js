@@ -417,7 +417,7 @@ function hitAt(e) {
   boxes.forEach(o => { o.visible = false; });
   return h ? h.object.userData.i : -1;
 }
-gl.domElement.addEventListener('click', e => { if (place === hill && !$('go').hidden) { const at = [e.clientX / innerWidth, e.clientY / innerHeight]; if (hill.onCottage(...at)) return void enter(); if (hill.onLabyrinth(...at)) return void leave(); const hit = !calm && hill.nudge(...at); if (hit) return void sfx.tapped(hit); } if (busy) return; const i = hitAt(e); if (i >= 0) choose(i); });
+gl.domElement.addEventListener('click', e => { if (place === hill && !$('go').hidden) { const at = [e.clientX / innerWidth, e.clientY / innerHeight]; if (hill.onCottage(...at)) return void enter(); const hit = !calm && hill.nudge(...at); if (hit) return void sfx.tapped(hit); if (hill.onLabyrinth(...at)) return void leave(); } if (busy) return; const i = hitAt(e); if (i >= 0) choose(i); });
 gl.domElement.addEventListener('pointermove', e => { gl.domElement.style.cursor = !busy && !won && hitAt(e) >= 0 ? 'pointer' : ''; });
 addEventListener('keydown', e => { if (busy) return; const i = +e.key - 1; if (now.branches[i]) choose(i); });
 

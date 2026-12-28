@@ -131,10 +131,10 @@ const onScreen = ([x, y]) => [(x - frame[0]) / (frame[2] - frame[0]), (y - frame
 export const gate = () => onScreen([705, 754]);
 export const door = () => onScreen(own(222, 700));
 export function onCottage(u, v) { const [x0, y0] = onScreen(own(20, 330)), [x1, y1] = onScreen(own(390, 712)); return settled && u > x0 && u < x1 && v > y0 && v < y1; }
-/** Whether a spot on the screen is the labyrinth, for tapping it. */
+/** Whether a spot on the screen is the labyrinth, for tapping it. Not its tower: that's in front of the moon, which they're more likely after. */
 export function onLabyrinth(u, v) {
   const x = frame[0] + u * (frame[2] - frame[0]), y = frame[1] + v * (frame[3] - frame[1]), half = (y - MY) / EYE * SIDE / 2;
-  return (y > 350 && y < 760 && Math.abs(x - 705) < half) || (Math.abs(x - 705) < 70 && y > 190 && y < 520);
+  return y > 350 && y < 760 && Math.abs(x - 705) < half && !(Math.abs(x - 705) < 60 && y < 580);
 }
 
 export function tick(dt, calm) {

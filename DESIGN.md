@@ -135,7 +135,8 @@ has its own.
 - **Before the first win** the hill is empty. Treasure brought back waits in a pile on the grass
   **(proposed)**.
 - **Finishing the first labyrinth** pops up **a cottage** on the hill, overlooking the labyrinth. It's
-  theirs from then on, and it's the home. Tap it to go inside; tap the labyrinth to play.
+  theirs from then on, and it's the home. Tap it to go inside; tap the labyrinth to play, but not its tower,
+  which is in front of the moon.
 - **A run starts here:** down the hill and in at the gate. After a wrong path the page turns, with no trip back to
   the hill.
 - **How it's built** (`js/hill.js`): `scripts/cut.mjs` cuts the pieces out of the drawings into `art/`, and they stand up
