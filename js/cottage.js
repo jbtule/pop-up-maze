@@ -89,7 +89,8 @@ export function resize(w, h) {
 export function slide(by) { const was = pan; pan = Math.max(-reach, Math.min(reach, pan - by * (frame[2] - frame[0]))); frame[0] += pan - was; frame[2] += pan - was; }
 
 /* ---- moving things and tapping them ---- */
-const HANGS = ['kite', 'clock', 'bell'];                  // these can hang on the wall; anything else drops to the floor
+const HANGS = ['kite', 'clock', 'bell', 'star', 'moon'];                  // these can hang on the wall; anything else drops to the floor
+const LIGHTS = ['lamp', 'candle'];
 const LOW = 806, HIGH = FLOOR + 24;
 const spot = (u, v) => [frame[0] + u * (frame[2] - frame[0]), frame[1] + v * (frame[3] - frame[1])];
 let lift = null;
@@ -117,7 +118,7 @@ export function letGo() {
   return { sign: it.sign, x: it.x, y: it.y, fell };
 }
 /** Tapped: it does its trick. Returns what it is, for its sound, or null. */
-export function tap(u, v) { const it = under(u, v); if (!it) return null; it.trick = clock; if (it.what === 'lamp') it.lit = !it.lit; return it.what; }
+export function tap(u, v) { const it = under(u, v); if (!it) return null; it.trick = clock; if (LIGHTS.includes(it.what)) it.lit = !it.lit; return it.what; }
 
 const hop = k => Math.abs(Math.sin(k * Math.PI)) * (1 - k * .3);
 /* Each trick moves a card for a while: p its picture, k from 0 to 1, u a page pixel there. */
@@ -129,6 +130,9 @@ const TRICKS = {
   rug: [1.5, (p, k, u) => { p.position.y = Math.sin(k * Math.PI) * 70 * u; p.rotation.z = Math.sin(k * Math.PI * 4) * .08; }], lamp: [.3, (p, k) => { p.scale.y = 1 - Math.sin(k * Math.PI) * .05; }],
   book: [.35, (p, k) => { p.scale.setScalar(1 + Math.sin(k * Math.PI) * .08); }],
   place: [.7, (p, k) => { p.scale.setScalar(1 + Math.sin(k * Math.PI) * .05); }],
+  chair: [1.2, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 4) * .12 * (1 - k); }], table: [.8, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 6) * .03 * (1 - k); p.scale.y = 1 - Math.sin(k * Math.PI) * .06; }],
+  bench: [.8, (p, k) => { p.scale.y = 1 + Math.sin(k * Math.PI * 5) * .1 * (1 - k); }], vase: [1.3, (p, k) => { const s = Math.sin(k * Math.PI); p.scale.set(1 + s * .06, 1 + s * .2, 1); p.rotation.z = Math.sin(k * Math.PI * 4) * .06 * (1 - k); }],
+  candle: [.3, (p, k) => { p.scale.y = 1 - Math.sin(k * Math.PI) * .05; }], star: [1.6, (p, k) => { p.scale.x = Math.cos(k * k * Math.PI * 4); }], moon: [1.8, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 5) * .16 * (1 - k); }],
   pet: [.9, (p, k, u) => { const h = hop((k * 2) % 1) * (k < 1 ? 1 : 0); p.position.y = h * 60 * u; p.scale.set(1 + (.5 - h) * .1, 1 - (.5 - h) * .1, 1); }],
 };
 function perform(it, calm) {
@@ -137,7 +141,7 @@ function perform(it, calm) {
   if (k < 1 && !calm) move(p, k, u);
   if (it.drop) { const f = Math.min(1, (clock - it.drop.at) / .35); p.position.y += (it.y - it.drop.from) * (1 - f * f) * u; if (f === 1) it.drop = null; }
   if (lift?.it === it && lift.moved) p.scale.multiplyScalar(1.07);
-  if (it.what === 'lamp') { it.shine ??= glowAt(705, -169, 1, 1, 0, it.o); it.shine.position.set(0, (it.t.h * it.size - 60 * it.size) * u, .02); it.shine.scale.setScalar(420 * it.size * u); it.shine.renderOrder = p.renderOrder + .5; it.shine.material.opacity += ((it.lit ? .85 : 0) - it.shine.material.opacity) * .2; }
+  if (LIGHTS.includes(it.what)) { it.shine ??= glowAt(705, -169, 1, 1, 0, it.o); it.shine.position.set(0, (it.t.h - (it.what === 'lamp' ? 60 : 36)) * it.size * u, .02); it.shine.scale.setScalar((it.what === 'lamp' ? 420 : 260) * it.size * u); it.shine.renderOrder = p.renderOrder + .5; it.shine.material.opacity += ((it.lit ? .85 : 0) - it.shine.material.opacity) * .2; }
 }
 
 export function tick(dt, calm) {

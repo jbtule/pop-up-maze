@@ -3,7 +3,7 @@ import { LEVELS } from './words.js';
 import { TREASURES, pickTreasure, nowFound } from './treasure.js';
 import { chooseClue, newMemory, rest } from './clue.js';
 import { riseOf } from './lines.js';
-import { SIGNS, offer } from './gifts.js';
+import { OLD, SIGNS, offer } from './gifts.js';
 import { packMap, starred, wrongTurns } from './atlas.js';
 import { earned, isSticker } from './stickers.js';
 
@@ -33,7 +33,7 @@ function unpack(run) {
       && went.every((i, j) => { const e = maze.rooms[j].exits[i]; return e.right || e.treasure; })
       && (clue === null || (k < n && typeof clue.text === 'string' && clue.items.length === maze.rooms[k].exits.length))
       && Array.isArray(spent) && spent.every((j, i) => TREASURES.includes(got[j]) && spent.indexOf(j) === i) && (!stuck || (clue && bagOf(run).length > 0));
-    if (run.offer && !(k === n && Array.isArray(run.offer) && run.offer.every(s => SIGNS.includes(s)))) { delete run.offer; delete run.gift; }
+    if (run.offer && !(k === n && Array.isArray(run.offer) && run.offer.every(s => SIGNS.includes(s) && (run.gift || !OLD.includes(s))))) { delete run.offer; delete run.gift; }
     return fine ? { ...run, spent, stuck, wrong: wrongTurns(run.wrong, maze).filter(w => w[0] <= k), maze: { ...maze, links: new Set(maze.links) } } : null;
   } catch { return null; }
 }

@@ -1,8 +1,9 @@
 // Every gift can be read, said and drawn, and picking one can't be lost or done twice.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DECOR, KINDS, PLACES, SIGNS, offer } from '../js/gifts.js';
+import { DECOR, KINDS, OLD, PLACES, SIGNS, offer } from '../js/gifts.js';
 import { SPOTS, pictureOf, thing } from '../js/things.js';
+import { ART } from '../js/animals.js';
 import { TREASURES } from '../js/treasure.js';
 import { allSpoken } from '../js/spoken.js';
 import { memoryStorage, openStore } from '../js/store.js';
@@ -16,6 +17,18 @@ test('every sign has a picture and a recording, and no two are the same', () => 
   assert.equal(new Set(SIGNS.map(pictureOf).map((p, i) => p + thing(SIGNS[i]).size)).size, SIGNS.length);
 });
 
+test('gifts are for the house, not toys or anyone from the labyrinth, and one given before is still theirs', () => {
+  const everyone = [...Object.keys(ART), 'ball', 'kite', 'drum']; assert.ok(everyone.length > 3);
+  for (const s of DECOR) assert.ok(!s.split(' ').some(w => everyone.includes(w) || w === 'box'), s);
+  const ls = memoryStorage(), open = () => { const store = openStore(ls); return openProgress(store.player(store.active())); }, own = openStore(ls).player('first');
+  own.set('gifts', [{ sign: 'a big cat', x: 300, y: 700 }]); assert.deepEqual(open().gifts, [{ sign: 'a big cat', x: 300, y: 700 }]);
+  const me = open(); me.start(planMaze({ choices: 15, random: seeded(2) }));
+  for (let k = 0; k < 15; k++) { me.ask(); me.pick(me.run.maze.rooms[k].exits.findIndex(e => e.right)); }
+  const run = own.get('run'), old = ['a red rug', 'a little pig', 'a big lamp'];
+  own.set('run', { ...run, offer: old }); assert.ok(!open().offer(seeded(3)).some(s => OLD.includes(s)));   // signs waiting from before
+  own.set('run', { ...run, offer: old, gift: 'a little pig' }); assert.deepEqual(open().offer(), old); assert.equal(open().take(0), 'a little pig');
+});
+
 test('every kind of treasure has a place, with a spot for each one', () => {
   assert.deepEqual(KINDS.sort(), Object.keys(PLACES).sort());
   for (const [kind, sign] of Object.entries(PLACES)) assert.equal(SPOTS[thing(sign).what].length, TREASURES.filter(t => t.endsWith(' ' + kind)).length);
@@ -23,17 +36,17 @@ test('every kind of treasure has a place, with a spot for each one', () => {
 
 test('three gifts every time until there is nothing left, with a place only for treasure they have', () => {
   for (let s = 0; s < 20; s++) {
-    const random = seeded(s), have = [], home = [], slots = [0, 0, 0];
-    for (let win = 0; win < SIGNS.length + 3; win++) {
+    const ALL = SIGNS.length - OLD.length, random = seeded(s), have = [], home = [], slots = [0, 0, 0];
+    for (let win = 0; win < ALL + 3; win++) {
       if (win < TREASURES.length) home.push(TREASURES[win]);
-      const three = offer(have, home, random), left = SIGNS.length - have.length;
+      const three = offer(have, home, random), left = ALL - have.length;
       assert.equal(new Set(three).size, three.length); assert.ok(three.every(g => !have.includes(g)));
       if (left > 6) assert.equal(three.length, 3); if (!left) assert.equal(three.length, 0);
       const places = three.filter(g => !DECOR.includes(g)); assert.ok(places.length <= 1);
       if (places.length) { assert.ok(home.some(t => PLACES[t.split(' ')[1]] === places[0])); slots[three.indexOf(places[0])]++; }
       if (three.length) have.push(three[Math.floor(random() * three.length)]);
     }
-    assert.equal(have.length, SIGNS.length);
+    assert.equal(have.length, ALL);
   }
 });
 
