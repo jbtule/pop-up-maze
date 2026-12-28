@@ -7,6 +7,7 @@ import { book, floatOver, sideOf } from './page.js';
 import { track, drawFolded, drawMap, wipe, solved, fade, addTreasure, spendTreasure, treasures, retrace } from './map.js';
 import { openStore, memoryStorage } from './store.js';
 import { startScreen } from './players.js';
+import './offline.js';
 import * as hill from './hill.js';
 import * as tower from './tower.js';
 import * as cottage from './cottage.js';
