@@ -11,7 +11,7 @@ import './offline.js';
 import * as hill from './hill.js';
 import * as tower from './tower.js';
 import * as cottage from './cottage.js';
-import { openBook, fly } from './book.js';
+import { openBook, fly, stickersFor } from './book.js';
 import { openProgress } from './progress.js';
 import { trinket, inkTrinket } from './trinket.js';
 import { warm } from './warm.js';
@@ -286,9 +286,11 @@ const lineEnd = w => { const p = w.pts.at(-1).clone().addScaledVector(dirOf(w.ne
 /* ---- the card for finishing: the whole maze inks in around the way they walked ---- */
 async function finish() {
   await wait(calm ? 600 : 2600);                          // time to look up at the tower
+  const fresh = me.arrive(), pop = stickersFor(fresh);
   $('card').hidden = false;
   $('again').focus({ preventScroll: true });
   const found = [...treasures()], { went } = me.run, draw = k => drawCard($('whole'), maze, went, found, k), t0 = performance.now();
+  if (fresh.length) wait(calm ? 300 : 2600).then(async () => { await quiet(); if ($('card').hidden || $('again').disabled) return; speak(lineFor('sticker')); pop(calm); });
   if (calm) { draw(1); return; }
   const step = t => { const k = Math.min(1, Math.max(0, (t - t0 - 700) / 1800)); draw(k); if (k < 1 && !$('card').hidden) requestAnimationFrame(step); };
   requestAnimationFrame(step);
@@ -385,7 +387,7 @@ for (const end of ['pointerup', 'pointercancel']) gl.domElement.addEventListener
   if (e.pointerId !== held?.id) return;
   const moved = held.thing && cottage.letGo(), far = held.far; held = null;
   if (moved) { me.put(moved.sign, moved.x, moved.y); if (moved.fell) setTimeout(sfx.thud, 300); else sfx.thud(); }
-  else if (!far && end === 'pointerup') { const what = cottage.tap(...at(e)); if (what) sfx.tapped(what); if (what === 'book') setTimeout(() => { if (place === cottage) openBook(me, calm); }, calm ? 0 : 250); }
+  else if (!far && end === 'pointerup') { const what = cottage.tap(...at(e)); if (what) sfx.tapped(what); if (what === 'book') setTimeout(() => { if (place === cottage) openBook(me, calm, cottage.looked); }, calm ? 0 : 250); }
 });
 function play() { dropRoom(now); now = null; drop(hall); hall = null; $('clue').textContent = ''; say(me.run ? 'Unfolding your labyrinth' : 'Unfolding the labyrinth'); fresh = true; begin(); }
 // Only while they're choosing: everything is saved, so whoever plays next can start from here.

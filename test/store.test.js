@@ -193,3 +193,35 @@ test('every finished maze goes in the book, once, and a trap adds nothing', () =
   walk(open(ls), 15); open(ls).finish(true); assert.deepEqual(open(ls).maps.map(m => m.level), [1, 1]);
   assert.equal(new Set(open(ls).maps.map(m => m.id)).size, 2);
 });
+
+const ids = me => me.stickers.map(s => s.id);
+test('stickers come from finishing mazes, stay, and are new until the book is opened', () => {
+  const ls = memoryStorage(); assert.deepEqual(ids(open(ls)), []);
+  walk(open(ls), 15); assert.deepEqual(ids(open(ls)), []);  // not until they've arrived
+  assert.deepEqual(open(ls).arrive(), ['map1', 'star']); assert.deepEqual(open(ls).arrive(), ['map1', 'star']); // the same after coming back
+  open(ls).finish(); assert.deepEqual(open(ls).stickers, [{ id: 'map1', seen: false }, { id: 'star', seen: false }]);
+  open(ls).sawStickers(); assert.ok(open(ls).stickers.every(s => s.seen));
+  for (let i = 0; i < 3; i++) { walk(open(ls), 15); assert.deepEqual(open(ls).arrive(), []); open(ls).finish(); }
+  walk(open(ls), 15); assert.deepEqual(open(ls).arrive(), ['map5']); open(ls).finish(true);
+  assert.ok(!ids(open(ls)).includes('hard2'));             // chosen, not finished yet
+  walk(open(ls), 15); assert.deepEqual(open(ls).arrive(), ['hard2']);
+});
+test('a maze finished by giving up a treasure earns no gold star', () => {
+  const ls = memoryStorage(); walk(open(ls), 9, true);
+  const me = open(ls); me.ask(); me.pick(wrong(me)); me.spend(me.bag[0].room); walk(me, 6);
+  assert.deepEqual(me.arrive(), ['map1']); me.finish(); assert.deepEqual(ids(open(ls)), ['map1']);
+});
+test('three traps and then the center earns its sticker, and two do not', () => {
+  const ls = memoryStorage(), fall = () => { const me = open(ls); me.start(maze(1)); me.ask(); me.pick(wrong(me)); };
+  fall(); fall(); walk(open(ls), 15); assert.ok(!open(ls).arrive().includes('traps')); open(ls).finish();
+  fall(); fall(); fall(); assert.ok(!ids(open(ls)).includes('traps')); walk(open(ls), 15); assert.deepEqual(open(ls).arrive(), ['traps']);
+});
+test('what they had before there were stickers counts, and a trap can bring home the last of a kind', () => {
+  const ls = memoryStorage(), set = (k, v) => ls.setItem(DEVICE + '@first:' + k, JSON.stringify(v));
+  set('home', ['red gem', 'blue gem', 'big gem', 'red egg', 'big egg']); set('level', 3);
+  set('gifts', ['a red ball', 'a red bed', 'a big cat', 'a little pig', 'a gold bell'].map(sign => ({ sign })));
+  assert.deepEqual(ids(open(ls)), ['map1', 'map5', 'gem', 'hard2']);
+  const me = open(ls); walk(me, 3); me.ask();
+  const run = JSON.parse(ls.getItem(DEVICE + '@first:run')); run.got[0] = 'dragon egg'; ls.setItem(DEVICE + '@first:run', JSON.stringify(run));
+  const back = open(ls); back.pick(wrong(back)); assert.ok(!ids(back).includes('egg')); back.giveUp(); assert.ok(ids(open(ls)).includes('egg'));
+});
