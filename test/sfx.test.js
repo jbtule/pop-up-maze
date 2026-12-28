@@ -1,0 +1,48 @@
+// Sound effects come back after the game was in the background, on a device that behaves as badly as an iPad can.
+import test, { mock } from 'node:test';
+import assert from 'node:assert/strict';
+
+const heard = {}, on = (type, fn) => (heard[type] ??= []).push(fn), all = [];
+let now = 1000, how = 'fine';                            // how a new one behaves
+const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
+const node = () => ({ connect: n => n ?? node(), start() {}, stop() {}, gain: param(), frequency: param() });
+class Fake {
+  constructor() { this.how = how; this.state = 'suspended'; this.born = now; this.sampleRate = 100; this.destination = {}; all.push(this); }
+  get currentTime() { return this.how === 'frozen' || this.state !== 'running' ? 1 : (now - this.born) / 1000; }
+  resume() { if (this.how === 'stuck') return new Promise(() => {}); this.state = 'running'; return Promise.resolve(); }
+  close() { this.state = 'closed'; return Promise.resolve(); }
+  createGain() { return node(); } createBufferSource() { return node(); } createOscillator() { return node(); } createBiquadFilter() { return node(); }
+  createBuffer(_, n) { return { getChannelData: () => new Float32Array(n) }; }
+}
+globalThis.window = { AudioContext: Fake }; globalThis.addEventListener = on; globalThis.document = { hidden: false, addEventListener: on };
+performance.now = () => now;
+mock.timers.enable({ apis: ['setTimeout'] });
+const { status } = await import('../js/sfx.js');
+const fire = type => heard[type].forEach(f => f()), pass = ms => { now += ms; mock.timers.tick(ms); };
+const tap = () => { for (const e of ['pointerup', 'touchend', 'click']) fire(e); };   // what one tap sends
+const leave = () => { document.hidden = true; fire('visibilitychange'); pass(5000); document.hidden = false; fire('visibilitychange'); };
+const open = () => all.filter(c => c.state !== 'closed');
+
+test('taps keep the same one while it works', () => {
+  tap(); pass(3000); tap(); pass(3000); tap(); pass(3000);
+  assert.deepEqual([status().made, status().state], [1, 'running']);
+});
+test('after coming back, a tap makes a new one, and a later tap one more, then no more', () => {
+  leave(); assert.equal(status().made, 1);              // only a tap can
+  tap(); assert.equal(status().made, 2);
+  assert.equal(open().length, 2); pass(1500); assert.equal(open().length, 1);   // the old one goes once the new one is running
+  tap(); assert.equal(status().made, 3);
+  for (let i = 0; i < 5; i++) { pass(3000); tap(); }
+  assert.deepEqual([status().made, open().length], [3, 1]);
+});
+for (const kind of ['stuck', 'frozen']) test(`one that is ${kind} is replaced on the very next tap, for as long as it takes`, () => {
+  leave(); how = kind; const from = status().made;
+  for (let i = 1; i <= 4; i++) { tap(); assert.equal(status().made, from + i); pass(1500); }
+  how = 'fine'; tap(); pass(1500); const good = status().made;
+  assert.equal(good, from + 5); tap(); pass(1500);
+  assert.deepEqual([status().made, status().state, open().length], [good, 'running', 1]);
+});
+test('a phone call while playing is noticed', () => {
+  const c = open()[0], from = status().made; c.how = 'stuck'; c.state = 'interrupted'; c.onstatechange();
+  tap(); assert.equal(status().made, from + 1);
+});
