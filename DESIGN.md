@@ -154,8 +154,10 @@ names in `.svg` are the drawings themselves, to reuse shapes and colors from (th
 Inside the cottage (`js/cottage.js`), one room seen from the front like a dollhouse. On a tall screen it's wider than the view, and slides:
 - **Treasure places** (one of each, ever) have **fixed spots** and can't be moved. Before it's owned, a
   spot shows only a faint outline. Treasure with no place yet sits in a pile on the floor.
-- **Decorations** are free-form: as many as they like, anywhere, moved any time. A kite, a clock or a bell can hang on the wall; anything else drops to the floor. Each does something small
-  when tapped, found out only at home: the lamp lights, the ball bounces, the cat meows.
+- **Decorations** are free-form: as many as they like, anywhere, moved any time. A clock, a bell, a star or a moon can hang on the wall; anything else drops to the floor. Each does something small
+  when tapped, found out only at home: the lamp lights, a chair rocks, the flowers stretch.
+- **Gifts are things for a house:** rugs, lamps, chairs, vases. No toys, and nobody from the labyrinth, where the animals live. One
+  given before this was decided is still theirs.
 - **Gifts come from the enchantress** (below). Solving her labyrinth earns one, chosen by the player.
   **Treasure is never traded for them.**
 - Three wrapped gifts, all alike, each with a sign in words only, no pictures: a treasure place and two decorations. A place is
