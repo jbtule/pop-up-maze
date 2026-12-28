@@ -14,13 +14,13 @@ for (const f of readdirSync(join(root, 'js'))) writeFileSync(join(out, 'js', f),
 const page = readFileSync(join(root, 'index.html'), 'utf8'), stamped = page.replace('src="js/game.js"', `src="js/game.js${v}"`);
 if (stamped === page) throw new Error("index.html doesn't load js/game.js where it's expected");
 writeFileSync(join(out, 'index.html'), stamped);
-for (const f of ['art', 'fonts', 'vendor']) cpSync(join(root, f), join(out, f), { recursive: true });
-cpSync(join(root, 'LICENSE.md'), join(out, 'LICENSE.md'));
+for (const f of ['art', 'fonts', 'icons', 'vendor']) cpSync(join(root, f), join(out, f), { recursive: true });
+for (const f of ['LICENSE.md', 'manifest.webmanifest']) cpSync(join(root, f), join(out, f));
 if (existsSync(join(root, 'audio.json'))) cpSync(join(root, 'audio.json'), join(out, 'audio.json'));  // made by scripts/audio/build.mjs
 
 // Everything the game loads, for sw.js to save. The fonts and libraries have no stamp: their names change if they do.
 const named = (dir, type, v = '') => readdirSync(join(out, dir)).filter(f => f.endsWith(type)).map(f => `${dir}/${f}${v}`);
-const shell = [...named('js', '.js', v), ...named('art', '.svg', v), ...named('fonts', '.woff2'), ...named('vendor', '.js'), ...(existsSync(join(out, 'audio.json')) ? ['audio.json' + v] : [])];
+const shell = [...named('js', '.js', v), ...named('art', '.svg', v), ...named('fonts', '.woff2'), ...named('vendor', '.js'), ...named('icons', '.png'), 'manifest.webmanifest', ...(existsSync(join(out, 'audio.json')) ? ['audio.json' + v] : [])];
 const worker = readFileSync(join(root, 'sw.js'), 'utf8'), filled = worker.replace("VERSION = 'dev', SHELL = []", `VERSION = '${sha.slice(0, 7)}', SHELL = ${JSON.stringify(shell)}`);
 if (filled === worker) throw new Error("sw.js doesn't have VERSION and SHELL where they're expected");
 writeFileSync(join(out, 'sw.js'), filled);

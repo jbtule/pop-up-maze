@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { planMaze, seeded } from '../js/maze.js';
 import { CLUES, chooseClue, newMemory, rest } from '../js/clue.js';
 import { TREASURES } from '../js/treasure.js';
-import { LINES, SAY_AS, allSpoken, lineFor, sentencesOf } from '../js/spoken.js';
+import { LINES, SAY_AS, allSpoken, lineFor, saveOrder, sentencesOf } from '../js/spoken.js';
 
 const spoken = new Set(allSpoken());
 
@@ -31,4 +31,16 @@ test('a line is never said twice in a row when there are others', () => {
 
 test('every line said differently from how it is written is still a line', () => {
   for (const line of Object.keys(SAY_AS)) assert.ok(spoken.has(line), line);
+});
+
+test('the voice is saved in an order that starts with what is heard first, and leaves nothing out', () => {
+  const all = [...spoken], hers = new Set(Object.values(LINES).flat());
+  for (const level of [1, 3]) {
+    const order = saveOrder(all, level), at = new Map(order.map((l, i) => [l, i])), memory = newMemory(), random = seeded(level);
+    assert.deepEqual([...order].sort(), [...all].sort());
+    for (const l of hers) assert.ok(at.get(l) < 200, l);
+    let last = 0;                                         // a new player's clues, with the first treasures
+    for (let m = 0; m < 20; m++) for (const [k, room] of planMaze({ choices: 15, random: seeded(m) }).rooms.entries()) for (const s of sentencesOf(chooseClue(level, room.exits, memory, random, TREASURES[k % 2]).text)) last = Math.max(last, at.get(s));
+    assert.ok(last < order.length * (level === 1 ? .35 : .75), `${last} of ${order.length} at level ${level}`);
+  }
 });

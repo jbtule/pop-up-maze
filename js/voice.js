@@ -1,6 +1,7 @@
 // Plays the recorded voice, and tells the map which word is being said. The game still plays without recordings: the
 // words then light at a steady pace, in silence.
-import { LINES, sentencesOf } from './spoken.js';
+import { LINES, saveOrder, sentencesOf } from './spoken.js';
+import { clip as getClip, saveAll } from './keep.js';
 
 const PAUSE = 150, STEADY = 330;                         // ms between sentences (picked in the listening test); ms a word with no recording
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -18,11 +19,14 @@ for (const e of ['pointerdown', 'keydown', 'click']) addEventListener(e, unlock,
 
 /* Clips fetched ahead, so sentences follow each other without a gap for the network. The newest few are kept. */
 const files = new Map();
+const addressOf = clip => new URL(book.base + clip[0] + '.mp3', new URL('../', import.meta.url)).href;
+/** Saves the whole voice for offline, what a player on this level hears first. */
+export async function saveVoice(level) { await loaded; saveAll(saveOrder(Object.keys(book.clips), level).map(line => addressOf(book.clips[line]))); }
 function fetched(line) {
   const clip = book.clips[line];
   if (!clip) return null;
   if (!files.has(line)) {
-    files.set(line, fetch(new URL(book.base + clip[0] + '.mp3', new URL('../', import.meta.url))).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => URL.createObjectURL(b)).catch(() => { files.delete(line); return null; }));
+    files.set(line, getClip(addressOf(clip)).then(b => URL.createObjectURL(b)).catch(() => { files.delete(line); return null; }));
     if (files.size > 24) { const [old, url] = files.entries().next().value; files.delete(old); url.then(u => u && URL.revokeObjectURL(u)); }
   }
   return files.get(line);

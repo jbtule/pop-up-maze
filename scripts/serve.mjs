@@ -7,7 +7,7 @@ import { extname, join, normalize, resolve, sep } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..', process.argv[3] ?? ''), port = +process.argv[2] || 8124;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.mp3': 'audio/mpeg', '.json': 'application/json', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
-const OPEN = ['index.html', 'js', 'art', 'fonts', 'vendor', 'sw.js', 'prototype', 'design', '_audio', 'audio.json'];  // and nothing else in the folder
+const OPEN = ['index.html', 'js', 'art', 'fonts', 'icons', 'vendor', 'sw.js', 'manifest.webmanifest', 'prototype', 'design', '_audio', 'audio.json'];  // and nothing else in the folder
 
 createServer(async (req, res) => {
   try {
