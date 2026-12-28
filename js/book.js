@@ -39,7 +39,7 @@ export async function fly() {
 function sheet(m, whole) {
   const s = make('button', { className: whole ? 'sheet big' : 'sheet', onclick: () => { big = whole ? null : m; if (!still) sfx.thud(); show(); } }), c = make('canvas');
   s.innerHTML = `<span>Map ${m.number}${towers(m.level)}${m.star ? star : ''}</span>`; s.append(c); s.setAttribute('aria-label', `Map ${m.number}, level ${m.level}${m.star ? ', with a gold star' : ''}`);
-  return [s, () => drawCard(c, m.maze, m.went, m.gems)];
+  return [s, () => drawCard(c, m)];
 }
 function sticker(id, have, tap = null) {
   const s = make(tap ? 'button' : 'div', { className: have ? 'sticker' : 'sticker todo', onclick: tap, innerHTML: pictureOfSticker(id, have) }), n = make('span', { textContent: nameOf(id) });

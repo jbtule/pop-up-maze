@@ -118,6 +118,17 @@ test('with treasure, a wrong pick waits for them to choose, however often the pa
   assert.deepEqual(open(ls).home, bag.slice(1));         // the spent one doesn't go home
 });
 
+test('a wrong turn they paid to come back from is kept for the map, once each', () => {
+  const ls = memoryStorage(); walk(open(ls), 9, true);
+  let me = open(ls); me.ask(); const k = me.run.k, i = wrong(me), bag = me.bag.length;
+  assert.deepEqual(me.run.wrong, []);
+  for (let n = 0; n < Math.min(2, bag); n++) { open(ls).pick(i); assert.deepEqual(open(ls).run.wrong, n ? [[k, i]] : []); me = open(ls); me.spend(me.bag[0].room); }
+  me = open(ls); assert.deepEqual(me.run.wrong, [[k, i]]);
+  walk(me, 15 - k); me.finish(); assert.deepEqual(open(ls).maps[0].wrong, [[k, i]]);
+  const old = memoryStorage(), key = DEVICE + '@first:run'; walk(open(old), 5);   // from before they were kept, or spoiled
+  for (const w of [undefined, 'x', [[99, 0]], [[0, right({ run: { ...open(old).run, k: 0 } })]], [null]]) { const run = JSON.parse(old.getItem(key)); run.wrong = w; old.setItem(key, JSON.stringify(run)); assert.deepEqual(open(old).run.wrong, []); }
+});
+
 test('starting again takes what is left home, and the last treasure is the last chance', () => {
   const ls = memoryStorage(), me = open(ls);
   walk(me, 9, true); me.ask();

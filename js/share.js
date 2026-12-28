@@ -46,11 +46,11 @@ async function sheet() {
 }
 const finish = c => new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('no picture'))), 'image/png'));
 
-/** m: { maze, went, gems, star, number, level, at }. fresh: the stickers it earned, if they're new. */
+/** m: { maze, went, gems, wrong, star, number, level, at }. fresh: the stickers it earned, if they're new. */
 export async function pictureOfMap(m, fresh = []) {
   const [c, g] = await sheet(), some = fresh.slice(0, 5), size = some.length ? 690 : 850, map = canvas(size), top = 316;
   write(g, 'I found the center!', 262, 68, INK);
-  drawCard(map, m.maze, m.went, m.gems, 1, size); g.drawImage(map, (W - size) / 2, top);
+  drawCard(map, m, 1, size); g.drawImage(map, (W - size) / 2, top);
   for (const [i, id] of some.entries()) await stick(g, id, W / 2 + (i - (some.length - 1) / 2) * 168, top + size + 82, 146);
   const text = [`Map ${m.number}`, dateOf(m.at)].filter(Boolean).join('  ·  '), mid = W / 2 - (m.star ? 32 : 0) - 84, wide = write(g, text, 1206, 42, SOFT, 620, mid);
   drawTowers(g, m.level, mid + wide / 2 + 24, 1199, 56, INK);

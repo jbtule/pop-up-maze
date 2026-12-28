@@ -35,6 +35,9 @@ export function hallLine(maze, k, i) {
   return corners([...exitLine(maze, k, i).points, ...cells.slice(1).map(c => spotOf(maze, c)), wayIn(maze, k + 1)]);
 }
 
+/** A wrong turn: from the room's center to where the path's walls close up. They come back the same way. */
+export const wrongLine = (maze, k, i) => [placeRoom(maze, k).C, ...exitLine(maze, k, i).points];
+
 /** Where a treasure floats, in the passage that has one. */
 export const gemSpot = ([, a, b]) => ({ x: a.x + (b.x - a.x) * .55, z: a.z + (b.z - a.z) * .55 });
 

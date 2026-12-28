@@ -19,6 +19,21 @@ export function parts(maze) {
   return out;
 }
 
+/** A line whose corners are soft, with a stroke or several over each other: [color, width]. */
+export function soft(g, pts, strokes) {
+  g.beginPath(); g.moveTo(pts[0].x, pts[0].z);
+  for (let i = 1; i < pts.length - 1; i++) g.arcTo(pts[i].x, pts[i].z, pts[i + 1].x, pts[i + 1].z, 1.3);
+  g.lineTo(pts.at(-1).x, pts.at(-1).z);
+  for (const [color, w] of strokes) { g.strokeStyle = color; g.lineWidth = w; g.stroke(); }
+}
+/** A wrong turn they came back from: the way in and the way out side by side, joined where they turned round. w: how wide it all is. */
+export function thereAndBack(g, pts, w) {
+  const a = pts.at(-2), b = pts.at(-1), t = 1 - w * .4 / Math.hypot(b.x - a.x, b.z - a.z);
+  g.lineCap = g.lineJoin = 'round';
+  soft(g, pts, [['#a96a10', w * 1.24], ['#f0b429', w]]);
+  soft(g, [...pts.slice(0, -1), { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }], [['#a96a10', w * .2]]);
+}
+
 /** Walls first and floors over them, so passages open into each other. No floor color: only the walls are
     drawn, thick enough to make out from high up. */
 export function drawParts(g, { halls, floors }, wall = '#3f2614', floor = '#fdf1d0') {
