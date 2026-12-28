@@ -4,7 +4,8 @@ import * as T from 'three';
 import { F, aim, backdrop, flat, frameOf, glowAt, picture, place, spring } from './diorama.js';
 import { heap } from './heap.js';
 import { PLACES, kindOf } from './gifts.js';
-import { BOOK, SPOTS, thing } from './things.js';
+import { BOOK, SPOTS, STRINGS, thing } from './things.js';
+import * as bits from './bits.js';
 import { TREASURES } from './treasure.js';
 import { trinket } from './trinket.js';
 import { towerArt } from './towers.js';
@@ -49,6 +50,7 @@ scene.add(new T.HemisphereLight('#ffffff', '#9a88b0', 1.7)); { const l = new T.D
 let clock = 0, shown = -9, frame = ROOM, pan = 0, reach = 0, things = [], here = new T.Group(), flames = [], fire = null, glints = [], fresh = false;
 scene.add(here);
 const ready = (async () => {
+  await bits.ready;
   scene.add(await picture('back', BACK, 1180, 620, 30, { x: 590, y: 620 }), await picture('boards', BOARDS, 1180, 240, 29, { x: 590, y: 824 }), await picture('step', STEP, 1180, 76, 28.5, { x: 590, y: 664 }));
   fire = await picture('fire', FLAME, 100, 90, 28.4, { x: 1020, y: 588, scale: .8 }); scene.add(fire);
   for (const [x, y, r, o] of [[395, 92, 110, .5], [812, 92, 110, .5], [1020, 560, 170, .6]]) flames.push([glowAt(x, y, 28.2, r, o, scene), o]);
@@ -62,6 +64,22 @@ const SMALL = .8;                                         // decorations, next t
 /** How far back something stands, by where its foot is. Nearer things are drawn over farther ones. */
 const depthAt = (y, what) => 27 - Math.max(0, y - 380) / 440 * 7 + (what === 'rug' ? 1.4 : 0);  // a rug lies under the rest
 
+/* The pieces that move by themselves, on the picture they belong to and hidden until it's tapped. */
+async function fit(it) {
+  const { t, o } = it, k = 24 / F * it.size; it.parts = {};
+  for (const [name, x, y, w, h, [px, py], inside] of t.parts) {
+    const { map } = (await picture(`${it.sign} ${name}`, `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><g stroke="#fffaf4" stroke-width="3" stroke-linejoin="round">${inside}</g></svg>`, w, h, 24, { x: 0, y: 0 })).children[0].material;
+    const m = new T.Mesh(new T.PlaneGeometry(w * k, h * k).translate((x + w / 2 - px) * k, (py - y - h / 2) * k, 0), flat({ map, transparent: true, depthWrite: false }));
+    const to = (qx, qy) => m.position.set((qx - t.w / 2) * k, (t.h + 4 - qy) * k, .002); to(px, py); m.visible = false; o.children[0].add(m); it.parts[name] = { m, to, px, py, under: /face|hole/.test(name) };
+  }
+}
+/* How they move: p the pieces, k from 0 to 1, n how many times it's been tapped, string which one on the harp. */
+const show = (...list) => list.forEach(x => { x.m.visible = true; });
+const PIECES = {
+  clock: (p, k) => { const e = k * k * (3 - 2 * k); show(p.face, p.hour, p.minute); p.minute.m.rotation.z = -e * Math.PI * 8; p.hour.m.rotation.z = -e * Math.PI * 2; },
+  desk: (p, k, n) => { const i = n % 4, a = p['drawer' + i], s = Math.min(1, Math.min(k, 1 - k) * 5); show(p['hole' + i], a); a.to(a.px, a.py + s * 13); a.m.scale.setScalar(1 + s * .13); },
+  harp: (p, k, n, string) => { const [x, y0, y1] = STRINGS[string]; show(p.string); p.string.m.scale.y = (y1 - y0) / 160; p.string.to(x + Math.sin(k * 90) * 5 * (1 - k), y0); },
+};
 let turn = 0;
 /** Whose cottage it is. */
 export async function dress({ home, gifts, stickers, level }) {
@@ -71,11 +89,12 @@ export async function dress({ home, gifts, stickers, level }) {
   for (const [kind, sign] of Object.entries(PLACES)) {
     const [x, y, s] = STAND[kind], t = thing(sign), d = depthAt(y), own = have.has(sign);
     const c = await picture((own ? '' : 'faint ') + sign, own ? page(t) : faint(t), t.w + 8, t.h + 8, d, { x, y: y + 4, scale: s });
-    next.add(c); if (own) list.push({ o: c, sign, x, y, t, size: s, what: 'place' });
+    const kids = []; next.add(c); if (own) list.push({ o: c, sign, x, y, t, size: s, what: 'place', kids });
     if (own) TREASURES.filter(n => kindOf(n) === kind).forEach((name, i) => {  // each treasure has its own spot, found or not
       if (!kept.includes(name)) return;
       const [px, py] = SPOTS[t.what][i], g = trinket(name), tall = { gem: 24, egg: 26, cup: 26, coin: 34, ring: 4, wand: 18, crown: 16 }[kind], k = .8;
-      g.scale.multiplyScalar(k * s * d / 20); g.position.copy(place(x + (px - t.w / 2) * s, y + (py - t.h - tall) * s, d - .4)); next.add(g);
+      g.scale.multiplyScalar(k * s * d / 20); const at = [x + (px - t.w / 2) * s, y + (py - t.h - tall) * s]; g.position.copy(place(...at, d - .4)); next.add(g);
+      kids.push({ g, at, d: d - .4, pos: g.position.clone(), rot: g.rotation.clone() });
     });
   }
   next.add(await picture('view' + level, `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="148" viewBox="0 -1 30 49.3">${towerArt(level, '#efe8f4', 1.3)}</svg>`, 90, 148, 29.9, { x: 548, y: 346 }));  // the tower, out of the window
@@ -90,11 +109,11 @@ export async function dress({ home, gifts, stickers, level }) {
     if (lead) first.add(t.what);
     const at = put ? [g.x, g.y] : lead ? home : MORE[i % MORE.length].map((v, j) => v - Math.floor(i / MORE.length) * (j ? 9 : 34)); if (!put && !lead) i++;
     const o = await picture(g.sign, page(t), t.w + 8, t.h + 8, 24, { x: at[0], y: at[1] + 4, scale: t.size * SMALL });
-    next.add(o); list.push({ o, sign: g.sign, x: at[0], y: at[1], free: true, t, size: t.size * SMALL, what: t.what });
+    const it = { o, sign: g.sign, x: at[0], y: at[1], free: true, t, size: t.size * SMALL, what: t.what }; if (t.parts) await fit(it); next.add(o); list.push(it);
   }
   if (my !== turn) return;                               // someone else's by now
   next.add(heap(home.filter(t => !kept.includes(t)), 96, 780, 20, 150));
-  scene.remove(here); here = next; scene.add(here); things = list; things.filter(it => it.free).forEach(stand); glints = shine; fresh = news;
+  scene.remove(here); here = next; scene.add(here); bits.clear(here); things = list; things.filter(it => it.free).forEach(stand); glints = shine; fresh = news;
 }
 /** They've looked at their new stickers, so the book stops sparkling. */
 export function looked() { fresh = false; }
@@ -148,8 +167,25 @@ export function letGo() {
   it.y = to; [it, ...on].forEach(stand);
   return { put: [it, ...on].map(o => ({ sign: o.sign, x: o.x, y: o.y })), fell };
 }
-/** Tapped: it does its trick. Returns what it is, for its sound, or null. */
-export function tap(u, v) { const it = under(u, v); if (!it) return null; it.trick = clock; if (LIGHTS.includes(it.what)) it.lit = !it.lit; return it.what; }
+/** Tapped: it does its trick, and may set off something else. Returns { what, n } for its sound: which thing or place, and which harp string. Or null. */
+export function tap(u, v, calm) {
+  const it = under(u, v); if (!it) return null;
+  const { t, what } = it, d = depthOf(it), at = spotOn(it);
+  it.trick = clock; it.n = (it.n ?? -1) + 1; if (LIGHTS.includes(what)) it.lit = !it.lit;
+  if (what === 'harp') { const x = (spot(u, v)[0] - it.x) / it.size + t.w / 2; it.string = STRINGS.reduce((b, s, i) => (Math.abs(s[0] - x) < Math.abs(STRINGS[b][0] - x) ? i : b), 0); }
+  if (what === 'fan') for (const o of things) if (o.what === 'candle' && o.lit) { o.lit = false; if (!calm) later(.5, () => bits.burst('candle', spotOn(o), depthOf(o), o.size, o.t, 0, false)); }
+  if (!calm) {
+    if (what === 'jug') for (const o of things) if (o.what === 'plant' || o.what === 'vase') later(.9, () => { o.trick = clock; });     // a drink for the flowers
+    if (TABLES.includes(what)) for (const o of things) if (o.free && restOn(o)?.it === it) o.trick = clock + .05;
+    if (what === 'place') it.kids.forEach((g, i) => { g.at0 = clock + i * .14; bits.sparks(...g.at, g.d, 6, undefined, i * .14 + .15); });
+    else if (what !== 'book') bits.burst(what, at, d, it.size, t, it.n, it.lit, it.string);
+  }
+  return { what: what === 'place' ? t.what : what, n: it.string };
+}
+/** A spot in its picture, as one in the room. */
+const spotOn = it => (x, y) => [it.x + (x - it.t.w / 2) * it.size, it.y + (y - it.t.h) * it.size];
+let soon = [];
+const later = (secs, f) => { const list = things; soon.push([clock + secs, () => { if (list === things) f(); }]); };
 
 const hop = k => Math.abs(Math.sin(k * Math.PI)) * (1 - k * .3);
 /* Each trick moves a card for a while: p its picture, k from 0 to 1, u a page pixel there. */
@@ -171,9 +207,11 @@ const TRICKS = {
   pet: [.9, (p, k, u) => { const h = hop((k * 2) % 1) * (k < 1 ? 1 : 0); p.position.y = h * 60 * u; p.scale.set(1 + (.5 - h) * .1, 1 - (.5 - h) * .1, 1); }],
 };
 function perform(it, calm) {
-  const [p] = it.o.children, [secs, move] = TRICKS[it.what] ?? TRICKS.pet, k = it.trick === undefined ? 1 : Math.min(1, (clock - it.trick) / secs), u = it.o.userData.d / F;
+  const [p] = it.o.children, [secs, move] = TRICKS[it.what] ?? TRICKS.pet, k = it.trick === undefined ? 1 : Math.min(1, Math.max(0, clock - it.trick) / secs), u = it.o.userData.d / F;
   p.position.set(0, 0, 0); p.rotation.z = 0; p.scale.set(1, 1, 1);
   if (k < 1 && !calm) move(p, k, u);
+  if (it.parts) { for (const q of Object.values(it.parts)) { q.m.visible = false; q.m.renderOrder = p.renderOrder + (q.under ? .01 : .02); } if (k < 1 && !calm) PIECES[it.what](it.parts, k, it.n, it.string); }
+  if (it.kids) { const [time, turn] = bits.SHOW[it.t.what]; for (const c of it.kids) { c.g.position.copy(c.pos); c.g.rotation.copy(c.rot); const j = (clock - c.at0) / time; if (j > 0 && j < 1 && !calm) turn(c.g, j, c.d / F); } }
   if (it.drop) { const f = Math.min(1, (clock - it.drop.at) / .35); p.position.y += (it.y - it.drop.from) * (1 - f * f) * u; if (f === 1) it.drop = null; }
   if (lift?.it === it && lift.moved) p.scale.multiplyScalar(1.07);
   if (LIGHTS.includes(it.what)) { it.shine ??= glowAt(705, -169, 1, 1, 0, it.o); it.shine.position.set(0, (it.t.h - (it.what === 'lamp' ? 60 : 36)) * it.size * u, .02); it.shine.scale.setScalar((it.what === 'lamp' ? 420 : 260) * it.size * u); it.shine.renderOrder = p.renderOrder + .5; it.shine.material.opacity += ((it.lit ? .85 : 0) - it.shine.material.opacity) * .2; }
@@ -186,6 +224,8 @@ export function tick(dt, calm) {
   flames.forEach(([f, o], i) => { f.material.opacity = calm ? o : o + Math.sin(clock * 2.3 + i * 2) * .06; });
   if (fire && !calm) fire.children[0].scale.set(1 + Math.sin(clock * 7) * .05, 1 + Math.sin(clock * 9.3) * .08 + Math.sin(clock * 5.1) * .06, 1);
   glints.forEach((g, i) => { g.visible = fresh && t > .8; g.scale.setScalar(calm ? 1 : .55 + .45 * Math.sin(clock * 2.6 + i * 2.1)); });  // a new sticker in the book
+  if (soon.length) { const now = soon.filter(([at]) => at <= clock); soon = soon.filter(([at]) => at > clock); now.forEach(([, f]) => f()); }
   for (const it of things) perform(it, calm);
+  bits.tick(dt);
   aim(cam, frame);
 }

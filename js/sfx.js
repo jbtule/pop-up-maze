@@ -135,17 +135,23 @@ const HOME = {
   chair: t => [0, .3, .56].forEach((d, i) => { slide(t + d, [150, 190, 140], .06, .18 - i * .04, 'sawtooth'); }), table: t => [0, .16].forEach(d => { tone('sine', 210, 120, t + d, .1, .4); noise(t + d, .04, .2, 'lowpass', 1200); }),
   bench: t => { slide(t, [160, 210, 150, 190], .1, .24, 'sine'); }, vase: t => [72, 76, 79, 83].forEach((m, i) => bell(m, t + i * .09, .2, .45)),
   candle: t => { noise(t, .3, .25, 'bandpass', 1800, .1, 700); }, star: t => [84, 88, 91, 96].forEach((m, i) => bell(m, t + i * .07, .18, .7)), moon: t => [60, 67, 72].forEach((m, i) => bell(m, t + i * .16, .26, 1.4)),
-  flag: t => { flap(t, .3, .35); flap(t + .3, .2, .3, false); }, desk: t => [0, .16].forEach(d => { tone('sine', 190, 110, t + d, .1, .4); noise(t + d, .04, .2, 'lowpass', 1000); }),
+  flag: t => { flap(t, .3, .35); flap(t + .3, .2, .3, false); }, desk: t => { noise(t, .22, .3, 'bandpass', 500, .05, 1100); tone('sine', 170, 110, t + .2, .1, .4); noise(t + .6, .18, .22, 'bandpass', 1000, .04, 500); tone('sine', 190, 100, t + .74, .1, .35); },
   jug: t => [0, .13, .25, .36, .46, .55].forEach((d, i) => tone('sine', 300 + i * 55, 420 + i * 70, t + d, .08, .28)),
-  pot: t => [0, .18, .3, .5, .62].forEach((d, i) => tone('sine', [140, 190, 160, 230, 180][i], [230, 300, 250, 360, 290][i], t + d, .1, .36)), harp: t => [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => bell(m, t + i * .07, .22, 1)),
+  pot: t => [0, .18, .3, .5, .62].forEach((d, i) => tone('sine', [140, 190, 160, 230, 180][i], [230, 300, 250, 360, 290][i], t + d, .1, .36)), harp: (t, n = 0) => { const m = [55, 60, 62, 64, 67, 72][n]; bell(m, t, .4, 1.6); bell(m + 12, t + .02, .14, 1.1); },
   fan: t => [0, .3, .6].forEach(d => noise(t + d, .24, .22, 'bandpass', 600, .5, 1400)),
   cat: t => slide(t, [520, 760, 700, 430], .13, .22), dog: t => [0, .26].forEach(d => { tone('sawtooth', 260, 130, t + d, .12, .22); noise(t + d, .08, .2, 'lowpass', 1000); }),
   pig: t => [0, .2, .36].forEach(d => { tone('sawtooth', 150, 110, t + d, .1, .2); noise(t + d, .1, .2, 'bandpass', 700); }),
   frog: t => [0, .3].forEach(d => slide(t + d, [140, 300, 180], .07, .3, 'square')), owl: t => [0, .32].forEach((d, i) => tone('sine', 400, 350, t + d, i ? .5 : .2, .4)),
   book: t => { flap(t, .25, .4); snap(t + .2, .2); },
+  // the treasure places: each kind of treasure has its own
+  case: t => [84, 88, 91, 96, 100].forEach((m, i) => bell(m, t + i * .09, .16, .8)), nest: t => [0, .16, .32, .5].forEach((d, i) => { tone('sine', 330 + i * 40, 250 + i * 40, t + d, .1, .3); }),
+  shelf: t => [[0, 88], [.14, 91], [.28, 86], [.5, 93]].forEach(([d, m]) => bell(m, t + d, .22, .35)), chest: t => [0, .1, .19, .3, .38, .5, .62, .7].forEach((d, i) => bell([91, 95, 90, 96, 93, 97, 91, 95][i], t + d, .17, .25)),
+  tree: t => [76, 83, 88].forEach((m, i) => bell(m, t + i * .16, .2, 1.4)), rack: t => { slide(t, [300, 700, 1500], .14, .1, 'sine'); [88, 91, 95, 100].forEach((m, i) => bell(m, t + .26 + i * .06, .16, .7)); },
+  pillow: t => [[0, 67], [.16, 67], [.26, 72], [.42, 76]].forEach(([d, m], i) => { tone('triangle', hz(m), hz(m), t + d, i === 3 ? .7 : .16, .3); }),
   place: t => [79, 84, 88, 91].forEach((m, i) => bell(m, t + i * .07, .16, .6)),
 };
-export const tapped = what => play(t => (HOME[what] ?? HOME.place)(t));
+/** n: which harp string. */
+export const tapped = (what, n) => play(t => (HOME[what] ?? HOME.place)(t, n));
 /** A sticker pressed onto the page. */
 export const stick = () => play(t => { snap(t, .3); [79, 86].forEach((m, i) => bell(m, t + .06 + i * .08, .2, .5)); });
 export const thud = () => play(t => { tone('sine', 140, 60, t, .12, .35); noise(t, .06, .15, 'lowpass', 700); });
