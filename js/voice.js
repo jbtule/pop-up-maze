@@ -2,13 +2,15 @@
 // words then light at a steady pace, in silence.
 import { LINES, saveOrder, sentencesOf } from './spoken.js';
 import { clip as getClip, saveAll } from './keep.js';
+import { engine, hold } from './sfx.js';
 
 const PAUSE = 150, STEADY = 330;                         // ms between sentences (picked in the listening test); ms a word with no recording
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let book = { base: '', clips: {} };
 const loaded = fetch(new URL('../audio.json', import.meta.url)).then(r => r.ok ? r.json() : book).then(b => { book = b; }).catch(() => {});
 
-// One <audio> for everything: iOS only lets sound start in a tap, and later clips have to reuse the player that did.
+// Lines play on the sound effects' engine, so there's only one. When it isn't running, they use this instead, so a clue is never
+// left unread. One for everything: iOS only lets sound start in a tap, and later clips have to reuse the player that did.
 const player = new Audio(), SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 player.preload = 'auto';
 function unlock() {
@@ -26,33 +28,63 @@ function fetched(line) {
   const clip = book.clips[line];
   if (!clip) return null;
   if (!files.has(line)) {
-    files.set(line, getClip(addressOf(clip)).then(b => URL.createObjectURL(b)).catch(() => { files.delete(line); return null; }));
-    if (files.size > 24) { const [old, url] = files.entries().next().value; files.delete(old); url.then(u => u && URL.revokeObjectURL(u)); }
+    files.set(line, getClip(addressOf(clip)).then(b => ({ b, url: URL.createObjectURL(b) })).catch(() => { files.delete(line); return null; }));
+    if (files.size > 24) { const [old, url] = files.entries().next().value; files.delete(old); url.then(u => u && URL.revokeObjectURL(u.url)); }
   }
   return files.get(line);
 }
 /** Gets a clue's sentences ready to say, and what's said first: both ways, so nothing shows which it'll be. */
 export async function ready(clue) { await loaded; [...LINES.yes, ...LINES.no, ...sentencesOf(clue)].forEach(fetched); }
 
+/** How many lines were said, and how many of them the engine couldn't: for the About page. */
+export const said = { all: 0, alone: 0 };
 let stop = () => {}, turn = 0, talking = Promise.resolve();
+/** The engine, once it's running. Null if it isn't soon: a tap has just woken it, or nothing will. */
+async function awake() {
+  for (let n = 0; n < 8; n++) { const c = engine(); if (c?.state === 'running') return c; if (!c) return null; await wait(50); }
+  return null;
+}
+/** Plays a clip on the engine. True once it's over or stopped, false if it couldn't be heard. */
+async function onEngine(c, blob, ms, step, my) {
+  let sound;
+  try { sound = await c.decodeAudioData(await blob.arrayBuffer()); } catch { return false; }
+  if (my !== turn) return true;
+  stop();
+  return new Promise(done => {
+    const from = c.createBufferSource(), free = hold(c), t0 = c.currentTime, lag = c.outputLatency || c.baseLatency || 0;
+    let going = true;
+    const end = ok => { if (!going) return; going = false; clearTimeout(late); clearTimeout(dead); from.onended = null; try { from.stop(); } catch { /* it's over */ } free(); done(ok); };
+    const watch = () => { if (!going) return; step((c.currentTime - t0 - lag) * 1000); requestAnimationFrame(watch); };
+    const dead = setTimeout(() => { if (c.currentTime === t0) end(false); }, 350), late = setTimeout(() => end(true), ms + 2000);  // it says it's running, but it isn't; it was stopped partway
+    stop = () => end(true);
+    from.buffer = sound; from.connect(c.destination); from.onended = () => end(true); from.start();
+    requestAnimationFrame(watch);
+  });
+}
 /** Plays a line. at(i) is called as word i starts. True if it was said, false if it couldn't be. */
 async function play(line, at) {
   const my = ++turn;
   await loaded;
-  const clip = book.clips[line], url = await fetched(line);
+  const clip = book.clips[line], file = await fetched(line);
   if (my !== turn) return true;                         // something newer is being said
-  if (!url) return false;
+  if (!file) return false;
   const [, ms, ...starts] = clip;
+  let i = 0;
+  const step = now => { while (i < starts.length && starts[i] <= now) at(i++); }, c = await awake();
+  if (my === turn) said.all++;
+  if (my !== turn || (c && await onEngine(c, file.b, ms, step, my))) return true;
+  if (my !== turn) return true;
+  said.alone++;
   stop();
   return new Promise(done => {
-    let i = 0, going = true, late = 0;
+    let going = true, late = 0;
     const end = ok => { if (!going) return; going = false; clearTimeout(late); player.onended = player.onerror = null; done(ok); };
     // by the player's own clock, since Safari can start late
-    const watch = () => { if (!going) return; const now = player.currentTime * 1000; while (i < starts.length && starts[i] <= now) at(i++); requestAnimationFrame(watch); };
+    const watch = () => { if (!going) return; step(player.currentTime * 1000); requestAnimationFrame(watch); };
     stop = () => { player.pause(); end(true); };
     late = setTimeout(() => { player.pause(); end(i > 0); }, ms + 4000); // never leave the game waiting on a stuck player
     player.onended = () => end(true); player.onerror = () => end(false);
-    player.src = url;
+    player.src = file.url;
     player.play().then(() => requestAnimationFrame(watch), () => end(false));
   });
 }
