@@ -188,6 +188,10 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
   of treasure, seven of those; finishing at each harder level; and finishing after three or more wrong paths. Never taken away.
 - New stickers go on the finished map's card. She cheers, but **never says their names**. One that's earned when a trap sends
   treasure home waits in the book, which sparkles on the windowsill until it's opened.
+- **Sharing** (`js/share.js`): a finished map, from its card or the book, or a sticker, tapped in the book, as a picture to send to
+  family. As in the other two games it's 1080 × 1350, drawn on the device, with the date and the site's address, and goes to the share
+  sheet or downloads. **Never the player's name, and never a clue.** It's made before the button shows, since Safari only
+  shares straight from a tap.
 - What they did before there were stickers counts, except that old mazes left no map to show.
 
 ## 7. The maze

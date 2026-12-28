@@ -13,9 +13,10 @@ export function wholeMaze(maze, went) {
   return { halls: all.flatMap(p => p.halls), floors: all.flatMap(p => p.floors), route };
 }
 
-/** gems: [x, z, name, spent]. rest: how much of the labyrinth around the walk has inked in, 0 to 1. */
-export function drawCard(cv, maze, went, gems, rest = 1) {
-  const d = Math.min(devicePixelRatio, 2), size = cv.clientWidth * d | 0, g = cv.getContext('2d'), { halls, floors, route } = wholeMaze(maze, went);
+/** gems: [x, z, name, spent]. rest: how much of the labyrinth around the walk has inked in, 0 to 1. size: in pixels, for a
+    canvas that isn't on the page. */
+export function drawCard(cv, maze, went, gems, rest = 1, size = cv.clientWidth * Math.min(devicePixelRatio, 2) | 0) {
+  const g = cv.getContext('2d'), { halls, floors, route } = wholeMaze(maze, went);
   cv.width = cv.height = size;
   const k = size / (maze.size * CELL + 5);
   g.setTransform(k, 0, 0, k, size / 2, size / 2);

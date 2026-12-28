@@ -4,6 +4,7 @@ import { drawCard } from './card.js';
 import { BOOK } from './things.js';
 import { STICKERS, nameOf } from './stickers.js';
 import { pictureOfSticker } from './stickerart.js';
+import { offerShare, pictureOfMap, pictureOfOne } from './share.js';
 import * as sfx from './sfx.js';
 
 const $ = id => document.getElementById(id);
@@ -19,7 +20,7 @@ export function openBook(me, calm, looked) {
   mine = me.stickers; page = mine.some(s => !s.seen) ? 'stickers' : 'maps'; saw = () => { me.sawStickers(); looked(); };
   still = calm; big = null; first = 0;
   // number: which one it was, counting from their first
-  maps = me.maps.map((m, i) => ({ number: i + 1, star: starred(m), ...unpackMap(m) })).filter(m => m.maze).reverse();
+  maps = me.maps.map((m, i) => ({ number: i + 1, star: starred(m), at: m.at, ...unpackMap(m) })).filter(m => m.maze).reverse();
   $('book').hidden = false; if (!calm) sfx.turn(.5); show();
 }
 /** The finished map shrinks into the book, so they know where to find it. Then the card closes. */
@@ -39,8 +40,8 @@ function sheet(m, whole) {
   s.innerHTML = `<span>Map ${m.number}${m.star ? star : ''}</span>`; s.append(c); s.setAttribute('aria-label', `Map ${m.number}${m.star ? ', with a gold star' : ''}`);
   return [s, () => drawCard(c, m.maze, m.went, m.gems)];
 }
-function sticker(id, have) {
-  const s = make('div', { className: have ? 'sticker' : 'sticker todo', innerHTML: pictureOfSticker(id, have) }), n = make('span', { textContent: nameOf(id) });
+function sticker(id, have, tap = null) {
+  const s = make(tap ? 'button' : 'div', { className: have ? 'sticker' : 'sticker todo', onclick: tap, innerHTML: pictureOfSticker(id, have) }), n = make('span', { textContent: nameOf(id) });
   s.append(n); if (!have) s.setAttribute('aria-label', `${nameOf(id)}, not yet`), s.setAttribute('role', 'img');
   return s;
 }
@@ -51,9 +52,14 @@ export function stickersFor(ids) {
   return calm => all.forEach((s, i) => setTimeout(() => { s.classList.remove('wait'); if (!calm) { s.classList.add('pop'); if (!$('card').hidden) sfx.stick(); } }, calm ? 0 : i * 450));
 }
 function showStickers() {
+  $('send').hidden = !big;
+  if (big) {
+    $('spread').className = $('spread').parentNode.className = 'one'; $('spread').replaceChildren(sticker(big.id, true, () => { big = null; show(); }));
+    $('newer').hidden = $('older').hidden = true; $('shut').textContent = 'Back'; offerShare($('send'), pictureOfOne(big)); return;
+  }
   const isNew = mine.filter(s => !s.seen).map(s => s.id);
   $('spread').className = 'page'; $('spread').parentNode.className = '';
-  $('spread').replaceChildren(...STICKERS.map(({ id }) => { const s = sticker(id, mine.some(m => m.id === id)), n = isNew.indexOf(id); if (n >= 0 && !still) { s.classList.add('pop'); s.firstChild.style.animationDelay = `${.3 + n * .3}s`; } return s; }));
+  $('spread').replaceChildren(...STICKERS.map(({ id }) => { const own = mine.find(m => m.id === id), s = sticker(id, !!own, own && (() => { big = own; if (!still) sfx.stick(); show(); })), n = isNew.indexOf(id); if (n >= 0 && !still) { s.classList.add('pop'); s.firstChild.style.animationDelay = `${.3 + n * .3}s`; } return s; }));
   if (isNew.length && !still) sfx.stick();
   $('newer').hidden = $('older').hidden = true; $('shut').textContent = 'Close';
   if (isNew.length) { mine = mine.map(s => ({ ...s, seen: true })); saw(); }
@@ -68,7 +74,7 @@ function show() {
   made.forEach(([, draw]) => draw());                    // once they're on the page and have a size
   $('newer').disabled = first === 0; $('older').disabled = first + n >= maps.length;
   $('newer').hidden = $('older').hidden = !!big || pages() < 2;
-  $('shut').textContent = big ? 'Back' : 'Close';
+  $('shut').textContent = big ? 'Back' : 'Close'; $('send').hidden = !big; if (big) offerShare($('send'), pictureOfMap(big));
 }
 const turn = by => { first = Math.min((pages() - 1) * perPage(), Math.max(0, first + by * perPage())); if (!still) sfx.turn(.5); show(); };
 for (const t of ['maps', 'stickers']) $(t).onclick = () => { if (page === t && !big) return; page = t; big = null; if (!still) sfx.turn(.5); show(); };

@@ -11,6 +11,7 @@ import './offline.js';
 import * as hill from './hill.js';
 import * as tower from './tower.js';
 import * as cottage from './cottage.js';
+import { offerShare, pictureOfMap } from './share.js';
 import { openBook, fly, stickersFor } from './book.js';
 import { openProgress } from './progress.js';
 import { trinket, inkTrinket } from './trinket.js';
@@ -291,11 +292,13 @@ async function finish() {
   $('again').focus({ preventScroll: true });
   const found = [...treasures()], { went } = me.run, draw = k => drawCard($('whole'), maze, went, found, k), t0 = performance.now();
   if (fresh.length) wait(calm ? 300 : 2600).then(async () => { await quiet(); if ($('card').hidden || $('again').disabled) return; speak(lineFor('sticker')); pop(calm); });
-  if (calm) { draw(1); return; }
-  const step = t => { const k = Math.min(1, Math.max(0, (t - t0 - 700) / 1800)); draw(k); if (k < 1 && !$('card').hidden) requestAnimationFrame(step); };
+  const share = () => offerShare($('tell'), pictureOfMap({ maze, went, gems: found, star: !me.run.spent.length, number: me.maps.length + 1, at: Date.now() }, fresh));
+  $('tell').style.visibility = 'hidden';
+  if (calm) { draw(1); share(); return; }
+  const step = t => { const k = Math.min(1, Math.max(0, (t - t0 - 700) / 1800)); draw(k); if ($('card').hidden) return; if (k < 1) requestAnimationFrame(step); else share(); };
   requestAnimationFrame(step);
 }
-$('again').onclick = async () => { $('again').disabled = true; if (!calm) await fly(); $('again').disabled = false; $('card').hidden = true; visit(); };
+$('again').onclick = async () => { $('again').disabled = $('tell').disabled = true; if (!calm) await fly(); $('again').disabled = $('tell').disabled = false; $('card').hidden = true; visit(); };
 
 /* ---- the enchantress and her gifts. The finished maze is saved until they go home, so closing the page anywhere
    here brings them back to the center, with the same gifts ---- */

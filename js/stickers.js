@@ -12,19 +12,21 @@ const NAMES = { gem: 'All the gems', egg: 'All the eggs', cup: 'All the cups', c
      traps   the most wrong paths before a maze they finished
      home    all the treasure they have, by name */
 export const STICKERS = [
-  { id: 'map1', name: 'My first map', when: d => d.wins >= 1 },
-  { id: 'map5', name: '5 maps', when: d => d.wins >= 5 },
-  { id: 'map10', name: '10 maps', when: d => d.wins >= 10 },
-  { id: 'map25', name: '25 maps', when: d => d.wins >= 25 },
-  { id: 'star', name: 'Gold star', when: d => d.clean },
-  { id: 'traps', name: 'I did not give up', when: d => d.traps >= TRAPS },
-  ...KINDS.map(kind => ({ id: kind, name: NAMES[kind], when: d => TREASURES.filter(t => kindOf(t) === kind).every(t => d.home.includes(t)) })),
-  { id: 'hard2', name: 'Hard maze', when: d => d.best >= 2 },
-  { id: 'hard3', name: 'Harder maze', when: d => d.best >= 3 },
-  { id: 'hard4', name: 'Hardest maze', when: d => d.best >= 4 },
+  { id: 'map1', name: 'My first map', what: 'Finished a maze', when: d => d.wins >= 1 },
+  { id: 'map5', name: '5 maps', what: 'Finished 5 mazes', when: d => d.wins >= 5 },
+  { id: 'map10', name: '10 maps', what: 'Finished 10 mazes', when: d => d.wins >= 10 },
+  { id: 'map25', name: '25 maps', what: 'Finished 25 mazes', when: d => d.wins >= 25 },
+  { id: 'star', name: 'Gold star', what: 'Finished a maze without giving up a treasure', when: d => d.clean },
+  { id: 'traps', name: 'I did not give up', what: 'Fell for three traps, and finished a maze anyway', when: d => d.traps >= TRAPS },
+  ...KINDS.map(kind => ({ id: kind, name: NAMES[kind], what: `Found all three ${kind}s`, when: d => TREASURES.filter(t => kindOf(t) === kind).every(t => d.home.includes(t)) })),
+  { id: 'hard2', name: 'Hard maze', what: 'Finished a harder maze', when: d => d.best >= 2 },
+  { id: 'hard3', name: 'Harder maze', what: 'Finished an even harder maze', when: d => d.best >= 3 },
+  { id: 'hard4', name: 'Hardest maze', what: 'Finished the hardest maze', when: d => d.best >= 4 },
 ];
 const IDS = STICKERS.map(s => s.id);
 export const isSticker = id => IDS.includes(id);
 export const nameOf = id => STICKERS.find(s => s.id === id).name;
+/** What it took, for the picture that's shared. */
+export const whatFor = id => STICKERS.find(s => s.id === id).what;
 /** The ones they've just earned: what they've done, less the ones they have. */
 export const earned = (done, have) => STICKERS.filter(s => !have.includes(s.id) && s.when(done)).map(s => s.id);

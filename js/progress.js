@@ -60,12 +60,12 @@ export function openProgress(own) {
 
   /* What they've done, for stickers. at: they're at the center now, so this maze counts too. Mazes from before there was a
      book left no map, but each one brought a gift, and a level was only reached by finishing the one before it. */
-  function award(at = false) {
+  function award(at = false, when = Date.now()) {
     const before = Math.max(gifts.length - (run?.gift ? 1 : 0), maps.length), done = {
       wins: before + (at ? 1 : 0), best: Math.max(level - 1, at ? level : 0, ...maps.map(m => m.level || 0)),
       clean: maps.some(starred) || (at && !run.spent.length), traps: at ? traps : 0, home: at ? [...home, ...treasuresOf(run)] : home,
     }, fresh = earned(done, stickers.map(s => s.id));
-    if (fresh.length) { stickers = [...stickers, ...fresh.map(id => ({ id, seen: false }))]; own.set('stickers', stickers); }
+    if (fresh.length) { stickers = [...stickers, ...fresh.map(id => ({ id, seen: false, ...(when && { at: when }) }))]; own.set('stickers', stickers); }
     return fresh;
   }
   function save() { own.set('run', { ...run, maze: { ...run.maze, links: [...run.maze.links] } }); }
@@ -73,7 +73,7 @@ export function openProgress(own) {
     home = [...home, ...treasuresOf(ended)]; own.set('home', home);
     run = null; own.clear('run'); award();
   }
-  award();                                               // for what they did before there were stickers
+  award(false, 0);                                       // for what they did before there were stickers, whenever that was
 
   return {
     get level() { return level; },
@@ -83,7 +83,7 @@ export function openProgress(own) {
     get gifts() { return gifts; },
     /** The mazes they've finished, oldest first. */
     get maps() { return maps; },
-    /** Their stickers, in the order they were earned: [{ id, seen }]. */
+    /** Their stickers, in the order they were earned: [{ id, seen, at }]. */
     get stickers() { return stickers; },
     /** They've opened the book and looked. */
     sawStickers() { if (stickers.some(s => !s.seen)) { stickers = stickers.map(s => ({ ...s, seen: true })); own.set('stickers', stickers); } },
@@ -149,7 +149,7 @@ export function openProgress(own) {
     finish(harder = false) {
       if (run.k !== run.maze.rooms.length) throw new Error('not at the center');
       this.arrive();                                     // before its map is saved, so it isn't counted twice
-      maps = [...maps, packMap(run, level, Math.random().toString(36).slice(2, 10))]; own.set('maps', maps);
+      maps = [...maps, { ...packMap(run, level, Math.random().toString(36).slice(2, 10)), at: Date.now() }]; own.set('maps', maps);
       traps = 0; own.set('traps', traps);
       if (harder && this.canGoOn) setLevel(level + 1);
       over(run);
