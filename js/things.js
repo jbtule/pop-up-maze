@@ -43,6 +43,7 @@ const PARTS = {
   clock: () => [['face', 26, 50, 68, 68, [60, 84], `<circle cx="60" cy="84" r="32" fill="${pale}" ${none}/>`], ['hour', 26, 50, 68, 68, [60, 84], hand('M60 84L75 92', 6)], ['minute', 26, 50, 68, 68, [60, 84], hand('M60 84V62', 6) + `<circle cx="60" cy="84" r="4" fill="#38225e" ${none}/>`]],
   desk: (a, b) => [[28, 54, 74, 24], [28, 84, 74, 24], [28, 114, 74, 24], [116, 46, 102, 24]].flatMap(([x, y, w, h], i) => [['hole' + i, x, y, w, h, [x + w / 2, y], `<path d="M${x + 2} ${y + 2}H${x + w - 2}V${y + h - 2}H${x + 2}Z" fill="#241a2e" ${none}/>`],
     ['drawer' + i, x - 4, y - 4, w + 8, h + 8, [x + w / 2, y], `<path d="M${x} ${y}H${x + w}V${y + h}H${x}Z" fill="${a}"/><circle cx="${x + w / 2}" cy="${y + h / 2}" r="5" fill="#f4bd38" ${none}/>`]]),
+  table: () => [['cake', 70, -86, 110, 114, [125, 26], `<path d="M72 14H178V24H72Z" fill="#dfe8ff"/><path d="M82 -22H168V14H82Z" fill="#f6d9a8"/><path d="M82 -4H168V4H82Z" fill="#e8557a" ${none}/><path d="M80 -34H170V-18Q160 -6 152 -18Q143 -4 134 -18Q125 -6 116 -18Q107 -4 98 -18Q90 -6 80 -18Z" fill="#fff3f7"/><path d="M121 -58H129V-34H121Z" fill="#7fc4ee"/><path d="M125 -80Q137 -66 125 -58Q113 -66 125 -80Z" fill="#f7a13a" stroke-width="2"/>`]],
   harp: () => [['string', 0, 0, 12, 160, [6, 0], '<path d="M6 2V158" stroke="#fff6c9" stroke-width="6"/>']],
 };
 /** The harp's strings, longest first: x, top and bottom. */

@@ -1,5 +1,6 @@
 // Sound effects, made with Web Audio, so there are no files to load. The waking up is from Sumgeon's sfx.js.
 // Nothing here may sound different by path before the choice is locked in.
+import { BEAT, TUNE } from './tune.js';
 
 let ctx = null, out = null, hiss = null, fresh = 0, bad = false, look = 0, played = 0, made = 0, problem = '';
 
@@ -124,34 +125,42 @@ export const turn = secs => play(t => { noise(t, secs * .95, .42, 'bandpass', 38
 const slide = (t, f, dur, level, type = 'triangle') => { for (let i = 0; i < f.length - 1; i++) tone(type, f[i], f[i + 1], t + i * dur, dur * 1.15, level); };
 const HOME = {
   lamp: t => { noise(t, .03, .3, 'bandpass', 2400); tone('triangle', 320, 260, t, .05, .2); },
-  clock: t => [0, .55, 1.1].forEach(d => bell(55, t + d, .4, 1.3)),
+  clock: t => { [0, .5, 1, 1.5].forEach(d => bell(55, t + d, .35, 1.3)); [72, 76, 79, 84].forEach((m, i) => bell(m, t + 1.9 + i * .14, .2, 1.1)); [2.7, 2.85, 3.5, 3.62, 3.74].forEach(d => tone('sine', 2300, 3100, t + d, .08, .12)); },
   bell: t => { bell(76, t, .45, 1.6); bell(83, t + .02, .18, 1.2); bell(76, t + .4, .3, 1.4); },
   ball: t => [0, .42, .7, .88].forEach((d, i) => tone('sine', 190, 90, t + d, .12, .45 - i * .1)),
   drum: t => [0, .22, .33, .5].forEach(d => { tone('sine', 150, 60, t + d, .2, .6); noise(t + d, .05, .25, 'lowpass', 900); }),
   kite: t => { noise(t, 1.1, .22, 'bandpass', 500, .5, 1500); },
-  bed: t => { slide(t, [180, 230, 170, 210], .1, .25, 'sine'); },
+  bed: t => { [76, 74, 72, 67].forEach((m, i) => bell(m, t + i * .42, .24, 1.6)); [2.1, 3.3].forEach(d => noise(t + d, .8, .1, 'lowpass', 300, .4, 500)); },
   plant: t => [67, 71, 74, 79].forEach((m, i) => bell(m, t + i * .08, .2, .4)),
-  rug: t => { flap(t, .3, .35); flap(t + .22, .3, .3, false); },
-  chair: t => [0, .3, .56].forEach((d, i) => { slide(t + d, [150, 190, 140], .06, .18 - i * .04, 'sawtooth'); }), table: t => [0, .16].forEach(d => { tone('sine', 210, 120, t + d, .1, .4); noise(t + d, .04, .2, 'lowpass', 1200); }),
+  rug: t => { flap(t, .3, .35); noise(t + .2, 2.2, .2, 'bandpass', 350, .9, 1100); noise(t + 2.4, 2, .18, 'bandpass', 1100, .3, 350); flap(t + 4.7, .25, .3, false); [72, 76, 79, 84, 88].forEach((m, i) => bell(m, t + .3 + i * .1, .12, 1)); },
+  chair: t => [0, .3, .56].forEach((d, i) => { slide(t + d, [150, 190, 140], .06, .18 - i * .04, 'sawtooth'); }), table: t => { [0, .16].forEach(d => { tone('sine', 210, 120, t + d, .1, .4); noise(t + d, .04, .2, 'lowpass', 1200); }); [72, 76, 79, 84].forEach((m, i) => bell(m, t + .3 + i * .08, .24, .8)); },
   bench: t => { slide(t, [160, 210, 150, 190], .1, .24, 'sine'); }, vase: t => [72, 76, 79, 83].forEach((m, i) => bell(m, t + i * .09, .2, .45)),
-  candle: t => { noise(t, .3, .25, 'bandpass', 1800, .1, 700); }, star: t => [84, 88, 91, 96].forEach((m, i) => bell(m, t + i * .07, .18, .7)), moon: t => [60, 67, 72].forEach((m, i) => bell(m, t + i * .16, .26, 1.4)),
-  flag: t => { flap(t, .3, .35); flap(t + .3, .2, .3, false); }, desk: t => { noise(t, .22, .3, 'bandpass', 500, .05, 1100); tone('sine', 170, 110, t + .2, .1, .4); noise(t + .6, .18, .22, 'bandpass', 1000, .04, 500); tone('sine', 190, 100, t + .74, .1, .35); },
+  candle: t => { noise(t, .3, .25, 'bandpass', 1800, .1, 700); }, star: t => [84, 88, 91, 96].forEach((m, i) => bell(m, t + i * .07, .18, .7)), moon: t => { [60, 67, 72, 79].forEach((m, i) => bell(m, t + i * .3, .24, 2.4)); tone('sine', 220, 330, t, 2.2, .1); tone('sine', 330, 220, t + 2.4, 2.2, .1); },
+  flag: t => { flap(t, .3, .35); [67, 67, 67, 72].forEach((m, i) => { const d = [0, .14, .28, .42][i]; tone('triangle', hz(m), hz(m), t + .15 + d, i === 3 ? .8 : .12, .3); tone('triangle', hz(m + 4), hz(m + 4), t + .15 + d, i === 3 ? .8 : .12, .18); }); }, desk: t => { noise(t, .22, .3, 'bandpass', 500, .05, 1100); tone('sine', 170, 110, t + .2, .1, .4); noise(t + .6, .18, .22, 'bandpass', 1000, .04, 500); tone('sine', 190, 100, t + .74, .1, .35); },
   jug: t => [0, .13, .25, .36, .46, .55].forEach((d, i) => tone('sine', 300 + i * 55, 420 + i * 70, t + d, .08, .28)),
-  pot: t => [0, .18, .3, .5, .62].forEach((d, i) => tone('sine', [140, 190, 160, 230, 180][i], [230, 300, 250, 360, 290][i], t + d, .1, .36)), harp: (t, n = 0) => { const m = [55, 60, 62, 64, 67, 72][n]; bell(m, t, .4, 1.6); bell(m + 12, t + .02, .14, 1.1); },
+  pot: t => [0, .18, .3, .5, .62].forEach((d, i) => tone('sine', [140, 190, 160, 230, 180][i], [230, 300, 250, 360, 290][i], t + d, .1, .36)), harp: (t, n = 0) => TUNE[n % TUNE.length].forEach((s, i, all) => { const m = [60, 62, 64, 65, 67, 69][s], end = i === all.length - 1; bell(m, t + i * BEAT, .4, end ? 2.2 : 1.1); bell(m + 12, t + i * BEAT + .01, .13, .8); if (!(i % 2)) bell(m - 12, t + i * BEAT, .16, 1.3); }),
   fan: t => [0, .3, .6].forEach(d => noise(t + d, .24, .22, 'bandpass', 600, .5, 1400)),
   cat: t => slide(t, [520, 760, 700, 430], .13, .22), dog: t => [0, .26].forEach(d => { tone('sawtooth', 260, 130, t + d, .12, .22); noise(t + d, .08, .2, 'lowpass', 1000); }),
   pig: t => [0, .2, .36].forEach(d => { tone('sawtooth', 150, 110, t + d, .1, .2); noise(t + d, .1, .2, 'bandpass', 700); }),
   frog: t => [0, .3].forEach(d => slide(t + d, [140, 300, 180], .07, .3, 'square')), owl: t => [0, .32].forEach((d, i) => tone('sine', 400, 350, t + d, i ? .5 : .2, .4)),
   book: t => { flap(t, .25, .4); snap(t + .2, .2); },
-  // the treasure places: each kind of treasure has its own
+  bubble: t => { tone('sine', 420, 1500, t, .06, .4); noise(t + .03, .04, .25, 'highpass', 3000); },
+  // the treasure places, as they open: each kind of treasure has its own
   case: t => [84, 88, 91, 96, 100].forEach((m, i) => bell(m, t + i * .09, .16, .8)), nest: t => [0, .16, .32, .5].forEach((d, i) => { tone('sine', 330 + i * 40, 250 + i * 40, t + d, .1, .3); }),
   shelf: t => [[0, 88], [.14, 91], [.28, 86], [.5, 93]].forEach(([d, m]) => bell(m, t + d, .22, .35)), chest: t => [0, .1, .19, .3, .38, .5, .62, .7].forEach((d, i) => bell([91, 95, 90, 96, 93, 97, 91, 95][i], t + d, .17, .25)),
   tree: t => [76, 83, 88].forEach((m, i) => bell(m, t + i * .16, .2, 1.4)), rack: t => { slide(t, [300, 700, 1500], .14, .1, 'sine'); [88, 91, 95, 100].forEach((m, i) => bell(m, t + .26 + i * .06, .16, .7)); },
   pillow: t => [[0, 67], [.16, 67], [.26, 72], [.42, 76]].forEach(([d, m], i) => { tone('triangle', hz(m), hz(m), t + d, i === 3 ? .7 : .16, .3); }),
   place: t => [79, 84, 88, 91].forEach((m, i) => bell(m, t + i * .07, .16, .6)),
 };
-/** n: which harp string. */
+/** n: how many times it's been tapped. */
 export const tapped = (what, n) => play(t => (HOME[what] ?? HOME.place)(t, n));
 /** A sticker pressed onto the page. */
 export const stick = () => play(t => { snap(t, .3); [79, 86].forEach((m, i) => bell(m, t + .06 + i * .08, .2, .5)); });
+/** One treasure landing on another in the pile: v is how hard, 0 to 1. Not too many at once. */
+const LAND = { gem: [96, .3], egg: [0, 0], cup: [84, .4], coin: [93, .35], ring: [98, .5], wand: [79, .12], crown: [81, .5] };
+let landed = 0;
+export function clink(kind, v) {
+  const now = performance.now(); if (now - landed < 55) return; landed = now;
+  play(t => { const [m, dur] = LAND[kind]; if (m) bell(m + Math.floor(Math.random() * 5), t, .05 + v * .14, dur); else tone('sine', 300 + Math.random() * 120, 190, t, .07, .08 + v * .2); });
+}
 export const thud = () => play(t => { tone('sine', 140, 60, t, .12, .35); noise(t, .06, .15, 'lowpass', 700); });
