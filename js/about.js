@@ -15,11 +15,13 @@ const PAGE = `<h2>Pop-Up Maze</h2>
 <li><b>Lettering:</b> ${link('https://fonts.google.com/specimen/Nunito', 'Nunito')} (${link(ours('fonts/Nunito-OFL.txt'), 'SIL Open Font License 1.1')}).</li></ul>
 <p class="small">${version ? `Version ${link(`${REPO}/commit/${version}`, version)}` : 'Not a published version'}. <span></span></p>`;
 
-$('version').textContent = version ?? 'dev';
+$('version').lastChild.textContent = version ?? 'dev';
 $('version').setAttribute('aria-label', `About this game. Version ${version ?? 'dev'}`);
-$('version').onclick = () => {
-  $('words').innerHTML = PAGE; $('words').querySelector('.small span').textContent = offlineNote();
+let from = null;
+function open(e) {
+  from = e.currentTarget; $('words').innerHTML = PAGE; $('words').querySelector('.small span').textContent = offlineNote();
   $('about').hidden = false; $('words').scrollTop = 0; $('closed').focus({ preventScroll: true });
-};
-$('closed').onclick = () => { $('about').hidden = true; $('version').focus({ preventScroll: true }); };
+}
+$('version').onclick = $('title').onclick = open;
+$('closed').onclick = () => { $('about').hidden = true; from?.focus({ preventScroll: true }); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('about').hidden) $('closed').onclick(); });

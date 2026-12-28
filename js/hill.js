@@ -74,7 +74,7 @@ export const ready = (async () => {
   spires.forEach((s, i) => { s.visible = i === level - 1; });
   shine(705, 715, GATE - .1, 60, .8);
   await stand('gate', GATE, { x: 705, y: 752, foot: 14 }, .55);
-  for (const [x, y, s] of [[548, 800, 1], [705, 812, .9], [885, 795, 1.1], [1015, 775, .9], [1135, 805, 1.2], [1290, 790, 1], [1420, 820, 1.1]]) await stand('tuft', 23, { x, y, foot: 8, scale: s }, .5 + (x % 7) * .03);
+  for (const [x, y, s] of [[548, 800, 1], [705, 812, .9], [885, 795, 1.1], [1015, 775, .9], [1128, 772, .85], [1290, 790, 1]]) await stand('tuft', 23, { x, y, foot: 8, scale: s }, .5 + (x % 7) * .03);
   for (const [x, y] of [[640, 818], [950, 818], [1080, 800], [1220, 812]]) await stand('flower', 22.8, { x, y, foot: 6 }, .7);
   for (const [x, y, s] of [[28, 700, 1], [66, 795, 1.1], [405, 790, 1.1], [-110, 720, 1], [-260, 790, 1.2]]) await stand('tuft', 20, { x, y, foot: 8, scale: s }, .5, near);
   for (const [x, y] of [[30, 768], [430, 768], [-170, 780]]) await stand('flower', 19.9, { x, y, foot: 6 }, .7, near);

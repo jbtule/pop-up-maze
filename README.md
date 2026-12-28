@@ -36,4 +36,4 @@ Third-party parts keep their own licenses:
 - The recorded voices are made with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache License 2.0): `af_heart` reads the map,
   and `af_bella` is the enchantress.
 
-Tap the version in the corner of the start screen for the same credits (`js/about.js`).
+Tap the title or the version on the start screen for the same credits (`js/about.js`).
