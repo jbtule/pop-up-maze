@@ -12,13 +12,13 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { allSentences } from '../../js/clue.js';
-import { TALK } from '../../js/cat.js';
+import { ROYAL, TALK } from '../../js/cat.js';
 import { SIGNS } from '../../js/gifts.js';
 import { LINES, SAY_AS, allSpoken } from '../../js/spoken.js';
 import { kokoro } from './run.mjs';
 
 // Clues are read slowly and evenly (picked in the listening test). The enchantress says the rest: livelier for good news, excited for bad (both by ear).
-const CLUE = { voice: 'af_heart', speed: .8 }, HERS = { voice: 'af_bella', speed: 1, how: 'lift' }, BAD = { ...HERS, how: 'excited' }, CATS = { voice: 'bm_lewis', speed: .9 };  // the cat is British
+const CLUE = { voice: 'af_heart', speed: .8 }, HERS = { voice: 'af_bella', speed: 1, how: 'lift' }, BAD = { ...HERS, how: 'excited' }, SIR = { voice: 'bm_lewis', speed: .9 }, PRINCESS = { voice: 'bf_isabella', speed: .9 };  // the cats are British
 const bad = new Set([...LINES.no, ...LINES.trap]);
 const METHOD = ['kokoro-v1.0', 'mp3-64k', 'words-v1'], LIVELY = 'lively-v1';  // change one to record its lines again
 const keyFor = (text, { voice, speed, how }) => createHash('sha256').update(JSON.stringify([...METHOD, voice, speed, text, ...(how ? [LIVELY, how] : [])])).digest('hex').slice(0, 16);
@@ -26,7 +26,7 @@ const keyFor = (text, { voice, speed, how }) => createHash('sha256').update(JSON
 const SITE = 'https://tools.tuley.name';                  // the only site that may play the clips
 
 const root = join(import.meta.dirname, '../..'), out = join(root, '_audio/a');
-const clues = allSentences(), lines = allSpoken().map(text => { const cat = TALK.includes(text), lit = cat || clues.has(text) || SIGNS.includes(text), way = cat ? CATS : lit ? CLUE : bad.has(text) ? BAD : HERS, said = SAY_AS[text] ?? (SIGNS.includes(text) ? text[0].toUpperCase() + text.slice(1) + '.' : text); return { key: keyFor(said, way), text: said, lit, line: text, ...way }; });
+const clues = allSentences(), lines = allSpoken().map(text => { const cat = TALK.includes(text) ? SIR : ROYAL.includes(text) ? PRINCESS : null, lit = !!cat || clues.has(text) || SIGNS.includes(text), way = cat ? cat : lit ? CLUE : bad.has(text) ? BAD : HERS, said = SAY_AS[text] ?? (SIGNS.includes(text) ? text[0].toUpperCase() + text.slice(1) + '.' : text); return { key: keyFor(said, way), text: said, lit, line: text, ...way }; });
 const timed = () => { try { return JSON.parse(readFileSync(join(out, 'words.json'))); } catch { return {}; } };
 const lacking = () => { const t = timed(); return lines.filter(l => !t[l.key] || !existsSync(join(out, l.key + '.mp3'))); };
 

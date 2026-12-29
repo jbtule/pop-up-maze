@@ -10,7 +10,7 @@
 import * as T from 'three';
 import { cream, mat, mesh } from './paper.js';
 import { IN, R, TALL, glow, heightAt, onWall } from './climb.js';
-import { CAT } from './cat.js';
+import { CATS } from './cat.js';
 import { NEST } from './painting.js';
 import { arched, beams, behind, beside, bright, cut, drawn, edge, framed, gifts, gold, handrail, hang, hot, lancet, night, ogee, pane, papers, plain, planks, portrait, round, sky, star, star2, stones, stripes, tiles, timber } from './stairkit.js';
 
@@ -51,7 +51,7 @@ function keep() {
         for (const [x, v, r] of [[-.35, 1.35, .05], [.1, .6, .04], [.42, .95, .05], [-.2, .35, .035]]) mesh(new T.CircleGeometry(r, 8), sky, o, x, v, .15); mesh(new T.CircleGeometry(.24, 20), sky, o, .22, 1.45, .15);
         for (const x of [-.34, 0, .34]) mesh(new T.CylinderGeometry(.035, .035, 1.95, 6), iron, o, x, .98, .2); mesh(new T.BoxGeometry(1.95, .16, .34), cream, o, 0, -.12, .1);
       }, sir = (a, y) => {                                 // the cat who may come to the cottage one day (js/cat.js)
-        const o = onWall(new T.Group(), a, y, .02); g.add(o); portrait(o, CAT.svg, CAT.w, CAT.h, 'Sir Beninard');
+        const o = onWall(new T.Group(), a, y, .02); g.add(o); portrait(o, CATS.sir.svg, CATS.sir.w, CATS.sir.h, 'Sir Beninard');
       }, banner = (a, y, long) => {
         const o = onWall(new T.Group(), a, y, .1); g.add(o); hang(o, 0, 0, 0, long, red, oak);
       };
@@ -153,6 +153,7 @@ function castle() {
   const glass = (w = 1.3, h = 2.7) => o => { pane(o, 0, 0, 0, lancet, w, h, lilac, stained); mesh(new T.BoxGeometry(w + .6, .16, .34), pale, o, 0, -.22, .12); mesh(star(.2, .04), shine, o, 0, h * .66, .18).castShadow = false; glow(o, 0, h * .5, .7, 3, .22); };
   const lamp = o => { mesh(new T.CylinderGeometry(.03, .03, .7, 5), pale, o, 0, .95, .35).rotation.x = PI / 2; const q = new T.Group(); q.position.set(0, .95, .62); o.add(q); mesh(new T.CylinderGeometry(.012, .012, .35, 4), pale, q, 0, -.17, 0); mesh(star(.36, .1), gold, q, 0, -.68, -.05); mesh(star(.24, .14), shine, q, 0, -.68, -.07).castShadow = false; glow(q, 0, -.65, .25, 2.8, .5); swing.push(q); };
   const pillar = o => { mesh(new T.CylinderGeometry(.2, .2, 3.2, 12), pale, o, 0, -1.6, .2); for (const y of [0, -3.2]) mesh(new T.CylinderGeometry(.32, .28, .24, 12), gold, o, 0, y, .2); for (let i = 0; i < 4; i++) { const c = mesh(new T.TorusGeometry(.225, .035, 6, 16), pink, o, 0, -.5 - i * .72, .2); c.rotation.x = PI / 2; c.rotation.y = .4; } };
+  const her = o => portrait(o, CATS.princess.svg, CATS.princess.w, CATS.princess.h, 'Princess Bagel');
   const flag = o => hang(o, 0, 0, .05, 2.6, pink, pale);
   const outside = (h, x, q) => { mesh(new T.BoxGeometry(R, .3, .3), pale, h, x, -.28, .22); mesh(new T.BoxGeometry(R, .16, .2), pale, h, x, 5.3, .24);
     glassy.forEach((_, n) => { const all = []; for (let i = n; i < 13; i += 4) { const a = x - R / 2 + .27 + i * .53, y = 5.2 - Math.sin((i + .5) / 13 * PI) * .3, s = new T.Shape(); s.moveTo(a - .22, y); s.lineTo(a + .22, y); s.lineTo(a, y - .5); s.closePath(); all.push(s); } mesh(cut(all, .04), bits[n], h, 0, 0, .22); });
@@ -171,7 +172,7 @@ function castle() {
     far(h) { outside(h, -R / 2, -4.6); const o = new T.Group(); o.position.set(-2.1, 1.05, .2); h.add(o); glass()(o); },
     inside(h, x) { gifts(h, x, lilac, plain('#9a7dd0'), plain('#c94a88')); behind(h, o => { o.position.y = 1.9; glass(1.5, 3)(o); }, o => { const q = new T.Group(); q.position.y = 3.5; o.add(q); pillar(q); }); },
     dress(g) {
-      beside(g, [[.12, 1.7, lamp], [.26, 1.4, glass()], [.41, 1.7, lamp], [.55, 1.4, glass()], [.69, 1.7, lamp], [.82, 1.4, glass()], [.95, 1.7, lamp], [1.1, 1.4, glass()], [.335, 5.2, flag], [.89, 5.2, flag], [.19, 9, glass(1.6, 3.4)], [.02, 9.5, glass(1.6, 3.4)]]);
+      beside(g, [[.12, 1.7, lamp], [.26, 1.4, glass()], [.41, 1.7, lamp], [.55, 1.4, glass()], [.69, 1.7, lamp], [.82, 1.2, her], [.95, 1.7, lamp], [1.1, 1.4, glass()], [.335, 5.2, flag], [.89, 5.2, flag], [.19, 9, glass(1.6, 3.4)], [.02, 9.5, glass(1.6, 3.4)]]);
       const n = 44, falling = new T.InstancedMesh(star(.13, .04), shine, n), o = new T.Object3D(); falling.frustumCulled = falling.castShadow = false; g.add(falling);
       const seeds = Array.from({ length: n }, (_, i) => [Math.sqrt((i * .618) % 1) * 3.1, i * 2.4, (i * .377) % 1, .7 + i % 5 * .2]);
       glow(g, 1.3, 4, 0, 7, .22); glow(g, 1.3, 9, 0, 7, .22);

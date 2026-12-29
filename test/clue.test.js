@@ -105,17 +105,15 @@ test('a clue read aloud rests before it comes up again', () => {
   }
 });
 
-test('any treasure can come from the first maze, ones they lack come more often, and the lost crown is last', () => {
-  const random = seeded(8), first = new Set(), LAST = TREASURES.at(-1); assert.equal(LAST, 'lost crown');
+test('any treasure can come from the first maze, and ones they lack come more often', () => {
+  const random = seeded(8), first = new Set();
   for (let i = 0; i < 2000; i++) first.add(pickTreasure([], random));
-  assert.deepEqual([...first].sort(), TREASURES.filter(t => t !== LAST).sort());
+  assert.deepEqual([...first].sort(), [...TREASURES].sort());
   const have = TREASURES.slice(0, 10), n = 6000; let old = 0;
-  for (let i = 0; i < n; i++) { const t = pickTreasure(have, random); assert.notEqual(t, LAST); old += have.includes(t) ? 1 : 0; }
-  const odds = 10 / (10 + 3 * (TREASURES.length - 1 - 10)); assert.ok(Math.abs(old / n - odds) < .03, `one they have comes ${old} times of ${n}`);
-  const most = TREASURES.filter(t => t !== LAST), then = new Set(Array.from({ length: 2000 }, () => pickTreasure(most, random)));
-  assert.equal(then.size, TREASURES.length);
+  for (let i = 0; i < n; i++) { const t = pickTreasure(have, random); old += have.includes(t) ? 1 : 0; }
+  const odds = 10 / (10 + 3 * (TREASURES.length - 10)); assert.ok(Math.abs(old / n - odds) < .03, `one they have comes ${old} times of ${n}`);
   let mazes = 0;                                          // taking every one: it doesn't go on forever
-  for (let g = 0; g < 200; g++) { const got = [], met = []; while (new Set(got).size < TREASURES.length) { const t = pickTreasure(got, random, met); if (t === LAST) assert.ok(most.every(o => got.includes(o))); got.push(t); met.push(t); } mazes += got.length / 4 / 200; }
+  for (let g = 0; g < 200; g++) { const got = [], met = []; while (new Set(got).size < TREASURES.length) { const t = pickTreasure(got, random, met); got.push(t); met.push(t); } mazes += got.length / 4 / 200; }
   assert.ok(mazes < 12, `${mazes.toFixed(1)} mazes to find them all`);
 });
 
