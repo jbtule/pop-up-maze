@@ -108,6 +108,16 @@ test('coming back soon asks nothing, and a removed player is not brought back', 
   await b.links.sync(); assert.ok(![...Array(b.ls.length)].some((_, i) => b.ls.key(i).includes(`@${b.id}:`)));
 });
 
+test("clues from a maze that isn't finished are shared once it's paused, and one that couldn't get through goes again soon", async () => {
+  const { a, b } = await pair(), me = a.me(); me.start(MAZES[1]);
+  for (let n = 0; n < 4; n++) { me.ask(); me.pick(MAZES[1].rooms[n].exits.findIndex(e => e.right)); }
+  a.now += 60e3; b.now += 60e3; await a.links.due(true); await b.links.due(true); assert.equal(b.has().clues, 19); assert.equal(b.has().maps.length, 1);
+  assert.equal(a.own().get('run').k, 4);                // they're still in it
+  a.sent = []; await a.links.due(true); assert.deepEqual(a.sent, []);   // not twice in a moment
+  a.now += 60e3; a.net.down = true; await a.links.due(true); assert.equal(a.links.how(a.id).why, 'offline'); a.net.down = false;
+  a.now += 30e3; await a.links.due(); assert.equal(a.links.how(a.id).why, null);
+});
+
 test('a device is only taken for unused when nothing at all has been done there', async () => {
   const d = device(service()); assert.equal(d.links.unused(d.id), true);
   d.me().start(MAZES[0]); assert.equal(d.links.unused(d.id), false);     // even one maze just begun

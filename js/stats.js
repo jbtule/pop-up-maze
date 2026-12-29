@@ -3,6 +3,7 @@
 import { openTally, reading, byKind, mixUps, calendar, mazes } from './tally.js';
 import { towers } from './towers.js';
 import { mapsOf } from './atlas.js';
+import { howItGoes } from './linkpage.js';
 
 const $ = id => document.getElementById(id), many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
 const date = (at, how) => new Date(at).toLocaleDateString(undefined, how), short = { month: 'short', day: 'numeric' };
@@ -32,19 +33,27 @@ function wrongPart(tally) {
   if (!two.length && !rest.length) return '<p>None yet.</p>';
   return `${two.length ? `<table><thead><tr><th>The clue said</th><th>They picked</th><th>Times</th></tr></thead><tbody>${two.map(m => `<tr><td>${esc(m.said)}</td><td>${esc(m.picked)}</td><td>${m.times}</td></tr>`).join('')}</tbody></table>` : ''}${rest.length ? `<ul>${rest.join('')}</ul>` : ''}`;
 }
-const mazesPart = maps => (maps.length ? `<ul class="rows mazes">${mazes(maps).map(m => `<li>${towers(m.level)}<span>${m.done} finished, ${m.clean} without giving up a treasure</span></li>`).join('')}</ul>` : '<p>None finished yet.</p>');
+/* The tower they're on now is there too, before they've finished one of its mazes. */
+const mazesPart = (maps, now) => `<ul class="rows mazes">${mazes(maps, now).map(m => `<li>${towers(m.level)}<span>${m.done ? `${m.done} finished, ${m.clean} without giving up a treasure` : 'None finished yet'}</span></li>`).join('')}</ul>`;
 
-let from = null;
-/** own: a store's player(id). */
-export function openStats(own, name) {
-  const tally = openTally(own.get('tally')), maps = mapsOf(own).filter(m => m.level >= 1 && m.level <= 4);
+let from = null, showing = 0;
+/** own: a store's player(id). link: how() says how their syncing is going (js/linked.js), and sync() gets what's new from their
+    other devices, which shows here as soon as it comes. */
+export function openStats(own, name, link) {
+  const turn = ++showing, linked = link.how().linked;
   from = document.activeElement;
+  draw(own, name, link.how()); $('stats').hidden = false; $('counts').scrollTop = 0; $('seen').focus({ preventScroll: true });
+  if (!linked) return;
+  const again = () => { if (turn === showing && !$('stats').hidden) { const at = $('counts').scrollTop; draw(own, name, link.how()); $('counts').scrollTop = at; } };
+  link.sync().then(again, again); again();
+}
+function draw(own, name, how) {
+  const tally = openTally(own.get('tally')), maps = mapsOf(own).filter(m => m.level >= 1 && m.level <= 4), level = own.get('level');
   $('counts').innerHTML = `<h2>${esc(name)}</h2><h3>Reading or guessing?</h3>${readingPart(tally)}
 <h3>Days played</h3>${daysPart(tally, maps)}
 ${tally.all[0] ? `<h3>Kinds of clues</h3>${kindsPart(tally)}<h3>Wrong paths</h3>${wrongPart(tally)}` : ''}
-<h3>Mazes</h3>${mazesPart(maps)}
-<p class="small">${tally.since ? `Clues are counted from ${date(tally.since, { ...short, year: 'numeric' })}. ` : ''}A second try after giving up a treasure isn't counted. All of this stays on this device.</p>`;
-  $('stats').hidden = false; $('counts').scrollTop = 0; $('seen').focus({ preventScroll: true });
+<h3>Mazes</h3>${mazesPart(maps, level >= 1 && level <= 4 ? level : 1)}
+<p class="small">${tally.since ? `Clues are counted from ${date(tally.since, { ...short, year: 'numeric' })}. ` : ''}A second try after giving up a treasure isn't counted. ${how.linked ? 'Clues from a maze they\'re in on another device come once it\'s paused there.' : 'All of this stays on this device.'}</p>${how.linked ? `<p class="small">${howItGoes(how)}</p>` : ''}`;
 }
 $('seen').onclick = () => { $('stats').hidden = true; from?.focus({ preventScroll: true }); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('stats').hidden) $('seen').onclick(); });

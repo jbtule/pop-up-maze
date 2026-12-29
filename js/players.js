@@ -45,7 +45,7 @@ export function startScreen(store, pick, play) {
       const dot = make('button', { className: 'dot' });
       dot.style.background = p.color; dot.setAttribute('aria-label', `Change the color of player ${i + 1}`);
       dot.onclick = () => { p.color = COLORS[(COLORS.indexOf(p.color) + 1) % COLORS.length]; store.recolor(p.id, p.color); dot.style.background = p.color; };
-      const stats = make('button', { className: 'plain stats', textContent: 'Stats', onclick: () => openStats(store.player(p.id), label({ name: name.value.trim() }, i)) });
+      const stats = make('button', { className: 'plain stats', textContent: 'Stats', onclick: () => openStats(store.player(p.id), label({ name: name.value.trim() }, i), { how: () => links.how(p.id), sync: () => links.due(true) }) });
       stats.setAttribute('aria-label', `Stats for player ${i + 1}`);
       const link = make('button', { className: 'plain', textContent: links.how(p.id).linked ? 'Linked' : 'Link', onclick: () => linking.send(p.id) });
       link.setAttribute('aria-label', `Player ${i + 1} on another device`);

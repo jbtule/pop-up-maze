@@ -62,6 +62,8 @@ test('the calendar is four weeks that end with this one, and finished maps count
   assert.deepEqual([c.cells.length, c.cells[0].at.getDay(), c.cells[0].day, c.cells.at(-1).day, c.lately, c.ever], [28, 0, '2026-12-06', '2027-01-02', 2, 3]);
   assert.equal(c.cells.find(x => x.today).day, dayOf(NOW)); assert.equal(c.cells.filter(x => x.later).length, 3);
   assert.deepEqual(mazes([{ level: 2, spent: [] }, { level: 1, spent: [3] }, { level: 1, spent: [] }]), [{ level: 1, done: 2, clean: 1 }, { level: 2, done: 1, clean: 1 }]);
+  assert.deepEqual(mazes([{ level: 1, spent: [] }], 3), [{ level: 1, done: 1, clean: 1 }, { level: 3, done: 0, clean: 0 }]);   // the tower they're on, before its first is finished
+  assert.deepEqual(mazes([{ level: 1, spent: [] }], 1).length, 1);
 });
 
 test('nonsense that was saved is dropped', () => { for (const junk of [null, 4, 'x', [], { all: 'x', kinds: [1], last: [[2, 0], 'x'], mixed: { a: -1 }, days: 7 }]) { const t = openTally(junk); assert.deepEqual([t.all, t.last, t.mixed, t.days], [[0, 0, 0], [], {}, {}]); } });
