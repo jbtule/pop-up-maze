@@ -11,7 +11,7 @@ export const DEVICE = 'pop-up-maze:';
 /** Everything saved for a player. Add new keys here (any other key throws), so removing a player can't miss one. */
 //   level    which sentences and words their clues use
 //   lately   how their last few clues went, 1 for a trap (js/progress.js)
-//   words    how many treasure words have come in (js/treasure.js)
+//   words    from when treasures came in one at a time, for a linked device that still has that version
 //   memory   the clues that are resting (js/clue.js)
 //   home     the treasure they've brought back, never taken away
 //   atlas    every maze they've finished, never taken away (js/atlas.js)

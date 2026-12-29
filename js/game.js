@@ -4,6 +4,7 @@ import { CAM, ENTRY, SLIDE, slideAt, hallLine, entranceLine, placeRoom, gemSpot,
 import { EYE, V, dirOf, view, scene, cam, gl, sky, swingSky, hangGuest, showGuest, moon, lamp, swing, pieces, clock, tick, pop, lean, movePieces, newSet, drop, passage } from './paper.js';
 import { room, court, leftover, change } from './room.js';
 import { book, floatOver, sideOf } from './page.js';
+import { TREASURES } from './treasure.js';
 import { track, drawFolded, drawMap, wipe, solved, fade, addTreasure, spendTreasure, treasures, retrace, wrongTurn } from './map.js';
 import { openStore, memoryStorage } from './store.js';
 import { startScreen } from './players.js';
@@ -53,12 +54,12 @@ const random = seed === null ? Math.random : seeded(seed + 1);
 const nextMaze = async () => { const m = await coming; coming = plan(); return m; };
 
 /* ---- play ---- */
-// What's saved, and for whom (js/store.js, js/progress.js). ?seed=, ?level= and ?treasures= are for testing: with any of
+// What's saved, and for whom (js/store.js, js/progress.js). ?seed=, ?level= and ?treasures= (how many are home) are for testing: with any of
 // them nothing is saved, so a player's own game is safe.
 const asked = new URLSearchParams(location.search), testing = ['seed', 'level', 'treasures'].some(k => asked.has(k));
 const store = openStore(testing ? memoryStorage() : safeStorage());
 function safeStorage() { try { return localStorage; } catch { return memoryStorage(); } }  // blocked altogether in some private windows
-if (testing) { const own = store.player(store.active()); own.set('level', asked.get('level')); own.set('words', asked.get('treasures')); }
+if (testing) { const own = store.player(store.active()); own.set('level', asked.get('level')); own.set('home', TREASURES.slice(0, +asked.get('treasures') || 0)); }
 let me = openProgress(store.player(store.active()));
 let maze, now = null, hall = null, route = null, busy = true, look = V(0, 0, -1), whole = 0, won = false, fresh = true;                      // fresh: nothing has been asked yet this game
 const stand = r => r.C.clone().addScaledVector(dirOf(r.heading), -CAM).setY(r.C.y + EYE);

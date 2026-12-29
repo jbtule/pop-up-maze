@@ -14,7 +14,7 @@
 //   atlas     every map from both. A map's text is its own id
 //   gifts     every gift from both. They only ever get one of each, so its sign is its id. Where it stands: the latest move wins
 //   stickers  every one from both, earned when it was first. Seen on one device is seen
-//   words     the larger
+//   words     the larger. Only older versions use it (js/store.js)
 //   egg       the furthest along
 //   level     the latest change wins. Between two that were never changed since linking, the harder
 //   memory    clues that were read aloud rest on every device, the latest 40

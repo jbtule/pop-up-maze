@@ -1,7 +1,7 @@
 // What one player has done, and the maze they're in, saved as it happens. No DOM and no drawing.
 import { INFINITY, LEVELS, NEW } from './words.js';
 import { lookFor } from './infinity.js';
-import { APART, TREASURES, pickTreasure, nowFound } from './treasure.js';
+import { APART, TREASURES, pickTreasure } from './treasure.js';
 import { chooseClue, newMemory, rest } from './clue.js';
 import { riseOf } from './lines.js';
 import { OLD, PLACES, SIGNS, offer } from './gifts.js';
@@ -42,7 +42,7 @@ function unpack(run) {
 
 /** own: a store's player(id). */
 export function openProgress(own) {
-  let level = whole(own.get('level'), 1, LEVELS.length), words = whole(own.get('words'), 0, TREASURES.length), home = own.get('home', []);
+  let level = whole(own.get('level'), 1, LEVELS.length), home = own.get('home', []);
   if (!Array.isArray(home)) home = [];
   let lately = own.get('lately', []);
   lately = Array.isArray(lately) ? lately.filter(t => t === 0 || t === 1).slice(-LATELY) : [];
@@ -89,7 +89,6 @@ export function openProgress(own) {
     get level() { return level; },
     /** How their tower looks, if it's the infinity tower (js/infinity.js). */
     get look() { return lookNow(); },
-    get words() { return words; },
     get home() { return home; },
     get run() { return run; },
     get gifts() { return gifts; },
@@ -121,7 +120,7 @@ export function openProgress(own) {
     /** The clue for the room they're coming to. It's saved before they see it, so coming back can't get them another. */
     ask(random = Math.random) {
       if (!run.clue) {
-        run.clue = chooseClue(level === INFINITY ? level + Math.min(NEW.length, foreverMaps()) : level, run.maze.rooms[run.k].exits, memory, random, pickTreasure(words, random, memory.gems));
+        run.clue = chooseClue(level === INFINITY ? level + Math.min(NEW.length, foreverMaps()) : level, run.maze.rooms[run.k].exits, memory, random, pickTreasure([...home, ...treasuresOf(run)], random, memory.gems));
         if (run.clue.treasure) memory.gems = [...(memory.gems ?? []), run.clue.treasure].slice(-APART);
         own.set('memory', memory); save();
       }
@@ -136,7 +135,6 @@ export function openProgress(own) {
       if (run.told !== run.k) own.set('tally', note(tally, clue, exits, i));  // once they've heard the answer, it's no sign of reading
       if (exits[i].right || gem) { if (run.told !== run.k) went(0); } else { went(1); own.set('traps', ++traps); }
       if (!exits[i].right && !gem) { if (bagOf(run).length) { run = { ...run, stuck: true, fell: i }; save(); } else over(run); return false; }
-      if (gem) { words = nowFound(words, gem); own.set('words', words); }  // the newest one brings in the next
       run = { ...run, k: run.k + 1, y: run.y + riseOf(clue.items[i]), went: [...run.went, i], got: [...run.got, gem], clue: null };
       save();
       return true;
