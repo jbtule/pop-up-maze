@@ -58,6 +58,7 @@ export function openProgress(own) {
   if (typeof kept.form === 'string') memory.form = kept.form;
   if (Array.isArray(kept.lately)) memory.lately = kept.lately.filter(t => typeof t === 'string').slice(-3);
   if (Array.isArray(kept.gems)) memory.gems = kept.gems.filter(t => TREASURES.includes(t)).slice(-APART);
+  if (Array.isArray(kept.offers)) memory.offers = kept.offers.filter(o => Array.isArray(o) && o.every(s => SIGNS.includes(s))).slice(-2);
   const was = own.get('run');
   let run = unpack(was);
   if (was && !run) over(was);                            // it can't be walked any more, but its treasure still counts
@@ -135,7 +136,10 @@ export function openProgress(own) {
     giveUp() { if (!run.stuck) throw new Error('not stuck'); over(run); },
     /** At the center: the signs of the gifts to pick from, the same ones if they come back. None if they have everything. */
     offer(random = Math.random) {
-      if (!run.offer) { run.offer = offer(gifts.map(g => g.sign), [...home, ...treasuresOf(run)], random); save(); }
+      if (!run.offer) {
+        run.offer = offer(gifts.map(g => g.sign), [...home, ...treasuresOf(run)], random, memory.offers);
+        memory.offers = [...(memory.offers ?? []), run.offer].slice(-2); own.set('memory', memory); save();
+      }
       return run.offer;
     },
     /** They picked gift i. One for each maze. */

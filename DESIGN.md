@@ -202,7 +202,7 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
   reads the sign after the choice. The signs (`js/gifts.js`) add a few new words that can be sounded out, since a wrong
   guess costs nothing here. The three are always different things, never one thing in two colors, and start with what they
   have fewest of at home. Where there's a choice they share a word, so one word often isn't enough to tell them apart. Closing the page brings back the
-  same three. Then she asks about a harder maze, and they go home.
+  same three. What they pass over isn't offered again the next time, in any color. Then she asks about a harder maze, and they go home.
 - A wall for their favorite finished maps **(proposed)**.
 
 **The enchantress** folds the labyrinth. She has fairy wings of folded paper, and lives in the tower. Her look is

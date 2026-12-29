@@ -62,6 +62,18 @@ test('what they are offered is never one thing in two colors, nor more of what t
   }
 });
 
+test('what they passed over is not offered again the next time, in any color', () => {
+  const what = g => g.split(' ').at(-1);
+  for (let s = 0; s < 40; s++) {
+    const random = seeded(s), have = [], met = [];
+    for (let win = 0; win < 20; win++) {
+      const three = offer(have, [], random, met), last = (met.at(-1) ?? []).map(what);
+      assert.ok(!three.some(g => last.includes(what(g))), `${three} after ${met.at(-1)}`);
+      met.push(three); have.push(three[Math.floor(random() * 3)]);
+    }
+  }
+});
+
 test('closing the page at the gifts brings back the same ones, and a gift is only given once', () => {
   const ls = memoryStorage(), open = () => { const store = openStore(ls); return openProgress(store.player(store.active())); }, me = open();
   me.start(planMaze({ choices: 15, random: seeded(2) }));
