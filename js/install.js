@@ -32,6 +32,13 @@ globalThis.addEventListener?.('beforeinstallprompt', e => { e.preventDefault(); 
 globalThis.addEventListener?.('appinstalled', () => { kept = null; changed(); });
 const env = () => ({ ua: navigator.userAgent, touch: navigator.maxTouchPoints || 0, prompt: kept, standalone: matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches || navigator.standalone === true });
 
+// On the Home Screen it's an app, so two fingers or a double tap don't zoom it. In a browser they still can. The rest is in index.html.
+if (globalThis.matchMedia && env().standalone) {
+  document.querySelector('meta[name=viewport]').content += ',maximum-scale=1,user-scalable=no';
+  document.documentElement.classList.add('app');
+  for (const e of ['gesturestart', 'gesturechange']) addEventListener(e, g => g.preventDefault(), { passive: false });
+}
+
 /** Shows the suggestion while it can be done. "Not now" puts it away on this device for good, and it stays on the Players page.
     page: opens a page of js/linkpage.js. along(): buttons for whoever has played here, since the game on the Home Screen starts out empty. */
 export function suggestHome(store, page, along) {
