@@ -31,7 +31,8 @@ export const RECORD_VERSION = 1;
 export const SYNCED_KEYS = ['home', 'atlas', 'gifts', 'stickers', 'words', 'level', 'memory', 'tally'];
 //   run, traps, lately   the maze this device is in, and how it's going
 //   maps                 from before maps were packed small, and only if one can't be
-export const LOCAL_KEYS = ['run', 'traps', 'lately', 'maps'];
+//   link, syncBase       this device's side of syncing (js/linked.js)
+export const LOCAL_KEYS = ['run', 'traps', 'lately', 'maps', 'link', 'syncBase'];
 
 const RESTING = 40, LAST = 50;                           // as many as js/clue.js and js/tally.js keep
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), arr = v => (Array.isArray(v) ? v : []);

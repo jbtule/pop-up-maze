@@ -2,49 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handle, MAX_BYTES, networkOf, looksRandom, NET_PER_MINUTE, PART } from '../sync/src/api.js';
-import { Profile, memoryStore, Limiter, memoryLimiterStore, NEW_PER_NETWORK, NEW_PER_DAY, Space, memorySpaceStore, BLOCK, SPACE_BYTES, KEEP_DAYS } from '../sync/src/profile.js';
+import { Profile, Limiter, NEW_PER_NETWORK, NEW_PER_DAY, Space, BLOCK, SPACE_BYTES, KEEP_DAYS } from '../sync/src/profile.js';
 import { newKey, keysFor, seal, unseal, linkFor, keyFromLink, isKey, toB64url } from '../js/seal.js';
+import { SITE, HOST, TOKEN, fakeStorage, expire, service } from './fake-service.js';
+import { SYNC_URL } from '../js/sync.js';
 
 const BIG = Array.from({ length: 60 }, () => toB64url(crypto.getRandomValues(new Uint8Array(750))));   // about 45 KB sealed, like years of play
-const SITE = 'https://tools.tuley.name';
-const HOST = 'https://pop-up-maze-sync.asset-data.stream';
-const TOKEN = 'T'.repeat(43);
-// A Durable Object's storage, for its alarm: set, read, and cleared when it goes off (expire).
-const fakeStorage = (sql) => ({ sql, at: null, async setAlarm(t) { this.at = t; }, async getAlarm() { return this.at; } });
-async function expire(profile) {
-  if (profile.storage) profile.storage.at = null;
-  const now = profile.now;
-  profile.now = () => Date.now() + (KEEP_DAYS + 1) * 86400000;
-  try { await profile.alarm(); } finally { profile.now = now; }
-}
-function service() {
-  const profiles = new Map(), limiters = new Map(), space = new Space({ store: memorySpaceStore() });
-  const alarmAt = (id) => profiles.get(id).storage.at;
-  const env = {
-    PROFILE: {
-      idFromName: (name) => name,
-      get: (id) => {
-        if (!profiles.has(id)) profiles.set(id, new Profile({ name: id, store: memoryStore(), storage: fakeStorage() }, env));
-        return { fetch: (req) => profiles.get(id).fetch(req) };
-      }
-    },
-    SPACE: { idFromName: (name) => name, get: () => ({ fetch: (url, init) => space.fetch(new Request(url, init)) }) },
-    LIMITER: {
-      idFromName: (name) => name,
-      get: (id) => {
-        if (!limiters.has(id)) limiters.set(id, new Limiter({ store: memoryLimiterStore() }));
-        return { fetch: (url, init) => limiters.get(id).fetch(new Request(url, init)) };
-      }
-    }
-  };
-  // Every request counted, for checking how few a sync sends.
-  const log = [];
-  const call = (path, init = {}) => {
-    log.push((init.method || 'GET') + ' ' + path);
-    return handle(new Request(HOST + path, { ...init, headers: { origin: SITE, 'x-write-token': TOKEN, ...init.headers } }), env);
-  };
-  return { call, profiles, limiters, space, alarmAt, log, env };
-}
 const put = (call, lookup, base, body, token = TOKEN, ip) =>
   call(`/v1/p/${lookup}`, { method: 'PUT', headers: { 'x-base-version': String(base), 'x-write-token': token, ...(ip ? { 'cf-connecting-ip': ip } : {}) }, body });
 const get = (call, lookup, token = TOKEN, more = {}) => call(`/v1/p/${lookup}`, { headers: { 'x-write-token': token, ...more } });
@@ -213,6 +176,7 @@ test('wrangler.jsonc matches: its own name and domain, not on workers.dev, NET_L
   const w = JSON.parse(text);
   assert.equal(w.name, 'pop-up-maze-sync');
   assert.equal(w.workers_dev, false);
+  assert.equal(SYNC_URL, HOST);
   // No routes: the custom domain is attached once in the dashboard (the CI token has no zone role).
   assert.equal(w.routes, undefined, 'deploys never touch routes');
   assert.equal(w.ratelimits[0].simple.limit, NET_PER_MINUTE);

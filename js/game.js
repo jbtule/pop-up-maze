@@ -20,6 +20,8 @@ import { towers } from './towers.js';
 import { offerShare, pictureOfMap } from './share.js';
 import { openBook, fly, stickersFor } from './book.js';
 import { openProgress } from './progress.js';
+import { openLinks } from './linked.js';
+import { SYNC_URL } from './sync.js';
 import { trinket, inkTrinket } from './trinket.js';
 import { warm } from './warm.js';
 import { drawCard } from './card.js';
@@ -353,7 +355,7 @@ function onward() {
 }
 const home = harder => { hush(); me.finish(harder); $('tower').hidden = true; dropRoom(now); now = null; if (!calm) sfx.unfold(); moving = me.gifts.length === 1; welcome(false);
   if (moving) { speak(lineFor('cottage'), 1500); setTimeout(() => { if (!calm) sfx.unfold(); }, 1400); }
-  moving = false;
+  moving = false; links.sync();
 };
 $('same').onclick = () => home(false);
 $('harder').onclick = () => home(true);
@@ -367,10 +369,22 @@ const showStart = startScreen(store, id => {
 }, leave);
 function outside(scene) { place = scene; $('game').classList.toggle('home', !!scene); size(); }
 function welcome(who) { outside(hill); showStart(who); if (!moving) check(); }
+// Players who are linked with another device sync when the game opens, when it's back after a while, and after each maze: only
+// on the hill, since a game that's going would save over what came.
+const onHill = () => place === hill && !moving && !$('start').hidden && ['book', 'tower'].every(i => $(i).hidden);
+const links = openLinks(store, {
+  may: id => id !== store.active() || onHill(), url: serviceAt(),
+  changed(id) { if (id !== store.active()) return; me = openProgress(store.player(id)); hill.dress(me, false); cottage.dress(me); showStart.again(); },
+});
+function serviceAt() {                                   // ?sync=http://localhost:8787 tries a sync service on this computer
+  const other = asked.get('sync'); return other && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? other : SYNC_URL;
+}
 hill.ready.catch(e => console.error(e)).then(() => { if (place === hill) hill.open(calm); });
 welcome(!chosen);
 // A new version may load here, on the hill with nothing open over it, and nowhere else. Everything is saved by then.
 watch(() => (place === hill && !moving && !$('start').hidden && ['players', 'about', 'book', 'tower'].every(i => $(i).hidden) ? { chosen: $('who').hidden } : null));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && onHill()) links.due(); });
+ready.then(() => links.sync());
 ready.then(() => wait(3000)).then(() => saveVoice(me.level)); // once the graphics are ready, so it doesn't slow them down
 async function leave() {                                  // down the hill and in at the gate
   if (!place || $('start').hidden) return;
@@ -419,7 +433,7 @@ gl.domElement.addEventListener('pointermove', e => { if (e.pointerId === finger)
 for (const end of ['pointerup', 'pointercancel']) gl.domElement.addEventListener(end, e => { if (e.pointerId !== finger) return; finger = null; if (hoard.up()) sfx.tapped('gem'); });
 function play() { dropRoom(now); now = null; drop(hall); hall = null; $('clue').textContent = ''; say(me.run ? 'Unfolding your labyrinth' : 'Unfolding the labyrinth'); fresh = true; begin(); }
 // Only while they're choosing: everything is saved, so whoever plays next can start from here.
-$('rest').onclick = () => { if (busy) return; busy = true; resting(false); hush(); $('paths').innerHTML = ''; sfx.unfold(); welcome(false); };
+$('rest').onclick = () => { if (busy) return; busy = true; resting(false); hush(); $('paths').innerHTML = ''; sfx.unfold(); welcome(false); links.due(); };
 
 /* ---- touch, mouse, keys. The pointer changes the same way over every path ---- */
 const ray = new T.Raycaster();

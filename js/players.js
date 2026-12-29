@@ -12,8 +12,11 @@ export function startScreen(store, pick, play) {
   const label = (p, i) => p.name || `Player ${i + 1}`;
 
   function hill(id) {
-    const all = store.profiles(), i = all.findIndex(p => p.id === id), p = all[i];
     $('who').hidden = true; pick(id);
+    buttons(id);
+  }
+  function buttons(id) {
+    const all = store.profiles(), i = all.findIndex(p => p.id === id), p = all[i];
     $('go').textContent = store.player(id).get('run') ? 'Keep going' : 'Go'; $('go').hidden = false;
     $('in').hidden = !store.player(id).get('gifts', []).length; $('me').hidden = false; $('me').lastChild.textContent = all.length > 1 || p.name ? label(p, i) : 'Players'; $('me').firstChild.style.background = p.color;
   }
@@ -60,5 +63,7 @@ export function startScreen(store, pick, play) {
   function note() { $('offline').textContent = offlineNote(); if (!$('players').hidden) setTimeout(note, 1000); }
   $('add').onclick = () => list(store.add(''));
   $('done').onclick = () => { $('players').hidden = true; show(true); };
+  /** Something new was synced for whoever's hill is showing. */
+  show.again = () => { if ($('who').hidden) buttons(store.active()); };
   return show;
 }
