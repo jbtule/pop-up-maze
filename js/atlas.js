@@ -40,7 +40,7 @@ function reader(text) {
 
 // As they are in every saved map. Add to the end of GEMS only (up to 32).
 const GEMS = ['red gem', 'blue gem', 'big gem', 'red egg', 'big egg', 'dragon egg', 'red cup', 'little cup', 'gold cup', 'old coin', 'big coin',
-  'gold coin', 'red ring', 'gold ring', 'moon ring', 'black wand', 'star wand', 'magic wand', 'gold crown', 'star crown', 'lost crown'];
+  'gold coin', 'red ring', 'gold ring', 'moon ring', 'black wand', 'star wand', 'magic wand', 'gold crown', 'star crown', 'lost crown', 'red fish', 'big fish', 'gold fish'];
 const SIZES = [[31, 15], [37, 20]];                      // cells along a side, rooms
 const PORTS = { ll: [-3, 3], lu: [-3, 4], ru: [3, 4], rl: [3, 3] }, FANS = [['ll', 'lu', 'rl'], ['ll', 'ru', 'rl'], ['ll', 'lu', 'ru', 'rl']];
 const key = (a, b) => (a < b ? `${a},${b}` : `${b},${a}`);

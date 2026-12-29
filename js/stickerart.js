@@ -17,6 +17,7 @@ const GEM = {
   coin: c => dot(0, 0, 15, c) + `<circle r="8" fill="none" stroke="${INK}" stroke-width="2.4"/>`,
   ring: c => `<circle cy="5" r="10" fill="none" stroke="${INK}" stroke-width="9"/><circle cy="5" r="10" fill="none" stroke="${GOLD}" stroke-width="4"/>` + shape('M-6 -11L0 -18L6 -11L0 -4Z', c),
   wand: c => shape('M-13 13L-9 17L8 -3L4 -7Z', c) + starAt(7, -8, 10, '#fff1b8'),
+  fish: c => shape('M6 0L17 -10V10Z', c) + shape('M-17 0Q-5 -15 9 0Q-5 15 -17 0Z', c) + `<circle cx="-8" cy="-2" r="2" fill="${INK}"/>`,
   crown: c => shape('M-15 13V-9L-7 0L0 -14L7 0L15 -9V13Z', c),
 };
 const many = kind => TREASURES.filter(t => kindOf(t) === kind).map((t, i) => `<g transform="translate(${[60, 40, 80][i]} ${[42, 76, 76][i]})">${GEM[kind](colorOf(t))}</g>`).join('');
@@ -32,7 +33,7 @@ const ART = {
   star: ['#4a3f96', () => starAt(60, 62, 38)],
   traps: ['#ffdf9a', () => shape(heart, '#e8574a') + `<g transform="rotate(-24 60 62)">${shape('M40 54H80V70H40Z', '#fbe3bd')}${[52, 60, 68].map(x => `<circle cx="${x}" cy="62" r="1.8" fill="${INK}"/>`).join('')}</g>`],
   gem: ['#cfe3ff', () => many('gem')], egg: ['#d6efc4', () => many('egg')], cup: ['#ffe3b0', () => many('cup')], coin: ['#bfe6e2', () => many('coin')],
-  ring: ['#f7cfe0', () => many('ring')], wand: ['#c9c2f2', () => many('wand')], crown: ['#f5b9a8', () => many('crown')],
+  ring: ['#f7cfe0', () => many('ring')], wand: ['#c9c2f2', () => many('wand')], fish: ['#a8dcec', () => many('fish')], crown: ['#f5b9a8', () => many('crown')],
   forever1: ['#6a5fc4', () => `<g transform="translate(35.4 19) scale(1.64)">${towerArt(INFINITY, INK, 1.8)}</g>`], ...Object.fromEntries([[5, '#f3a78f'], [10, '#a9b8f0'], [25, '#d9a7e6']].map(([n, c]) => ['forever' + n, [c, () => forever(n)]])),
   hard2: ['#ffd98f', () => tower(2)], hard3: ['#f3a78f', () => tower(3)], hard4: ['#8fd0f0', () => tower(4)],
 };

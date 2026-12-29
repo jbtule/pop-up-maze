@@ -138,7 +138,8 @@ choices looked good on a map, but too small for a small screen without zoom).
 | 4 Coins | old coin, big coin, gold coin | a big chest |
 | 5 Rings | red ring, gold ring, moon ring | a little tree with branches |
 | 6 Wands | black wand, star wand, magic wand | a rack that hums |
-| 7 Crowns | gold crown, star crown, the lost crown | a pillow on a stand, in the middle |
+| 7 Fish | red fish, big fish, gold fish | a bowl, whose sign says "a bowl for a cat" |
+| 8 Crowns | gold crown, star crown, the lost crown | a pillow on a stand, in the middle |
 
 The lost crown is the last treasure, and the final goal: it only turns up once they have all the others.
 
@@ -183,7 +184,7 @@ names in `.svg` are the drawings themselves, to reuse shapes and colors from (th
 
 Inside the cottage (`js/cottage.js`), one room seen from the front like a dollhouse. On a tall screen it's wider than the view, and slides:
 - **Treasure places** (one of each, ever) have **fixed spots** and can't be moved: a row on a low step along the wall with
-  the crowns in the middle, cups and eggs up on the left, wands over the fire. Before it's owned, a spot shows only a soft
+  the crowns in the middle, cups and eggs up on the left, wands over the fire, the fish bowl beside it. Before it's owned, a spot shows only a soft
   shadow of its shape. Treasure with no place yet sits in a pile on the floor.
 - **Decorations** are free-form: as many as they like, anywhere, moved any time. A clock, a bell, a star, a moon, a flag or a fan can hang on
   the wall; anything else drops to the floor. Small things (a vase, a candle) can stand on a table, a desk, the mantel or the windowsill,
@@ -249,7 +250,7 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
   down (the owl doesn't), and the fox is red with a white face (the cat is orange).
 - **Stickers** (`js/stickers.js`, pictures in `js/stickerart.js`) are on the book's other page: the ones they have in full color, the rest
   as faint outlines with the name underneath, to read. The first map, and 5, 10 and 25; a gold star; all three of a kind
-  of treasure, seven of those; finishing at each harder level; and finishing after three or more wrong paths. Never taken away.
+  of treasure, eight of those; finishing at each harder level; and finishing after three or more wrong paths. Never taken away.
 - New stickers go on the finished map's card. She cheers, but **never says their names**. One that's earned when a trap sends
   treasure home waits in the book, which sparkles on its stand until it's opened.
 - **Sharing** (`js/share.js`): a finished map, from its card or the book, or a sticker, tapped in the book, as a picture to send to

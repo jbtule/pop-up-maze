@@ -4,7 +4,7 @@ import { mesh, cream } from './paper.js';
 
 const COLOR = { red: '#e2453c', blue: '#4391e6', big: '#9a62dc', dragon: '#3fa56d', little: '#62c4bd', gold: '#f4bd38', old: '#b27a45', moon: '#dfe6ff', black: '#37314f', star: '#ffd95e', magic: '#c46bea', lost: '#c9d6ff' };
 const split = name => name.split(' ');
-export const colorOf = name => { const [how, what] = split(name); return how === 'big' ? { gem: COLOR.big, egg: '#f0b9c8', coin: COLOR.gold }[what] : COLOR[how]; };
+export const colorOf = name => { const [how, what] = split(name); return how === 'big' ? { gem: COLOR.big, egg: '#f0b9c8', coin: COLOR.gold, fish: '#f08a34' }[what] : COLOR[how]; };
 const star = r => { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, d = i % 2 ? r * .45 : r; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * d, Math.cos(a) * d); } return new T.ExtrudeGeometry(s, { depth: .08, bevelEnabled: false }); };
 
 /** About as big as the prototype's gem. "Big" and "little" ones really are. */
@@ -22,6 +22,12 @@ export function trinket(name) {
   if (what === 'coin') { const c = put(new T.CylinderGeometry(.4, .4, .09, 24), m()); c.rotation.x = Math.PI / 2; put(star(.22), m(how === 'old' ? '#7d5330' : '#fff0b0'), 0, 0, -.04).scale.z = 1.9; }
   if (what === 'ring') { put(new T.TorusGeometry(.3, .06, 8, 24), m(gold)); if (how === 'moon') { const s = new T.Shape(); s.absarc(0, 0, .2, .6, 5.7, false); s.absarc(.1, 0, .15, 5.4, .9, true); put(new T.ExtrudeGeometry(s, { depth: .08, bevelEnabled: false }), m(), 0, .46, -.04); } else put(new T.OctahedronGeometry(.16), m(how === 'gold' ? '#fff0b0' : color), 0, .4, 0); }
   if (what === 'wand') { const w = new T.Group(); g.add(w); w.rotation.z = -.5; mesh(new T.CylinderGeometry(.045, .06, .95, 8), m(how === 'star' ? '#f7f0ff' : color), w, 0, -.12, 0); if (how === 'black') mesh(new T.CylinderGeometry(.065, .065, .14, 8), cream, w, 0, .34, 0); else mesh(star(how === 'magic' ? .2 : .27), m(COLOR.star), w, 0, .42, -.04); if (how === 'magic') for (const [x, y] of [[-.24, .6], [.26, .55], [.22, .2]]) mesh(new T.OctahedronGeometry(.06), m('#ffe6ff'), w, x, y, 0); }
+  if (what === 'fish') {
+    put(new T.SphereGeometry(.4, 18, 12), m(color, false)).scale.set(1, .66, .42);
+    const fin = pts => new T.ExtrudeGeometry(new T.Shape(pts.map(p => new T.Vector2(...p))), { depth: .07, bevelEnabled: false }), pale = how === 'big' ? '#ffc27a' : how === 'red' ? '#ff8d7a' : '#fff0b0';
+    put(fin([[.3, 0], [.68, .3], [.6, 0], [.68, -.3]]), m(pale), 0, 0, -.035); put(fin([[-.16, .2], [.06, .42], [.22, .16]]), m(pale), 0, 0, -.035); put(fin([[-.08, -.2], [.08, -.38], [.16, -.18]]), m(pale), 0, 0, -.035);
+    for (const z of [-1, 1]) { put(new T.SphereGeometry(.07, 10, 8), cream, -.22, .06, z * .115); put(new T.SphereGeometry(.036, 8, 6), m('#1c2036'), -.235, .06, z * .17); }
+  }
   if (what === 'crown') {
     const c = how === 'lost' ? COLOR.lost : gold; put(new T.CylinderGeometry(.38, .34, .2, 10, 1, true), m(c), 0, -.18, 0);
     for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5, x = Math.sin(a) * .37, z = Math.cos(a) * .37; put(new T.ConeGeometry(.13, .4, 4), m(c), x, .08, z); if (how === 'star') put(star(.12), m('#fff3bd'), x, .36, z).rotation.y = a; else put(new T.OctahedronGeometry(.065), m(how === 'lost' ? COLOR.magic : COLOR.red), x, .33, z); }
@@ -40,6 +46,7 @@ export function inkTrinket(g, name) {
   if (what === 'coin') { round(0, 0, .85); g.beginPath(); g.arc(0, 0, .5, 0, 7); g.stroke(); }
   if (what === 'ring') { g.lineWidth = .5; g.beginPath(); g.arc(0, .25, .55, 0, 7); g.stroke(); g.lineWidth = .24; g.strokeStyle = COLOR.gold; g.stroke(); g.lineWidth = .16; g.strokeStyle = '#3f2614'; round(0, -.55, .32); }
   if (what === 'wand') { shape([[-.75, .8], [-.55, .95], [.4, -.35], [.2, -.5]]); g.fillStyle = how === 'black' ? '#fff6de' : COLOR.star; round(.42, -.55, .34); }
+  if (what === 'fish') { shape([[.3, 0], [.95, -.55], [.95, .55]]); round(-.2, 0, .72, .48); g.fillStyle = '#3f2614'; g.beginPath(); g.arc(-.5, -.08, .09, 0, 7); g.fill(); }
   if (what === 'crown') shape([[-.85, .65], [-.9, -.55], [-.4, -.05], [0, -.8], [.4, -.05], [.9, -.55], [.85, .65]]);
 }
 

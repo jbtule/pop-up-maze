@@ -17,7 +17,7 @@ import { dragon } from './dragon.js';
 import * as tower from './tower.js';
 import * as cottage from './cottage.js';
 import * as hoard from './hoard.js';
-import { PLACES } from './gifts.js';
+import { PLACES, many } from './gifts.js';
 import { towerButton, towers } from './towers.js';
 import { insideOf } from './infinity.js';
 import { offerShare, pictureOfMap } from './share.js';
@@ -454,7 +454,7 @@ async function lookIn(kind) {
   if (place !== cottage || !me.home.some(t => t.endsWith(' ' + kind))) return;
   const fade = (f, secs) => calm || during(secs, k => { gl.domElement.style.opacity = f(k); });
   $('inside').hidden = true; await fade(k => 1 - k, .25);
-  $('kind').textContent = PLACES[kind]; $('tally').replaceChildren(...hoard.countOf(me.home, kind).map(({ name, n }) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = n; li.append(b, ' ' + name + (n > 1 ? 's' : '')); return li; }));
+  $('kind').textContent = PLACES[kind]; $('tally').replaceChildren(...hoard.countOf(me.home, kind).map(({ name, n }) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = n; li.append(b, ' ' + (n > 1 ? many(name) : name)); return li; }));
   outside(hoard); hoard.open(me.home, kind, calm, v => sfx.clink(kind, Math.min(1, v / 20))); $('hoard').hidden = false; fade(k => k, .25);
 }
 $('back').onclick = async () => { $('hoard').hidden = true; sfx.unfold(); outside(cottage); $('inside').hidden = false; if (!calm) during(.25, k => { gl.domElement.style.opacity = k; }); };

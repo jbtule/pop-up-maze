@@ -35,6 +35,7 @@ const DRAW = {
   chest: () => [240, 170, `<path d="M26 60H214V96H26Z" fill="#3a2418"/><path d="M22 66Q22 10 70 10H170Q218 10 218 66Z" fill="${wood}"/><path d="M30 64Q32 22 72 20H168Q208 22 210 64Z" fill="#3a2418" ${none}/><path d="M14 92H226V164H14Z" fill="#a9764d"/><path d="M44 92H62V164H44ZM178 92H196V164H178Z" fill="#f4bd38"/><path d="M104 92H136V122Q120 134 104 122Z" fill="#f4bd38"/><path d="M116 104H124V116H116Z" fill="${dark}" ${none}/>`],
   tree: () => [210, 220, `<path d="M58 214Q60 194 105 194Q150 194 152 214Z" fill="${dark}"/><g fill="none" stroke="#fffaf4" stroke-width="20"><path d="M105 200V60M105 150Q50 148 38 92M105 130Q164 128 174 76M105 90Q74 84 70 40M105 74Q134 66 138 28"/></g><g fill="none" stroke="#a9764d" stroke-width="12"><path d="M105 200V60M105 150Q50 148 38 92M105 130Q164 128 174 76M105 90Q74 84 70 40M105 74Q134 66 138 28"/></g>`],
   rack: () => [230, 170, `<path d="M18 164V30H36V164ZM194 164V30H212V164Z" fill="${dark}"/><path d="M8 116H222V136H8Z" fill="${wood}"/><path d="M8 44H222V60H8Z" fill="${wood}"/><path d="M56 36Q56 60 70 60M108 36Q108 60 122 60M160 36Q160 60 174 60" fill="none" stroke="#f4bd38" stroke-width="7"/>`],
+  bowl: () => [200, 92, `<path d="M6 30Q14 88 40 88H160Q186 88 194 30Z" fill="#4f86cc"/><ellipse cx="100" cy="30" rx="94" ry="24" fill="#6fa3e0"/><ellipse cx="100" cy="31" rx="80" ry="17" fill="#28497c" ${none}/><g fill="${pale}" ${none}><ellipse cx="100" cy="76" rx="9" ry="7"/><circle cx="87" cy="67" r="4.2"/><circle cx="96" cy="62" r="4.2"/><circle cx="106" cy="62" r="4.2"/><circle cx="114" cy="68" r="4.2"/></g>`],
   pillow: () => [220, 170, `<path d="M84 96H136L146 164H74Z" fill="${wood}"/><path d="M58 154H162V166H58Z" fill="${dark}"/><path d="M16 52Q110 34 204 52Q212 76 200 102Q110 116 20 102Q8 76 16 52Z" fill="#8b5fb0"/><path d="M20 90Q110 104 200 90L200 102Q110 116 20 102Z" fill="#6a4391" ${none}/><circle cx="18" cy="54" r="9" fill="#f4bd38"/><circle cx="202" cy="54" r="9" fill="#f4bd38"/><circle cx="20" cy="102" r="9" fill="#f4bd38"/><circle cx="200" cy="102" r="9" fill="#f4bd38"/>`],
 };
 /* Pieces that move by themselves for a moment when it's tapped, over the picture: [name, x, y, width, height, the spot it turns about, svg]. */
@@ -49,12 +50,12 @@ const PARTS = {
 /** The harp's strings, longest first: x, top and bottom. */
 export const STRINGS = [[52, 34, 194], [66, 44, 182], [80, 46, 168], [94, 44, 153], [108, 40, 136], [122, 34, 114]];
 /** Where each treasure goes on its place: the middle of its foot, in the place's own page, first found first. */
-export const SPOTS = { case: [[62, 108], [125, 108], [188, 108]], nest: [[58, 80], [108, 88], [184, 82]], shelf: [[62, 76], [125, 76], [188, 76]], chest: [[72, 92], [120, 92], [168, 92]], tree: [[38, 98], [104, 52], [174, 82]], rack: [[63, 118], [115, 118], [167, 118]], pillow: [[62, 60], [110, 56], [158, 60]] };
+export const SPOTS = { case: [[62, 108], [125, 108], [188, 108]], nest: [[58, 80], [108, 88], [184, 82]], shelf: [[62, 76], [125, 76], [188, 76]], chest: [[72, 92], [120, 92], [168, 92]], tree: [[38, 98], [104, 52], [174, 82]], rack: [[63, 118], [115, 118], [167, 118]], pillow: [[62, 60], [110, 56], [158, 60]], bowl: [[52, 42], [100, 30], [148, 42]] };
 
 const SIZE = { big: 1.3, little: .72 };
 /** A gift by its sign: { what, w, h, svg, size }. size: how big it stands next to others. */
 export function thing(sign) {
-  const words = sign.split(' '), how = words[1], boxed = words.includes('box'), what = words.findLast(w => DRAW[w] || ART[w]);
+  const words = sign.split(' for ')[0].split(' '), how = words[1], boxed = words.includes('box'), what = words.findLast(w => DRAW[w] || ART[w]);
   if (ART[what]) {
     const box = boxed ? `<path d="M22 112H158V176H22Z" fill="#c9965c"/><path d="M22 112L4 96L34 92L50 112ZM158 112L176 96L146 92L130 112Z" fill="#d9ad78"/><path d="M80 112H100V140H80Z" fill="#fff6de" opacity=".7" ${none}/>` : '';
     return { what, w: 180, h: 178, size: SIZE[how] ?? 1, svg: `<g stroke="#fffaf4" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">${ART[what]}${box}</g>` };
