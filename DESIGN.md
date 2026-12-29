@@ -166,6 +166,7 @@ has its own.
   together, whichever path is right.
 - **No "Undo Typing".** iOS takes a good swing of the device for its shake to undo, and asks about the last name typed, over the game. So the
   game puts typed letters in itself (`js/typing.js`), and iOS has nothing to undo.
+- **No zooming on the Home Screen,** by two fingers or a double tap. In a browser they still zoom.
 - **The view gives nothing away.** The labyrinth seen from the hill is scenery, not the maze about to be
   played.
 
