@@ -42,7 +42,7 @@ export const ROYAL = [
   'I have decided this is my palace now. You may stay.',
   'You may pet me once. Twice. Fine, one more.',
   'In my palace, every day is bagel day.',
-  'Sir Beninard talks about fish. I talk about bagels. We both nod.',
+  'Sir Beninard talks about fish. I talk about bagels.',
   "I'm not bossy. I'm royal.",
   'Someone sat on my pillow. It was me. Carry on.',
   'I would like my breakfast now, please. Toasted.',

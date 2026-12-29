@@ -40,7 +40,7 @@ export const LINES = {
 /** Lines the voice should say differently from how they're written. */
 export const SAY_AS = {
   "I'm Sir Beninard. You may call me when there is fish.": "I'm Sir Benninard. You may call me when there is fish.",   // BEN-in-ard
-  'Sir Beninard talks about fish. I talk about bagels. We both nod.': 'Sir Benninard talks about fish. I talk about bagels. We both nod.',
+  'Sir Beninard talks about fish. I talk about bagels.': 'Sir Benninard talks about fish. I talk about bagels.',
   'Yes, you read it!': 'Yes, you red it!',
 };
 const last = {};
