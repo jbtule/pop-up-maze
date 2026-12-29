@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CLUES, allSentences, chooseClue, newMemory, onlyLiked, rest } from '../js/clue.js';
 import { TREASURES, pickTreasure, nowFound } from '../js/treasure.js';
-import { levelOf, wordsOf, CLASS, LEVELS } from '../js/words.js';
+import { levelOf, wordsOf, CLASS, INFINITY, LEVELS, NEW } from '../js/words.js';
 import { drawChoices, seeded } from '../js/maze.js';
 
 const T = `(${TREASURES.join('|')})`;
@@ -47,7 +47,7 @@ function play(level, mazes, look) {
 }
 
 test('every clue uses only its level\'s words, and no two are the same', () => {
-  for (const c of CLUES) { assert.ok(levelOf(c.text) <= c.level, c.text); assert.ok(c.level <= 4, c.text); }
+  for (const c of CLUES) { assert.ok(levelOf(c.text) <= c.level, c.text); assert.ok(c.level <= 4 || (c.level > INFINITY && wordsOf(c.text).some(w => NEW.includes(w))), c.text); }
   assert.equal(new Set(CLUES.map(c => c.text)).size, CLUES.length);
   for (const c of CLUES.filter(c => c.level === 1)) assert.ok(!c.bad && c.sentences.length === 1 && wordsOf(c.text).length <= 7, c.text);
   const nouns = TREASURES.map(t => t.split(' ')[1]);
@@ -55,12 +55,13 @@ test('every clue uses only its level\'s words, and no two are the same', () => {
 });
 
 const sentences = allSentences();
-for (const level of [1, 2, 3, 4, 5]) test(`level ${level}: clues fit, and nothing but reading helps`, () => {
+for (const level of [1, 2, 3, 4, INFINITY, INFINITY + 1, INFINITY + 4, INFINITY + NEW.length]) test(`level ${level}: clues fit, and nothing but reading helps`, () => {
   const seen = {}, count = (k, won, chance) => { const s = seen[k] ??= [0, 0, 0]; s[0]++; s[1] += won; s[2] += chance; };
   const kinds = {}, order = [0, 0], long = [0, 0]; let last = '', repeats = 0, rooms = 0, were = [];
   play(level, 1500, (c, d, memory, treasure) => {
     const r = read(c.text, c.items), gem = d.treasure >= 0, want = gem ? [d.right, d.treasure].sort() : [d.right];
     assert.deepEqual(r.go, want, `${c.text} | ${c.items}`);
+    if (gem) for (const t of c.items) assert.ok(!NEW.some(w => t.split(' ').includes(w)), 'nothing new beside a treasure');
     assert.deepEqual(r.gems, gem ? [[d.treasure, treasure]] : []);
     assert.ok(new Set(r.named).size < d.exits, 'at least one path is not mentioned');
     // What was right lately isn't there at all, so nothing can be ruled out by remembering
@@ -92,7 +93,7 @@ for (const level of [1, 2, 3, 4, 5]) test(`level ${level}: clues fit, and nothin
 test('the class words get used, and no word waits for nothing', () => {
   const used = new Set([...sentences].flatMap(wordsOf)), missing = CLASS.filter(w => !used.has(w));
   assert.ok(CLASS.length === 35 && missing.length <= 10, `missing: ${missing}`);
-  assert.deepEqual(LEVELS.flat().filter(w => !used.has(w) && !CLASS.includes(w)), []);
+  assert.deepEqual([...LEVELS.flat(), ...NEW].filter(w => !used.has(w) && !CLASS.includes(w)), []);
   console.log(`class words not in a clue yet: ${missing.join(' ')} | ${sentences.size} sentences to record`);
 });
 
@@ -141,4 +142,16 @@ test('a path is only liked when the clue says we like that very thing, so it is 
   let like = 0;
   for (const c of CLUES) { assert.ok(!onlyLiked(c.text, c.good), c.text); if (c.kind === 'like') { like++; assert.ok(onlyLiked(c.text, c.bad), c.text); } }
   assert.ok(like > 100);
+});
+
+test('each new word turns up in nearly every maze, and is sometimes the way and sometimes not', () => {
+  NEW.forEach((w, i) => {
+    let mazes = new Set(), right = 0, wrong = 0; const random = seeded(i + 5), memory = newMemory();
+    for (let m = 0; m < 150; m++) for (const d of drawChoices(15, 4, random)) {
+      const c = chooseClue(INFINITY + 1 + i, Array.from({ length: d.exits }, (_, j) => ({ right: j === d.right, treasure: j === d.treasure })), memory, random);
+      rest(memory, c.text); c.items.forEach((t, j) => { if (t.split(' ').includes(w)) { mazes.add(m); if (j === d.right) right++; else wrong++; } });
+    }
+    console.log(`${w}: in ${Math.round(mazes.size / 1.5)}% of mazes, ${((right + wrong) / 150).toFixed(1)} times each, right ${Math.round(100 * right / (right + wrong))}%`);
+    assert.ok(mazes.size > 135, w); assert.ok(right > 20 && wrong > right, w);
+  });
 });

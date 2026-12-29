@@ -7,16 +7,17 @@
 //   Level 2  longer, and also names a place that isn't the way: "The pig said to go up."
 //   Level 3  warnings and traps
 //   Level 4  the longest: "The cat is a trap. The dog is not."
+//   After that, the same clues with new things in them, one at a time (NEW in js/words.js)
 //
 // A clue is made of whole sentences. SENTENCES has every one the game can say, so each can be recorded.
-import { levelOf, wordsOf } from './words.js';
+import { INFINITY, levelOf, wordsOf } from './words.js';
 import { TREASURES } from './treasure.js';
 
-const DOORS = ['red door', 'blue door', 'green door', 'yellow door'], BEASTS = ['cat', 'dog', 'pig', 'frog', 'owl'];
+const DOORS = ['red door', 'blue door', 'green door', 'yellow door', 'black door', 'pink door', 'brown door'], SIZED = ['cat', 'dog', 'pig', 'frog', 'owl'], BEASTS = [...SIZED, 'bat', 'hen', 'fox', 'bug'];
 const WAYS = ['up', 'down'], isWay = t => WAYS.includes(t);
 const beastOf = t => BEASTS.find(b => t.split(' ').includes(b));
 const levelFor = t => levelOf('the ' + t);
-const THINGS = [...DOORS, ...BEASTS, ...WAYS, 'cave', ...BEASTS.flatMap(b => [`${b} in the box`, `big ${b}`, `little ${b}`])];
+const THINGS = [...DOORS, ...BEASTS, ...WAYS, 'cave', ...SIZED.flatMap(b => [`${b} in the box`, `big ${b}`, `little ${b}`])];
 const LONGEST = [7, 10, 13, Infinity];                    // words in an ordinary clue, by level
 const FROM = { said: 2, saw: 2, like: 2, not: 3, bad: 3, trap: 3, 'left out': 4, side: 4 };
 
@@ -101,7 +102,7 @@ export function treasureClue(level, a, b, others, treasure, random = Math.random
 
 /** Every sentence the game can say, for recording. */
 export function allSentences() {
-  const out = new Set(CLUES.flatMap(c => c.sentences)), things = THINGS.filter(t => !t.endsWith('box'));
+  const out = new Set(CLUES.flatMap(c => c.sentences)), things = THINGS.filter(t => !t.endsWith('box') && levelFor(t) <= INFINITY);
   for (const t of things) {
     out.add(say(`or ${to(t)}`));
     if (beastOf(t)) { out.add(say(`the ${t} saw me`)); out.add(say(`my ${t} saw you`)); }
@@ -119,14 +120,15 @@ export function fillRoom(level, count, random = Math.random, boxes = true, latel
   const doors = known.filter(t => t.endsWith('door')), beasts = known.filter(t => BEASTS.includes(t)), items = [];
   const add = t => { if (items.length < count && items.every(i => together(i, t))) items.push(t); };
   // Look-alikes first, so one word is rarely enough
-  const sizes = BEASTS.filter(b => known.includes(`big ${b}`) && known.includes(`little ${b}`)), boxed = known.filter(t => t.endsWith('box')), ways = WAYS.filter(t => known.includes(t)), pairs = [];
+  const sizes = SIZED.filter(b => known.includes(`big ${b}`) && known.includes(`little ${b}`)), boxed = known.filter(t => t.endsWith('box')), ways = WAYS.filter(t => known.includes(t)), pairs = [];
   if (doors.length > 1) pairs.push(...Array(level >= 2 ? 2 : 1).fill(() => shuffle(doors, random).slice(0, 2)));
   if (ways.length > 1) pairs.push(() => ways);
   if (sizes.length) pairs.push(() => { const b = pick(sizes); return [`big ${b}`, `little ${b}`]; });
   if (boxes && boxed.length > 1) pairs.push(() => shuffle(boxed, random).slice(0, 2));
   for (const t of pick(pairs)()) add(t);
   if (count === 4 && random() < .6) for (const t of pick(pairs)()) add(t);
-  const singles = [...beasts, ...beasts, ...doors, ...ways, ...known.filter(t => t === 'cave')];
+  const newest = level > INFINITY ? beasts.filter(t => levelFor(t) === level) : [];   // so a new animal isn't missed. Doors come up plenty
+  const singles = [...beasts, ...beasts, ...Array(5).fill(newest).flat(), ...doors, ...ways, ...known.filter(t => t === 'cave')];
   while (items.length < count) add(pick(singles));
   return shuffle(items, random);
 }
@@ -141,8 +143,8 @@ export function chooseClue(level, exits, memory, random = Math.random, treasure 
   const right = exits.findIndex(e => e.right), gem = exits.findIndex(e => e.treasure), n = exits.length, lately = memory.lately;
   const wasRight = (...things) => { memory.lately = [...lately, ...things].slice(-AGAIN); };
   if (gem >= 0) {
-    // Without boxes: three things and a treasure are plenty to read
-    const items = fillRoom(level, n, random, false, lately), others = items.filter((_, i) => i !== right && i !== gem);
+    // Without boxes or the newest words: three things and a treasure are plenty to read
+    const items = fillRoom(Math.min(level, INFINITY), n, random, false, lately), others = items.filter((_, i) => i !== right && i !== gem);
     memory.form = 'gem'; wasRight(items[right], items[gem]);
     return { text: treasureClue(level, items[right], items[gem], others, treasure, random).join(' '), kind: 'gem', items, treasure };
   }
