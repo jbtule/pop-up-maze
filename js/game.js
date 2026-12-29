@@ -384,9 +384,12 @@ function serviceAt() {                                   // ?sync=http://localho
 }
 hill.ready.catch(e => console.error(e)).then(() => {
   // A tap opens it, like the cover of the book: no device lets a page make a sound before one, and the wind should be blowing.
-  const l = $('loading'), b = l.querySelector('button');
-  l.className = 'ready'; l.querySelector('p').hidden = true; b.textContent = 'Tap to open'; b.hidden = false; b.onclick = null;
-  l.onclick = () => {
+  const l = $('loading'), b = l.querySelector('button'), tip = $('home-tip');
+  l.className = 'ready'; l.querySelector('p').hidden = true; b.textContent = 'Start'; b.hidden = false; b.onclick = null;
+  l.append(tip);                                          // the Home Screen banner is on this screen too, then goes back to the hill's
+  l.onclick = e => {
+    if (tip.contains(e.target) && e.target.id !== 'home-go') return;   // its steps are on a page of the game's, so they open it
+    l.style.clipPath = `inset(${tip.offsetHeight}px 0 0)`; $('start').append(tip);
     l.onclick = null; l.className = 'gone'; $('start').inert = false; setTimeout(() => l.remove(), calm ? 0 : 600);
     if (place === hill) hill.open(calm); if (!calm) sfx.unfold();
   };

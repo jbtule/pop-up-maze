@@ -32,7 +32,7 @@ notes that sink for a wrong one, both before she speaks; a bigger chime for trea
 the slide. Paper flaps and snaps as walls pop up, change or fold flat, and a big sheet for the page turn. All of them come after the choice, or are the same on every path and in every room. All were picked by ear in
 `design/sounds/`, which has the others.
 
-**Tap to open:** once the hill is ready, the loading screen waits for a tap, and then the hill pops up. No device lets a
+**Start:** once the hill is ready, the loading screen shows a **Start** button and waits for a tap, and then the hill pops up. The Home Screen banner is there too. No device lets a
 page make a sound before the first tap, so this is what gets the wind blowing from the start.
 
 **The sound of a place:** soft wind on the hill, its gusts coming and going, and a fire that crackles in the cottage (with no steady whoosh, which sounded like wind) and
