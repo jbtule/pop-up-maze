@@ -84,7 +84,7 @@ scene.add(...PATHS);
   for (let i = 0; i < 13; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, opacity: .9 })); s.position.set((random() - .5) * SIDE * .9, -EYE + .7, -NEAR - (.05 + random() * .9) * SIDE); s.scale.setScalar(1); s.renderOrder = -30; scene.add(s); sway.push([s, 0, i]); } }
 
 /* ---- the cards ---- */
-const DRAGON = [968, 318];                            // over the labyrinth, beside its tower
+const DRAGON = [968, 286];                            // far off, over the back of the labyrinth
 const GATE = 24.1;                                    // just in front of the grass, so all of it shows
 /** Resolves once everything is drawn. */
 export const ready = (async () => {
@@ -96,7 +96,7 @@ export const ready = (async () => {
   spires.forEach((s, i) => { s.visible = i === level - 1; });
   shine(705, 715, GATE - .1, 60, .8);
   await stand('gate', GATE, { x: 705, y: 752, foot: 14 }, .55);
-  flyer = await dragon(23.9, .46); flyer.position.copy(place(...DRAGON, 23.9)); flyer.visible = hatched; scene.add(flyer); hang(flyer, ...DRAGON, 23.9, 52, { pace: 2.6, follow: .8, ease: .3 });
+  flyer = await dragon(52, .3); flyer.position.copy(place(...DRAGON, 52)); flyer.visible = hatched; scene.add(flyer); hang(flyer, ...DRAGON, 52, 44, { pace: 2.6, follow: .8, ease: .3 });
   for (const [x, y, s] of [[548, 800, 1], [705, 812, .9], [885, 795, 1.1], [1015, 775, .9], [1128, 772, .85], [1290, 790, 1]]) await stand('tuft', 23, { x, y, foot: 8, scale: s }, .5 + (x % 7) * .03);
   for (const [x, y] of [[640, 818], [950, 818], [1080, 800], [1220, 812]]) await stand('flower', 22.8, { x, y, foot: 6 }, .7);
   for (const [x, y, s] of [[28, 700, 1], [66, 795, 1.1], [405, 790, 1.1], [-110, 720, 1], [-260, 790, 1.2]]) await stand('tuft', 20, { x, y, foot: 8, scale: s }, .5, near);
@@ -144,7 +144,7 @@ export function tick(dt, calm) {
   walls.scale.y = Math.max(.001, spring((t - .15) / .8));
   if (!calm) for (const [o, by, i] of sway) if (by) o.rotation.z = Math.sin(clock * .7 + i) * by; else o.material.opacity = .65 + Math.sin(clock * 1.6 + i * 2) * .3;
   swing(dt, calm);
-  if (flyer?.visible && !calm) { flyer.position.y += (1 - spring((clock - came - .7) / 1.1)) * 9; flyer.userData.flap(clock, clock > flapped ? Math.max(0, 1 - (clock - flapped) / 1.6) : 0); }
+  if (flyer?.visible && !calm) { flyer.position.y += (1 - spring((clock - came - .7) / 1.1)) * 16; flyer.userData.flap(clock, clock > flapped ? Math.max(0, 1 - (clock - flapped) / 1.6) : 0); }
   puffs.forEach((p, i) => { const k = calm ? (i + 1) / 4 : (clock * .11 + i / 3) % 1; p.position.copy(place(108 + Math.sin(k * 5 + i) * 10 + k * 26, 292 - k * 110, 20.1)); p.scale.setScalar((8 + k * 14) * 20 / F); p.material.opacity = t > 2 ? Math.sin(k * Math.PI) * .5 : 0; });
   cam.position.set(calm ? 0 : Math.sin(clock * .23) * .3, calm ? 0 : Math.sin(clock * .17) * .1, 0);
   const e = zoom * zoom * (3 - 2 * zoom), g = target, k = 1 - e * .9;

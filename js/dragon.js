@@ -44,26 +44,21 @@ export function brokenEgg(stage) {
   return g;
 }
 
-const cream = '#fffaf0', line = `stroke="${cream}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"`;
-const BODY = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="200" viewBox="0 0 240 200">
-<path d="M150 118Q196 128 206 160Q212 184 186 184" fill="none" stroke="${cream}" stroke-width="27" stroke-linecap="round"/><path d="M150 118Q196 128 206 160Q212 184 186 184" fill="none" stroke="${GREEN}" stroke-width="17" stroke-linecap="round"/><path d="M190 168L160 182L190 198Z" fill="${LIME}" ${line}/>
-<g fill="${LIME}" ${line}><path d="M126 84L142 62L146 90Z"/><path d="M146 92L166 76L164 104Z"/><path d="M164 108L186 98L178 122Z"/></g>
-<path d="M100 150Q92 172 100 180H122Q124 168 122 152ZM140 150Q138 172 146 180H168Q168 164 160 146Z" fill="#348a5b" ${line}/>
-<path d="M88 104Q90 78 124 80Q164 86 170 122Q172 158 128 160Q90 158 88 104Z" fill="${GREEN}" ${line}/><path d="M92 112Q92 150 126 156Q104 134 106 104Z" fill="#d9f2b4"/>
-<path d="M52 24L42 4L66 18ZM88 18L98 0L104 26Z" fill="${LIME}" ${line}/>
-<path d="M18 66Q16 40 44 24Q78 8 104 32Q122 54 108 82Q92 106 60 102Q20 98 18 66Z" fill="${GREEN}" ${line}/><path d="M22 72Q20 92 52 98Q72 100 78 86Q60 66 36 66Q24 66 22 72Z" fill="#d9f2b4"/>
-<circle cx="72" cy="50" r="15" fill="#fff"/><circle cx="68" cy="52" r="9" fill="#2a2145"/><circle cx="65" cy="48" r="3.4" fill="#fff"/><circle cx="34" cy="50" r="10" fill="#fff"/><circle cx="32" cy="52" r="6.4" fill="#2a2145"/><circle cx="30" cy="49" r="2.4" fill="#fff"/>
-<circle cx="32" cy="74" r="2.6" fill="#348a5b"/><circle cx="45" cy="73" r="2.6" fill="#348a5b"/><path d="M34 86Q50 94 66 84" fill="none" stroke="#2a6b48" stroke-width="3.5" stroke-linecap="round"/><circle cx="86" cy="72" r="7" fill="#f2a0a8"/></svg>`;
-const WING = `<svg xmlns="http://www.w3.org/2000/svg" width="130" height="120" viewBox="0 0 130 120"><path d="M14 112Q10 60 44 8Q84 6 124 34Q108 40 104 60Q88 58 80 80Q64 76 52 98Q36 96 14 112Z" fill="#8fd6a8" ${line}/><path d="M14 112L44 8M14 112L104 60M14 112L80 80" fill="none" stroke="#4fae7b" stroke-width="4" stroke-linecap="round"/></svg>`;
+/* A storybook dragon, seen from the side and far off, so it's nearly all shape. */
+const line = 'stroke="#fffaf0" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"', svg = (w, h, inside) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inside}</svg>`;
+const BODY = svg(220, 140, `<path d="M56 40L68 38L64 52L78 54L73 67L88 70L84 80ZM118 80L128 72L132 86L144 82L146 96Z" fill="${LIME}" ${line}/>
+<path d="M10 52L30 38Q36 32 44 33L64 18L56 38Q70 50 72 66Q76 76 92 77Q122 76 140 92Q160 106 176 94Q188 84 186 64L174 66L192 40L208 66L196 64Q200 92 184 106Q164 120 138 110L142 122L154 132H132L122 112Q108 114 98 111L98 122L108 132H86L82 108Q62 98 58 78Q54 60 42 58L24 62L12 60Z" fill="${GREEN}" ${line}/>
+<path d="M48 60Q58 66 62 80Q68 98 86 104Q104 110 122 107Q100 98 88 92Q74 86 70 72Q64 60 48 60Z" fill="${LIME}"/><path d="M34 43L44 42L38 48Z" fill="#ffd95e"/>`);
+const WING = svg(130, 116, `<path d="M12 110Q2 62 26 10L34 4L40 14Q84 14 124 42Q102 44 96 64Q78 58 70 80Q52 76 44 100Q28 96 12 110Z" fill="#2f8557" ${line}/><path d="M12 110L36 12L96 64M36 12L70 80M36 12L44 100" fill="none" stroke="#6cc08d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`);
 
 /** The paper dragon on its string, for the hill: its middle is at 0, 0. */
 export async function dragon(d, size) {
   const g = new T.Group(), k = d / F, part = async (name, svg, w, h, x, y, z, off = 0) => { const o = await picture(name, svg, w, h, d, { x: 0, y: 0, off }); o.scale.setScalar(1 / k); o.position.set(x, y, z); return o; };
-  const string = new T.Mesh(new T.PlaneGeometry(1.6, 900).translate(0, 450, 0), flat({ color: '#a9a6cf' })); string.position.set(8, 20, 0);
-  const far = await part('dragon wing', WING, 130, 120, 2, 4, .5, 51), body = await part('dragon', BODY, 240, 200, 0, -100, 1), near = await part('dragon wing', WING, 130, 120, 14, 0, 1.5, 51);
-  far.scale.multiplyScalar(.86); g.add(string, far, body, near); g.scale.setScalar(k * size); string.scale.set(1 / size, 1 / size, 1);
-  /** Its wings, at some moment: fast from 0 to 1 when it's been tapped. */
-  g.userData.flap = (clock, fast) => { const a = Math.sin(clock * 2.1) * .16 + Math.sin(clock * 17) * .5 * fast; near.rotation.z = a - .1; far.rotation.z = a * .8 + .55; };
+  const string = new T.Mesh(new T.PlaneGeometry(1.4, 900).translate(0, 450, 0), flat({ color: '#a9a6cf' })); string.position.set(0, 0, 0);
+  const far = await part('dragon wing', WING, 130, 116, -14, -8, .5, 53), body = await part('dragon', BODY, 220, 140, 0, -70, 1), near = await part('dragon wing', WING, 130, 116, -2, -16, 1.5, 53);
+  g.add(string, far, body, near); g.scale.setScalar(k * size); string.scale.set(1 / size, 1 / size, 1);
+  /** Its wings, at some moment: fast from 1 to 0 after it's been tapped. */
+  g.userData.flap = (clock, fast) => { const a = Math.sin(clock * 2.1) * .12 + Math.sin(clock * 15) * .45 * fast; near.rotation.z = a - .08; far.rotation.z = a * .8 + .3; };
   g.userData.flap(0, 0);
   return g;
 }

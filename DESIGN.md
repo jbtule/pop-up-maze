@@ -191,7 +191,7 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
   are only the sounds, and lights still go on and off.
 - **The dragon egg hatches (a secret)** (`js/dragon.js`). In its nest it's the biggest egg, and whole the first time they see
   it. On the first visit after they've finished another maze it's cracked, and on the first after one more, it's hatched and
-  empty. As they go out, a small paper dragon comes down on a string over the labyrinth, and it hangs there for good. It swings
+  empty. As they go out, a small paper dragon comes down on a string, far off over the back of the labyrinth, and it hangs there for good. It swings
   like the moon and stars, and flaps when it's tapped. Nothing tells them any of this. The egg still counts as theirs.
 - **Tapping a treasure place opens a screen of its own** (`js/hoard.js`) with all the treasure of that kind they ever brought home in one
   pile, one for each found (up to 140), and how many of each. They can drag it, throw it, tap one to make it jump, and tip the device to
