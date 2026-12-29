@@ -43,3 +43,13 @@ test('no two things on the page have the same id', () => {
   const ids = [...readFileSync(new URL('../index.html', import.meta.url), 'utf8').matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
 });
+
+test('a link to the game shows a picture that is published, at the size it says', t => {
+  const site = join(mkdtempSync(join(tmpdir(), 'maze-')), 'site'); t.after(() => rmSync(join(site, '..'), { recursive: true }));
+  execFileSync(process.execPath, [join(root, 'scripts/stamp.mjs'), 'abcdef0'.padEnd(40, '1'), site]);
+  const page = readFileSync(join(site, 'index.html'), 'utf8'), of = p => page.match(new RegExp(`property="og:${p}" content="([^"]+)"`))[1], home = of('url');
+  assert.ok(of('image').startsWith(home)); const jpg = readFileSync(join(site, of('image').slice(home.length)));
+  let i = 2; while (![0xc0, 0xc2].includes(jpg[i + 1])) i += 2 + jpg.readUInt16BE(i + 2);   // to where a JPEG says its size
+  assert.deepEqual([jpg.readUInt16BE(i + 7), jpg.readUInt16BE(i + 5)].map(String), [of('image:width'), of('image:height')]);
+  assert.ok(jpg.length < 300e3);
+});

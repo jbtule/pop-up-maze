@@ -12,6 +12,7 @@ and the whole labyrinth folds flat and pops up new.
 | [DESIGN.md](DESIGN.md) | The full design, the build order, and what's still open |
 | [scripts/](scripts/) | A small server for testing: `node scripts/serve.mjs`. `stamp.mjs` makes the site to publish, which a push to `main` does by itself. `scripts/audio/build.mjs` records the voice; without it the game is silent |
 | [design/sounds/](design/sounds/) | The sound effects, beside others to pick from |
+| [design/social/](design/social/) | Makes `social.jpg`, the picture a link to the game shows |
 | [design/voice/](design/voice/) | A listening test for the recorded voice. Make its clips with `scripts/audio/sample.mjs`, and those for the enchantress's lines (`lines.html`) with `takes.mjs` |
 | [prototype/](prototype/) | The walk test: branching rooms, walking the turns, the live map |
 | [js/](js/) | The game's code. The maze planner, the clues, the walk, and the map |
