@@ -164,6 +164,8 @@ has its own.
   Inside the maze there's one moon too, always over the top of the map: ahead as they come in at the gate, and whenever they walk that way.
   The maze's stars and moon swing with the tilt too, but not from a tap. Nothing says so: it's a secret to find. They all swing
   together, whichever path is right.
+- **No "Undo Typing".** iOS takes a good swing of the device for its shake to undo, and asks about the last name typed, over the game. So the
+  game puts typed letters in itself (`js/typing.js`), and iOS has nothing to undo.
 - **The view gives nothing away.** The labyrinth seen from the hill is scenery, not the maze about to be
   played.
 
