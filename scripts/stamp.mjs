@@ -15,7 +15,7 @@ const page = readFileSync(join(root, 'index.html'), 'utf8'), stamped = page.repl
 if (stamped === page) throw new Error("index.html doesn't load js/game.js where it's expected");
 writeFileSync(join(out, 'index.html'), stamped);
 for (const f of ['art', 'fonts', 'icons', 'vendor']) cpSync(join(root, f), join(out, f), { recursive: true });
-for (const f of ['LICENSE.md', 'manifest.webmanifest']) cpSync(join(root, f), join(out, f));
+for (const f of ['LICENSE.md', 'manifest.webmanifest', 'social.jpg']) cpSync(join(root, f), join(out, f));
 if (existsSync(join(root, 'audio.json'))) cpSync(join(root, 'audio.json'), join(out, 'audio.json'));  // made by scripts/audio/build.mjs
 
 // Everything the game loads, for sw.js to save. The fonts and libraries have no stamp: their names change if they do.
