@@ -210,8 +210,8 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
 - **She never speaks while a clue or a gift sign is waiting to be read,** and never hints.
 
 ## 6. Maps and achievements
-- Every finished map is saved to a **map book** (`js/book.js`), and that's an achievement in itself. It lies on the cottage's
-  windowsill from their first win: newest first, two to a spread, or one on a tall screen. Tap a map to see it big. After
+- Every finished map is saved to a **map book** (`js/book.js`), and that's an achievement in itself. It's on a book stand in
+  the cottage, which is part of the room and always there: newest first, two to a spread, or one on a tall screen. Tap a map to see it big. After
   a win, the finished map shrinks into the book, so they know where it went.
 - At the center, a card shows the finished map: the rest of the labyrinth inks in around the path, walls, dead ends
   and all, just as it was planned (`js/card.js`). It's drawn from the plan alone, so saved maps can use it too.
@@ -227,7 +227,7 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
   as faint outlines with the name underneath, to read. The first map, and 5, 10 and 25; a gold star; all three of a kind
   of treasure, seven of those; finishing at each harder level; and finishing after three or more wrong paths. Never taken away.
 - New stickers go on the finished map's card. She cheers, but **never says their names**. One that's earned when a trap sends
-  treasure home waits in the book, which sparkles on the windowsill until it's opened.
+  treasure home waits in the book, which sparkles on its stand until it's opened.
 - **Sharing** (`js/share.js`): a finished map, from its card or the book, or a sticker, tapped in the book, as a picture to send to
   family. As in the other two games it's 1080 × 1350, drawn on the device, with the date and the site's address, and goes to the share
   sheet or downloads. **Never the player's name, and never a clue.** It's made before the button shows, since Safari only

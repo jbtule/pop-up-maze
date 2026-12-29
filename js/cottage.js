@@ -14,7 +14,7 @@ import { towerArt } from './towers.js';
 const ROOM = [0, 0, 1180, 820], FLOOR = 588;            // the page is the room; the floor starts here
 /** Where each place stands: the middle of its foot, and its size. The crowns have the middle of the step, under the window. The
     cups and eggs are up on the left wall, and the wands over the fire. */
-const STAND = { gem: [150, 638, .82], ring: [352, 638, .82], crown: [590, 640, .9], coin: [796, 638, .8], cup: [200, 282, .84], egg: [200, 412, .78], wand: [1006, 440, .72] };
+const STAND = { gem: [128, 638, .82], ring: [294, 638, .82], crown: [590, 640, .9], coin: [796, 638, .8], cup: [200, 282, .84], egg: [200, 412, .78], wand: [1006, 440, .72] };
 /** Where the first of each kind of decoration goes until it's moved, and then the rest. */
 const START = { rug: [590, 782], bed: [246, 756], lamp: [858, 694], clock: [368, 306], bell: [372, 446], star: [812, 268], moon: [800, 440], plant: [1082, 716], chair: [966, 772], table: [470, 716], bench: [718, 736], vase: [900, 470], candle: [1108, 470],
   flag: [1020, 292], desk: [660, 704], jug: [500, 382], pot: [940, 716], harp: [330, 716], fan: [296, 138],
@@ -46,6 +46,9 @@ const BOARDS = svg(1180, 240, `<rect width="1180" height="240" fill="#8f5f3f"/>$
 /* A low step along the wall, where the treasure stands. The rest of the floor is theirs to fill. */
 const STEP = svg(1180, 76, `<path d="M0 0H1180V54H0Z" fill="#b98558"/><path d="M0 0H1180V7H0Z" fill="#5a3826" opacity=".55"/>${[24, 40].map(y => `<path d="M0 ${y}H1180" stroke="#a06f46" stroke-width="2"/>`).join('')}<path d="M0 54H1180V72H0Z" fill="#6e452d"/><path d="M0 54H1180" stroke="${edge}" stroke-width="4"/><path d="M0 72H1180V76H0Z" fill="#3a2418" opacity=".35"/>`);
 const FLAME = svg(100, 90, '<path d="M50 4Q56 26 74 40Q92 60 78 86H22Q8 62 24 44Q28 56 36 56Q32 28 50 4Z" fill="#f2762e"/><path d="M52 34Q58 48 66 56Q74 70 66 86H34Q26 70 36 58Q40 64 44 62Q42 48 52 34Z" fill="#ffd25e"/>');
+/* The map book's stand: part of the room, always there, on the step between the rings and the crowns. The book is a piece of its own. */
+const LECTERN = [428, 640, .9], on = inside => svg(158, 198, `<g transform="translate(4 4)">${inside}</g>`), READING = on(`<g transform="translate(15 9) scale(.9)">${BOOK.svg}</g>`);
+const STANDING = on(`<g stroke="${edge}" stroke-width="3" stroke-linejoin="round"><path d="M34 188Q38 168 66 166H84Q112 168 116 188Z" fill="#6e452d"/><path d="M65 112H85L89 168H61Z" fill="#8a5a38"/><path d="M58 134H92V146H58Z" fill="#6e452d"/><path d="M20 4H130Q138 4 138 12V106H12V12Q12 4 20 4Z" fill="#8a5a38"/><path d="M4 99H146V115H4Z" fill="#6e452d"/></g>`);
 
 export const scene = new T.Scene(), cam = new T.Camera();
 backdrop(scene, ['#241f4d', '#2d2759', '#241f4d']);
@@ -103,9 +106,10 @@ export async function dress({ home, gifts, stickers, level }) {
     });
   }
   next.add(await picture('view' + level, `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="148" viewBox="0 -1 30 49.3">${towerArt(level, '#efe8f4', 1.3)}</svg>`, 90, 148, 29.9, { x: 548, y: 346 }));  // the tower, out of the window
-  const d = depthAt(382), o = await picture('book', page(BOOK), BOOK.w + 8, BOOK.h + 8, d, { x: 652, y: 386, scale: .92 });
-  next.add(o); list.push({ o, x: 652, y: 382, t: BOOK, size: .92, what: 'book' });
-  const shine = await Promise.all([[592, 316, 1], [704, 306, 1.25], [606, 390, .7]].map(async ([x, y, scale]) => { const g = await picture('glint', GLINT, 60, 60, d - .5, { x, y, scale }); next.add(g); return g.children[0]; }));
+  const [bx, by, size] = LECTERN, d = depthAt(by), at = { x: bx, y: by + 4, scale: size }, o = await picture('book', READING, 158, 198, d, at);
+  const under = (await picture('book stand', STANDING, 158, 198, d, at)).children[0]; under.renderOrder = -d - .01; o.add(under);
+  next.add(o); list.push({ o, x: bx, y: by, t: { w: 150, h: 190 }, size, what: 'book' });
+  const shine = await Promise.all([[374, 484, 1], [484, 474, 1.25], [380, 562, .7]].map(async ([x, y, scale]) => { const g = await picture('glint', GLINT, 60, 60, d - .5, { x, y, scale }); next.add(g); return g.children[0]; }));
   const news = stickers.some(s => !s.seen);
   let i = 0; const first = new Set();
   for (const g of gifts) {
@@ -140,7 +144,7 @@ const LOW = 806, HIGH = FLOOR + 24;
 const spot = (u, v) => [frame[0] + u * (frame[2] - frame[0]), frame[1] + v * (frame[3] - frame[1])];
 let lift = null;
 /* What small things can stand on: the mantel, the windowsill, and any table or desk. */
-const SMALLS = ['vase', 'candle', 'plant', 'bell', 'clock', 'ball', 'lamp', 'jug'], LEDGES = [{ x: 1020, y: 470, half: 134 }, { x: 510, y: 382, half: 44 }];
+const SMALLS = ['vase', 'candle', 'plant', 'bell', 'clock', 'ball', 'lamp', 'jug'], LEDGES = [{ x: 1020, y: 470, half: 134 }, { x: 590, y: 382, half: 136 }];
 const topOf = t => ({ x: t.x, y: t.y - (t.t.h - 30) * t.size, half: t.t.w * t.size / 2 - 6, it: t });
 const tops = () => [...LEDGES, ...things.filter(i => TABLES.includes(i.what)).map(topOf)];
 /** The top it's standing on, if it is. */
@@ -208,7 +212,7 @@ const TRICKS = {
   kite: [2.2, (p, k, u) => { p.position.set(Math.sin(k * Math.PI * 2) * 130 * u, Math.sin(k * Math.PI) * 150 * u, 0); p.rotation.z = -Math.cos(k * Math.PI * 2) * .35 * Math.sin(k * Math.PI); }],
   bed: [5, (p, k) => { p.scale.y = 1 + Math.sin(k * Math.PI * 8) * .035 * Math.min(1, (1 - k) * 4); }], plant: [2.4, (p, k) => { const s = Math.sin(Math.min(1, k * 1.6) * Math.PI / 2) * Math.min(1, (1 - k) * 5); p.scale.set(1 + s * .3, 1 + s * .7, 1); p.rotation.z = Math.sin(k * Math.PI * 6) * .05 * s; }],
   rug: [5, (p, k, u) => { const a = k * Math.PI * 2, s = Math.sin(k * Math.PI); p.position.set(Math.sin(a) * 330 * u, Math.min(1, s * 1.5) * 330 * u + Math.sin(a * 3) * 34 * u, 0); p.rotation.z = -Math.cos(a) * .22 * s; }], lamp: [.3, (p, k) => { p.scale.y = 1 - Math.sin(k * Math.PI) * .05; }],
-  book: [.35, (p, k) => { p.scale.setScalar(1 + Math.sin(k * Math.PI) * .08); }],
+  book: [.35, (p, k) => { p.scale.setScalar(1 + Math.sin(k * Math.PI) * .05); }],
   place: [.7, (p, k) => { p.scale.setScalar(1 + Math.sin(k * Math.PI) * .05); }],
   chair: [1.2, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 4) * .12 * (1 - k); }], table: [4, (p, k) => { const q = Math.min(1, k * 5); p.scale.y = 1 - Math.sin(q * Math.PI) * .08; }],
   bench: [.8, (p, k) => { p.scale.y = 1 + Math.sin(k * Math.PI * 5) * .1 * (1 - k); }], vase: [1.3, (p, k) => { const s = Math.sin(k * Math.PI); p.scale.set(1 + s * .06, 1 + s * .2, 1); p.rotation.z = Math.sin(k * Math.PI * 4) * .06 * (1 - k); }],
