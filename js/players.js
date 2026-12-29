@@ -68,6 +68,7 @@ export function startScreen(store, pick, play) {
   $('add').onclick = () => list(store.add(''));
   $('done').onclick = () => { $('players').hidden = true; show(true); };
   $('get').onclick = () => linking.get();
+  $('invite').onclick = () => linking.invite();
   /** Now players can be linked. A link that opened the game goes straight to asking who it is. */
   show.link = l => {
     links = l; linking = linkPage(store, l, id => { const all = store.profiles(), i = all.findIndex(p => p.id === id); return label(all[i], i); }, () => { if (!$('players').hidden) list(); });

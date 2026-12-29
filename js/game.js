@@ -384,7 +384,7 @@ function serviceAt() {                                   // ?sync=http://localho
 hill.ready.catch(e => console.error(e)).then(() => { if (place === hill) hill.open(calm); });
 welcome(!chosen);
 // A new version may load here, on the hill with nothing open over it, and nowhere else. Everything is saved by then.
-watch(() => (place === hill && !moving && !$('start').hidden && ['players', 'about', 'book', 'tower'].every(i => $(i).hidden) ? { chosen: $('who').hidden } : null));
+watch(() => (place === hill && !moving && !$('start').hidden && ['players', 'linking', 'about', 'book', 'tower'].every(i => $(i).hidden) ? { chosen: $('who').hidden } : null));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && onHill()) links.due(); });
 ready.then(() => links.sync());
 ready.then(() => wait(3000)).then(() => saveVoice(me.level)); // once the graphics are ready, so it doesn't slow them down
