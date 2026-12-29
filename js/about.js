@@ -26,13 +26,13 @@ $('version').setAttribute('aria-label', `About this game. Version ${version ?? '
 let from = null;
 function open(e) {
   from = e.currentTarget; $('words').innerHTML = PAGE; $('words').querySelector('p.small span').textContent = offlineNote();
-  $('ring').onclick = () => { restart(); right(); };
+  $('ring').onclick = () => { restart(); setTimeout(right, 250); };  // once iOS has heard it's to be loud
   listen();
   $('about').hidden = false; $('words').scrollTop = 0; $('closed').focus({ preventScroll: true });
 }
 // What the sound engine says, since a Home Screen game has nowhere else to look
 function listen() {
-  const s = status(); $('ears').textContent = `Sound: ${s.state}, ${s.played} played, started ${s.made === 1 ? 'once' : s.made + ' times'}${s.problem ? ', ' + s.problem : ''}. Voice: ${said.all} said${said.alone ? `, ${said.alone} on its own` : ''}`;
+  const s = status(); $('ears').textContent = `Sound: ${s.state}, ${s.played} played, started ${s.made === 1 ? 'once' : s.made + ' times'}${s.turned ? `, reset ${s.turned}` : ''}${s.as && s.as !== 'playback' ? `, ${s.as}` : ''}${s.problem ? ', ' + s.problem : ''}. Voice: ${said.all} said${said.alone ? `, ${said.alone} on its own` : ''}`;
   setTimeout(() => { if (!$('about').hidden) listen(); }, 400);
 }
 $('version').onclick = $('title').onclick = open;

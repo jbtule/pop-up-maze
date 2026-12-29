@@ -43,6 +43,8 @@ tower, where they read.
 better than two, and two is how the effects went silent after leaving the game while the voice carried on. Sumgeon found
 this first. If the engine isn't running, a line plays on its own audio element instead, so a clue never goes unread. The
 About page has **Test sound**, which starts a new engine and plays a chime, and a line saying how the sound is doing.
+iOS can also lose track of how loud the game is meant to be, and then mute every new engine while each one says it's running
+(WebKit bug 323104). So each new engine after the first switches the sound to another type and back, which gets through.
 
 A clue never comes up while she's talking, and no line of hers names a thing, a color or a way.
 
