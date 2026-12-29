@@ -80,6 +80,11 @@ function wooden() {
   const shelf = n => o => { for (const y of [0, .95]) { mesh(new T.BoxGeometry(2, .1, .5), oak, o, 0, y, .25); for (const x of [-.8, .8]) mesh(new T.BoxGeometry(.1, .3, .4), oak, o, x, y - .17, .2); }
     mesh(new T.BoxGeometry(1.25, .62, .3), books, o, n % 2 ? -.3 : .3, .37, .25); mesh(new T.BoxGeometry(1, .55, .3), books, o, n % 2 ? .42 : -.42, 1.28, .25);
     [[n % 2 ? .7 : -.7, .05], [n % 2 ? -.35 : .35, 1], [n % 2 ? -.78 : .78, 1]].forEach(([x, y], i) => { const m = potions[(n + i) % 4]; mesh(new T.SphereGeometry(.17, 12, 9), m, o, x, y + .17, .28); mesh(new T.CylinderGeometry(.06, .06, .2, 8), m, o, x, y + .38, .28); mesh(new T.CylinderGeometry(.07, .07, .07, 8), oak, o, x, y + .5, .28); }); };
+  const bookcase = n => o => {                           // stands on the floor, books on every shelf and potions along the top
+    mesh(new T.BoxGeometry(2.1, 2.9, .12), board, o, 0, 1.45, .1); for (const x of [-1.05, 1.05]) mesh(new T.BoxGeometry(.13, 3, .62), oak, o, x, 1.5, .35); for (const y of [.12, 1.02, 1.95, 2.92]) mesh(new T.BoxGeometry(2.1, .13, .62), oak, o, 0, y, .35);
+    for (const [y, w, h] of [[.18, 1.8, .66], [1.08, 1.45, .7], [2.02, 1.7, .68]]) mesh(new T.BoxGeometry(w, h, .4), books, o, (.98 - w / 2) * (Math.round(y) % 2 ? 1 : -1), y + h / 2, .36);
+    [-.6, 0, .6].forEach((x, i) => { const m = potions[(n + i) % 4]; mesh(new T.SphereGeometry(.2, 12, 9), m, o, x, 3.18, .36); mesh(new T.CylinderGeometry(.07, .07, .22, 8), m, o, x, 3.42, .36); mesh(new T.CylinderGeometry(.08, .08, .08, 8), oak, o, x, 3.55, .36); });
+  };
   const porthole = (glassy = night) => o => { pane(o, 0, 0, 0, round, 1.7, 1.7, oak, glassy); for (const [w, h] of [[.07, 1.7], [1.7, .07]]) mesh(new T.BoxGeometry(w, h, .08), oak, o, 0, .85, .17); };
   const outside = (h, x, q) => { mesh(new T.BoxGeometry(R, .3, .3), oak, h, x, -.28, .22); mesh(new T.BoxGeometry(R, .22, .2), oak, h, x, 5.3, .24); const o = new T.Group(); o.position.set(q, 1.5, .2); h.add(o); porthole(hot)(o); glow(o, 0, .85, .8, 3.6, .3); };
   return {
@@ -92,13 +97,15 @@ function wooden() {
     rail(p, i, w) { const b = edge(p, w); mesh(new T.CylinderGeometry(.06, .08, .95, 7), i % 2 ? pale : oak, b, 0, .47, 0); handrail(b, i, 1, .13, oak); if (!i) { mesh(new T.CylinderGeometry(.14, .16, 1.15, 8), oak, b, 0, .57, .4); mesh(new T.SphereGeometry(.2, 12, 9), gold, b, 0, 1.25, .4); } },
     deck: plain('#ffffff', { map: planks(['#a57a5c', '#97704f', '#ad8263', '#9b7355'], '#6b4a37') }),
     over(h, x) { mesh(star(.42), gold, h, x, 4.1, .22); outside(h, R / 2 - IN, -1.55); beams(h, oak); },
-    far(h) { outside(h, -R / 2, -4.6); const o = new T.Group(); o.position.set(-2.1, 1.3, .2); h.add(o); shelf(1)(o); },
-    inside(h, x) { gifts(h, x, light, board, green); behind(h, o => { o.position.y = 2; porthole()(o); }, (o, s) => { const q = new T.Group(); q.position.y = 1.9; o.add(q); shelf(s + 2)(q); }); },
+    far(h) { outside(h, -R / 2, -4.6); const o = new T.Group(); o.position.set(-2.1, 1.5, .2); h.add(o); porthole(hot)(o); },
+    inside(h, x) { gifts(h, x, light, board, green); behind(h, o => { o.position.y = 2; porthole()(o); }, (o, s) => bookcase(s + 2)(o)); },
     dress(g) {
       mesh(new T.CylinderGeometry(.62, .72, TALL, 10), oak, g, 0, TALL / 2, 0); for (const y of [.35, 3.6, 7, 10.4]) mesh(new T.CylinderGeometry(.8, .8, .24, 10), board, g, 0, y, 0);   // the post
       for (const [a, y] of [[.3, 4.6], [2.6, 6.4], [4.6, 8], [5.6, 11.6]]) { const o = new T.Group(); o.rotation.y = a; g.add(o); mesh(new T.BoxGeometry(1.5, .13, .13), oak, o, 1.1, y, 0); mesh(new T.BoxGeometry(.9, .1, .1), oak, o, .95, y - .3, 0).rotation.z = .6; lantern(o, 1.7, y - .1, 0); }
-      beside(g, [[.12, 1.6, lamp], [.25, 1.3, porthole()], [.38, 1.3, shelf(0)], [.51, 1.6, lamp], [.62, 1.3, porthole()], [.74, 1.5, shelf(1)], [.86, 1.6, lamp], [.97, 1.3, shelf(2)], [1.1, 1.4, porthole()]]);
-      for (const k of [.12, .87]) beside(g, [[k, k < .5 ? 7 : 5, shelf(k < .5 ? 3 : 1)]]);
+      // Lanterns hang from the wall's timbers, a ninth of a turn apart, and the rest goes in the middle of the plaster between them
+      const post = n => n / 9 - .246, bay = n => post(n + .5);
+      beside(g, [[post(3), 1.6, lamp], [bay(4), 1.4, porthole()], [post(5), 1.6, lamp], [bay(5), 1.2, shelf(0)], [post(7), 1.6, lamp], [bay(7), 1.4, porthole()], [bay(8), 1.2, shelf(1)], [post(9), 1.6, lamp], [bay(9), 1.4, porthole()], [post(11), 1.6, lamp], [bay(11), 1.4, porthole()]]);
+      for (const n of [7, 9, 10]) { const o = onWall(new T.Group(), bay(n) * 2 * PI, 0, .1); g.add(o); bookcase(n)(o); }   // on the floor, where the stairs are well above them
       for (let i = 0; i < 4; i++) mesh(new T.BoxGeometry(R * 2, .4, .4), oak, g, 0, TALL - .25, 0).rotation.y = i * PI / 4;
       return t => swing.forEach((o, i) => { o.rotation.z = Math.sin(t * 1.4 + i) * .09; });
     },
