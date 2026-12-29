@@ -7,7 +7,7 @@ import { said } from './voice.js';
 const $ = id => document.getElementById(id), REPO = 'https://github.com/jbtule/pop-up-maze';
 const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`, ours = path => new URL('../' + path, import.meta.url).pathname;
 
-const PAGE = `<h2>Pop-Up Maze</h2>
+const PAGE = `<h2>Pop-Up Moonlit Maze</h2>
 <p>A reading game. Read the map, pick a path, and find the center. It never reads a clue aloud until a path is picked, so reading is the only way through.</p>
 <p>Names stay on this device, and so does everything players do, unless you link a player with another device. Then a sealed copy goes through a small server that can't open it.</p>
 <h3>Credits</h3>

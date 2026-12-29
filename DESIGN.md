@@ -1,4 +1,4 @@
-# Pop-Up Maze: design
+# Pop-Up Moonlit Maze: design
 
 Marked **(proposed)** where it was suggested but not confirmed. Change those freely if play says so.
 

@@ -35,9 +35,9 @@ async function sheet() {
   sky.addColorStop(0, '#171a45'); sky.addColorStop(1, '#4d4f9c'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const [x, y, r] of [[92, 118, 20], [186, 58, 13], [905, 52, 15], [990, 128, 22]]) { g.strokeStyle = '#8d8fc4'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, y); g.stroke(); starAt(g, x, y, r, '#ffd95e', '#fff6de'); }
-  g.font = font(92); g.lineJoin = 'round';                 // as on the hill: gold, then cream, on purple
-  const a = g.measureText('Pop-Up ').width, x = W / 2 - g.measureText('Pop-Up Maze').width / 2; g.textAlign = 'left';
-  for (const [t, at, color] of [['Pop-Up', x, '#ffd97a'], ['Maze', x + a, '#fff3d2']]) { g.strokeStyle = '#5b3d7e'; g.lineWidth = 24; g.strokeText(t, at, 100); g.fillStyle = color; g.fillText(t, at, 100); }
+  g.font = font(66); g.lineJoin = 'round';                 // as on the hill: gold, then cream, on purple
+  const a = g.measureText('Pop-Up ').width, x = W / 2 - g.measureText('Pop-Up Moonlit Maze').width / 2; g.textAlign = 'left';
+  for (const [t, at, color] of [['Pop-Up', x, '#ffd97a'], ['Moonlit Maze', x + a, '#fff3d2']]) { g.strokeStyle = '#5b3d7e'; g.lineWidth = 18; g.strokeText(t, at, 100); g.fillStyle = color; g.fillText(t, at, 100); }
   g.textAlign = 'center';
   g.save(); g.shadowColor = '#0a0b2acc'; g.shadowBlur = 40; g.shadowOffsetY = 16; g.fillStyle = CREAM; g.beginPath(); g.roundRect(70, 188, 940, 1062, 26); g.fill(); g.restore();
   g.save(); g.beginPath(); g.roundRect(80, 198, 920, 1042, 18); g.clip(); g.translate(80, 198); g.scale(1.6, 1.6); parchment(g, 575, 652, 0); g.restore();
@@ -55,14 +55,14 @@ export async function pictureOfMap(m, fresh = []) {
   const text = [`Map ${m.number}`, dateOf(m.at)].filter(Boolean).join('  ·  '), mid = W / 2 - (m.star ? 32 : 0) - 84, wide = write(g, text, 1206, 42, SOFT, 620, mid);
   drawTowers(g, m.level, mid + wide / 2 + 24, 1199, 56, INK);
   if (m.star) starAt(g, mid + wide / 2 + 24 + 140 + 38, 1204, 25, '#f7c230', '#8a5a10');
-  return { blob: await finish(c), name: `map-${m.number}`, text: 'I found the center of the Pop-Up Maze!' };
+  return { blob: await finish(c), name: `map-${m.number}`, text: 'I found the center of the Pop-Up Moonlit Maze!' };
 }
 export async function pictureOfOne({ id, at }) {
   const [c, g] = await sheet(), name = nameOf(id);
   write(g, 'I got a sticker!', 280, 64, SOFT);
   await stick(g, id, W / 2, 640, 580);
   write(g, name, 1010, 96, INK); write(g, whatFor(id), 1100, 44, SOFT); write(g, dateOf(at), 1180, 40, SOFT);
-  return { blob: await finish(c), name: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), text: `I got the “${name}” sticker in Pop-Up Maze!` };
+  return { blob: await finish(c), name: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), text: `I got the “${name}” sticker in Pop-Up Moonlit Maze!` };
 }
 
 /** Safari only opens the share sheet straight from a tap, so the picture is made first and the button waits for it.

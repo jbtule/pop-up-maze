@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Pop-Up Maze</title>
+<html lang="en"><head><meta charset="utf-8"><title>Pop-Up Moonlit Maze</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#241f4d">
 <meta name="description" content="Read the clue on a magic map, pick a path through a pop-up-book maze, and find the center. A reading game for kids.">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Pop-Up Maze"><meta property="og:title" content="Pop-Up Maze">
+<meta name="apple-mobile-web-app-title" content="Moonlit Maze">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Pop-Up Moonlit Maze"><meta property="og:title" content="Pop-Up Moonlit Maze">
 <meta property="og:description" content="Read the clue on a magic map, pick a path through a pop-up-book maze, and find the center. A reading game for kids."><meta property="og:url" content="https://tools.tuley.name/pop-up-maze/">
 <meta property="og:image" content="https://tools.tuley.name/pop-up-maze/social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A thatched cottage on a hill above a moonlit maze with a tower at its center"><meta name="twitter:card" content="summary_large_image">
@@ -76,7 +77,7 @@ html,body{margin:0;height:100%;background:#241f4d;color:#fff6de;font:700 16px/1.
 #title{display:block;width:100%;padding:0;border:0;background:none}
 #start h1 svg{display:block;width:100%;overflow:visible;filter:drop-shadow(0 5px 4px #0a0b2a99)}
 #start h1 text{font:800 82px Nunito,ui-rounded,system-ui,sans-serif;stroke:#5b3d7e;stroke-width:13;stroke-linejoin:round;paint-order:stroke}
-#start h1 .kind{font-size:33px;stroke-width:9}
+#start h1 .top{font-size:58px;stroke-width:11}#start h1 .kind{font-size:33px;stroke-width:9}
 #go,#in,#out,#back{position:absolute;transform:translate(-50%,0);padding:8px 30px;border-radius:14px;border:4px solid #fff6de;background:#5b3d7e;color:#fff6de;font:800 clamp(24px,3.4vmin,34px) Nunito,ui-rounded,system-ui,sans-serif;white-space:nowrap;box-shadow:0 6px 0 #0a0b2a88}
 #me{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;max-width:60vw;height:48px;padding:0 20px 0 10px;border-radius:24px;border:3px solid #8d84c4;background:#241f4d;color:#fff6de;font:800 18px Nunito,ui-rounded,system-ui,sans-serif}
 #me i{flex:none;width:26px;height:26px;border-radius:50%}
@@ -149,7 +150,7 @@ button.sticker{padding:0;border:0;background:none;color:inherit;font-family:inhe
 #tally{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 12px;margin:0;padding:0 14px;list-style:none;font-weight:800;font-size:clamp(18px,3vmin,28px);color:#38225e}
 #tally li{padding:3px 16px 3px 5px;border-radius:30px;background:#fbecc6}#tally b{display:inline-grid;place-content:center;min-width:1.7em;height:1.7em;margin-right:4px;padding:0 .3em;border-radius:1em;background:#5b3d7e;color:#fff6de}
 #out,#back{right:max(18px,env(safe-area-inset-right));transform:none;bottom:max(14px,env(safe-area-inset-bottom));pointer-events:auto;cursor:pointer}
-@media(max-aspect-ratio:19/20){#start h1{left:0;right:0;margin:auto;top:max(3%,env(safe-area-inset-top));width:min(88%,52dvh)}#start:has(#home-tip:not([hidden])) h1{width:min(80%,36dvh)}}
+@media(max-aspect-ratio:19/20){#start h1{left:0;right:0;margin:auto;top:max(3%,env(safe-area-inset-top));width:min(88%,41dvh)}#start:has(#home-tip:not([hidden])) h1{width:min(80%,max(29dvh,320px))}}
 #players button{cursor:pointer}
 #start .plain,#players .plain{padding:10px 16px;border:0;background:none;color:#d5cdf2;font:700 16px Nunito,ui-rounded,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px}
 .towers{display:inline-block;height:1.45em;vertical-align:-.36em;overflow:visible}#hard:empty{display:none}#hard{position:absolute;right:6px;bottom:10px;padding:2px 5px;border-radius:8px;background:#f3dfb0d9;color:#38225e;font-size:20px;line-height:1}#card h2 .towers{height:1.15em;vertical-align:-.17em;margin-left:.2em}
@@ -201,7 +202,7 @@ setTimeout(notLoading, 30000);
 <div id="hoard" hidden><h2 id="kind"></h2><ul id="tally"></ul><button id="back">Back</button></div>
 <div id="book" hidden><section><div id="tabs"><button id="maps">My maps</button><button id="stickers">My stickers</button></div><div id="spread"></div><nav><button id="newer" aria-label="Newer maps">◀</button><button id="send" class="share" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7L12 2.5L16.5 7M8 10.5H5V21H19V10.5H16"/></svg>Share</button><button id="shut">Close</button><button id="older" aria-label="Older maps">▶</button></nav></section></div>
 <div id="tower" hidden><div id="signs"></div><section id="next" hidden><p id="more">Do you want to try a harder maze next?</p><div><button id="same"></button><button id="harder"></button></div></section></div>
-<div id="start"><h1><button id="title" aria-label="Pop-Up Maze, a reading game. About"><svg viewBox="0 0 540 134" aria-hidden="true"><text x="10" y="76" fill="#ffe08a">Pop-Up<tspan fill="#fff6de" dx="14">Maze</tspan></text><text class="kind" x="272" y="122" fill="#fff6de" text-anchor="middle">A reading game</text></svg></button></h1><button id="go" hidden>Go</button><button id="in" hidden>Go in</button><button id="me" hidden><i></i><span></span></button><button id="version">Version<b></b></button><div id="home-tip" hidden><p><span>Grown-ups: </span><b>Add to Home Screen to keep progress.</b></p><button id="home-go">Show how</button><button id="home-later" aria-label="Not now">✕</button></div><button id="invite" aria-label="Share Pop-Up Maze with another family"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><path d="M14 14h3M20 14v3M14 17.5v3.5M17.5 20.5H21M17.5 17.5h.01" stroke-linecap="round"/></svg></button>
+<div id="start"><h1><button id="title" aria-label="Pop-Up Moonlit Maze, a reading game. About"><svg viewBox="0 0 580 184" aria-hidden="true"><text class="top" x="290" y="52" fill="#ffe08a" text-anchor="middle">Pop-Up</text><text x="290" y="126" fill="#fff6de" text-anchor="middle">Moonlit Maze</text><text class="kind" x="290" y="172" fill="#fff6de" text-anchor="middle">A reading game</text></svg></button></h1><button id="go" hidden>Go</button><button id="in" hidden>Go in</button><button id="me" hidden><i></i><span></span></button><button id="version">Version<b></b></button><div id="home-tip" hidden><p><span>Grown-ups: </span><b>Add to Home Screen to keep progress.</b></p><button id="home-go">Show how</button><button id="home-later" aria-label="Not now">✕</button></div><button id="invite" aria-label="Share Pop-Up Moonlit Maze with another family"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><path d="M14 14h3M20 14v3M14 17.5v3.5M17.5 20.5H21M17.5 17.5h.01" stroke-linecap="round"/></svg></button>
 <div id="who" hidden><h2>Who's playing?</h2><div id="names"></div><button id="edit" class="plain">Players</button></div></div>
 <div id="about" hidden><section><div id="words"></div><button id="closed" class="big">Done</button></section></div>
 <div id="stats" hidden><section><div id="counts"></div><button id="seen" class="big">Done</button></section></div>
