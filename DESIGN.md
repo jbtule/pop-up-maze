@@ -315,11 +315,14 @@ See `prototype/` and `design/room-sketch.jpg`.
 - With `?seed=`, `?level= or `?treasures=` in the address, for testing, nothing is saved.
 - Reuse Sumgeon's sealed sync (a QR code links devices, no login), as **its own Worker with its own labels,
   name and limits**. It shares the Cloudflare account's free limits with the other two.
-- **Maps are small.** A saved map (`js/atlas.js`) is under 2 KB, because it keeps every dead end so it can be drawn whole. 300 is about
-  half a megabyte, which is fine on the device but too much for Sumgeon's 64 KB sync limit. Sync will need a bigger limit, one map
-  at a time, or tighter packing (`design/maze/map_size.py` got the paths alone to about 150 bytes).
+- **Maps are packed very small** (`js/atlas.js`): about 73 bytes for 15 rooms and 108 for 20, dead ends and all, so 300 is 22 to 32 KB
+  and a player's whole save can sync as one record. (Sumgeon's limit was 56 KB in December 2026.) A map keeps only the choices that can't
+  be worked out: which way each passage turned among the cells still empty. Unpacking walks the maze again from those, so **the way it
+  walks can never change** once maps are saved. A test reads two maps from long ago to be sure.
+- Maps from before that, about 2 KB each, are packed small when their player next plays, and let go only once the small one is saved
+  and comes back the same.
 - **Save the layout, not the random seed,** or improving the maze maker would change old maps.
-- A finished map never changes, so merging is a union by id. A run in progress stays on its device.
+- A finished map never changes, so merging is a union: a map's text is its own id. A run in progress stays on its device.
 
 ## 11. Build order
 1. The planned maze, walked in the prototype's style, with a map that stays true.

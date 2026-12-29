@@ -2,6 +2,7 @@
 // no way to hear a word here, or it would be a way around reading. What it says is worked out in js/tally.js.
 import { openTally, reading, byKind, mixUps, calendar, mazes } from './tally.js';
 import { towers } from './towers.js';
+import { mapsOf } from './atlas.js';
 
 const $ = id => document.getElementById(id), many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
 const date = (at, how) => new Date(at).toLocaleDateString(undefined, how), short = { month: 'short', day: 'numeric' };
@@ -36,7 +37,7 @@ const mazesPart = maps => (maps.length ? `<ul class="rows mazes">${mazes(maps).m
 let from = null;
 /** own: a store's player(id). */
 export function openStats(own, name) {
-  const tally = openTally(own.get('tally')), saved = own.get('maps', []), maps = Array.isArray(saved) ? saved.filter(m => m?.id && m.level >= 1 && m.level <= 4) : [];
+  const tally = openTally(own.get('tally')), maps = mapsOf(own).filter(m => m.level >= 1 && m.level <= 4);
   from = document.activeElement;
   $('counts').innerHTML = `<h2>${esc(name)}</h2><h3>Reading or guessing?</h3>${readingPart(tally)}
 <h3>Days played</h3>${daysPart(tally, maps)}
