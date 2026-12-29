@@ -313,8 +313,10 @@ See `prototype/` and `design/room-sketch.jpg`.
 - Safari can clear a website's saved files, **progress too**, after a week of not being visited. A game added to the Home
   Screen is spared that, so it has an icon (`design/icon.svg`). It keeps its own progress, apart from Safari's.
 - With `?seed=`, `?level= or `?treasures=` in the address, for testing, nothing is saved.
-- Reuse Sumgeon's sealed sync (a QR code links devices, no login), as **its own Worker with its own labels,
-  name and limits**. It shares the Cloudflare account's free limits with the other two.
+- **The sync service** (`sync/`, a Cloudflare Worker, `pop-up-maze-sync`) is Sumgeon's, as its own Worker with its own labels, name and limits.
+  It keeps one sealed record for each linked player, up to 64 KB, that it can't read (`js/seal.js`). There's no login: devices are linked with a QR
+  code that holds the key. It shares the Cloudflare account's free limits with the other two games, so its own are low: 3 new players a day
+  from one network, 50 in all, 10 MB altogether. A player no device has saved in 90 days is deleted there, and sent again by the next device that plays.
 - **Maps are packed very small** (`js/atlas.js`): about 73 bytes for 15 rooms and 108 for 20, dead ends and all, so 300 is 22 to 32 KB
   and a player's whole save can sync as one record. (Sumgeon's limit was 56 KB in December 2026.) A map keeps only the choices that can't
   be worked out: which way each passage turned among the cells still empty. Unpacking walks the maze again from those, so **the way it

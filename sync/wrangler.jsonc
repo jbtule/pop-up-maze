@@ -1,0 +1,24 @@
+// The sync service, a Cloudflare Worker (src/index.js), copied from sumgeon's sync/. The sync-deploy job in
+// .github/workflows/ci.yml publishes it with `wrangler deploy` from this folder.
+{
+  "name": "pop-up-maze-sync",
+  "main": "src/index.js",
+  "compatibility_date": "2025-10-01",
+  // Only at its own address, pop-up-maze-sync.asset-data.stream, not on workers.dev. The address is attached once by hand in the
+  // Cloudflare dashboard (Workers & Pages -> pop-up-maze-sync -> Settings -> Domains & Routes) and not here, because the
+  // publishing token may not change addresses. Publishing leaves it as it is.
+  "workers_dev": false,
+  // SQLite Durable Objects (free plan): one for each linked player, one for each count of a day's new players, and one for
+  // everyone's room.
+  "durable_objects": { "bindings": [
+    { "name": "PROFILE", "class_name": "Profile" },
+    { "name": "LIMITER", "class_name": "Limiter" },
+    { "name": "SPACE", "class_name": "Space" }
+  ] },
+  // Requests from one network in a minute (NET_PER_MINUTE in src/api.js): it slows scripts down, and isn't a security boundary.
+  // Sound Box's is 1001 and sumgeon's 1002.
+  "ratelimits": [{ "name": "NET_LIMIT", "namespace_id": "1003", "simple": { "limit": 60, "period": 60 } }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Profile", "Limiter", "Space"] }
+  ]
+}
