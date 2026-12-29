@@ -2,7 +2,7 @@
 // a short pause between, which was close to indistinguishable from whole ones in the listening test (design/voice/).
 import { allSentences } from './clue.js';
 import { SIGNS } from './gifts.js';
-import { levelOf } from './words.js';
+import { INFINITY, levelOf } from './words.js';
 import { TREASURES } from './treasure.js';
 
 /** What isn't a clue: the enchantress says these, watching from her tower. The map reads the clues. Never naming a thing, a color or a way, so nothing here can help with an answer. */
@@ -45,14 +45,15 @@ export function lineFor(kind, random = Math.random) {
   return last[kind] = all[Math.floor(random() * all.length)];
 }
 export const sentencesOf = clue => (clue.match(/[^.]+\.”?/g) ?? [clue]).map(s => s.trim()); // a gift's sign has no period
-/** The order to save recordings in: what isn't a clue, then the clues a player on this level can get, then the rest. */
+/** The order to save recordings in: what isn't a clue, then the clues a player on this level can get, then the rest. The infinity
+    tower's own words are left out until someone is there. */
 export function saveOrder(lines, level) {
   const hers = new Set([...Object.values(LINES).flat(), ...SIGNS]);
   const rank = line => {
     if (hers.has(line)) return 0;
-    const gem = TREASURES.findIndex(t => line.includes(t)), n = levelOf(gem < 0 ? line : line.replace(TREASURES[gem], ''));
+    const gem = TREASURES.findIndex(t => line.includes(' ' + t)), n = levelOf(gem < 0 ? line : line.replace(' ' + TREASURES[gem], ''));
     return (n <= level ? 1 : n) + Math.max(0, gem) / TREASURES.length; // treasure words come in one at a time
   };
-  return lines.map(line => [rank(line), line]).sort((a, b) => a[0] - b[0]).map(([, line]) => line);
+  return lines.map(line => [rank(line), line]).filter(([n]) => level >= INFINITY || n < INFINITY + 1).sort((a, b) => a[0] - b[0]).map(([, line]) => line);
 }
 export const allSpoken = () => [...Object.values(LINES).flat(), ...allSentences(), ...SIGNS];

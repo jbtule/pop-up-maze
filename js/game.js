@@ -363,7 +363,7 @@ function onward() {
 }
 const home = harder => { hush(); me.finish(harder); $('tower').hidden = true; dropRoom(now); now = null; if (!calm) sfx.unfold(); moving = me.gifts.length === 1; welcome();
   if (moving) { speak(lineFor('cottage'), 1500); setTimeout(() => { if (!calm) sfx.unfold(); }, 1400); }
-  moving = false; links.sync();
+  moving = false; links.sync(); if (harder) keepVoice();
 };
 $('same').onclick = () => home(false);
 $('harder').onclick = () => home(true);
@@ -408,7 +408,9 @@ watch(() => (place === hill && !moving && !$('start').hidden && ['players', 'lin
 document.addEventListener('visibilitychange', () => { if (!document.hidden && onHill()) links.due(); });
 addEventListener('online', () => { if (onHill()) links.due(); });
 ready.then(() => links.sync());
-ready.then(() => wait(3000)).then(() => saveVoice(me.level)); // once the graphics are ready, so it doesn't slow them down
+// For whoever here has got the furthest: what isn't on the list is let go, and another player may still need it
+const keepVoice = () => saveVoice(Math.max(...store.profiles().map(p => openProgress(store.player(p.id)).level)));
+ready.then(() => wait(3000)).then(keepVoice); // once the graphics are ready, so it doesn't slow them down
 async function leave() {                                  // down the hill and in at the gate
   if (!place || $('start').hidden) return;
   $('start').hidden = true;

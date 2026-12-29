@@ -3,15 +3,18 @@ import assert from 'node:assert/strict';
 import { planMaze, seeded } from '../js/maze.js';
 import { CLUES, chooseClue, newMemory, rest } from '../js/clue.js';
 import { TREASURES } from '../js/treasure.js';
+import { INFINITY, NEW, wordsOf } from '../js/words.js';
+import { SIGNS } from '../js/gifts.js';
 import { LINES, SAY_AS, allSpoken, lineFor, saveOrder, sentencesOf } from '../js/spoken.js';
 
 const spoken = new Set(allSpoken());
 
+const MAZES = Array.from({ length: 40 }, (_, m) => planMaze({ choices: 15, random: seeded(m) }));
 test('every clue the game can show has all its sentences on the recording list', () => {
   for (const c of CLUES) for (const s of sentencesOf(c.text)) assert.ok(spoken.has(s), s);
-  for (let level = 1; level <= 4; level++) {
+  for (const level of [1, 2, 3, 4, INFINITY, INFINITY + 3, INFINITY + NEW.length]) {
     const memory = newMemory(), random = seeded(level);
-    for (let m = 0; m < 40; m++) for (const [k, room] of planMaze({ choices: 15, random: seeded(m) }).rooms.entries()) {
+    for (const [m, { rooms }] of MAZES.entries()) for (const [k, room] of rooms.entries()) {
       const { text } = chooseClue(level, room.exits, memory, random, TREASURES[(m + k) % TREASURES.length]);
       for (const s of sentencesOf(text)) assert.ok(spoken.has(s), `${s} (in: ${text})`);
       assert.equal(sentencesOf(text).join(' '), text);    // so the words light up in the right places
@@ -21,7 +24,7 @@ test('every clue the game can show has all its sentences on the recording list',
 });
 
 test('no other spoken line names anything a clue could be about', () => {
-  const things = new Set('up down left right door cave cat dog pig frog owl box red blue green yellow big little'.split(' '));
+  const things = new Set('up down left right door cave cat dog pig frog owl box red blue green yellow big little'.split(' ').concat(NEW));
   for (const line of Object.values(LINES).flat()) for (const w of line.toLowerCase().match(/[a-z']+/g)) assert.ok(!things.has(w), line);
 });
 
@@ -37,10 +40,15 @@ test('the voice is saved in an order that starts with what is heard first, and l
   const all = [...spoken], hers = new Set(Object.values(LINES).flat());
   for (const level of [1, 3]) {
     const order = saveOrder(all, level), at = new Map(order.map((l, i) => [l, i])), memory = newMemory(), random = seeded(level);
-    assert.deepEqual([...order].sort(), [...all].sort());
+    assert.deepEqual([...order].sort(), all.filter(l => hers.has(l) || SIGNS.includes(l) || !wordsOf(l.replace('black wand', '')).some(w => NEW.includes(w))).sort(), 'all but the infinity tower\'s own');
     for (const l of hers) assert.ok(at.get(l) < 200, l);
     let last = 0;                                         // a new player's clues, with the first treasures
-    for (let m = 0; m < 20; m++) for (const [k, room] of planMaze({ choices: 15, random: seeded(m) }).rooms.entries()) for (const s of sentencesOf(chooseClue(level, room.exits, memory, random, TREASURES[k % 2]).text)) last = Math.max(last, at.get(s));
+    for (const { rooms } of MAZES.slice(0, 20)) for (const [k, room] of rooms.entries()) for (const s of sentencesOf(chooseClue(level, room.exits, memory, random, TREASURES[k % 2]).text)) last = Math.max(last, at.get(s));
     assert.ok(last < order.length * (level === 1 ? .35 : .75), `${last} of ${order.length} at level ${level}`);
   }
+});
+
+test('once someone is at the infinity tower, all of the voice is saved', () => {
+  const all = [...spoken], order = saveOrder(all, INFINITY);
+  assert.deepEqual([...order].sort(), all.sort());
 });

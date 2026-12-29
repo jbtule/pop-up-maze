@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { openStore, memoryStorage, DEVICE } from '../js/store.js';
 import { openProgress } from '../js/progress.js';
 import { planMaze, seeded } from '../js/maze.js';
-import { INFINITY, LEVELS } from '../js/words.js';
+import { INFINITY, LEVELS, NEW } from '../js/words.js';
 import { isLook } from '../js/infinity.js';
 import { TREASURES } from '../js/treasure.js';
 import { riseOf } from '../js/lines.js';
@@ -209,6 +209,17 @@ test('the level only goes up from the center, when they ask, and stops at the la
   walk(me, 1); me.finish(); assert.equal(open(ls).level, 1);
   for (let i = 0; i < LEVELS.length + 1; i++) { assert.equal(me.canGoOn, me.level < LEVELS.length); walk(me, 15); me.finish(true); }
   assert.equal(open(ls).level, LEVELS.length);
+});
+
+test('each maze finished at the infinity tower brings in the next new word', () => {
+  const ls = memoryStorage(), me = open(ls), heard = [];
+  for (let i = 1; i < INFINITY; i++) { walk(me, 15); me.finish(true); }
+  for (let i = 0; i < 4; i++) {
+    const met = new Set();
+    for (let k = 0; k < 15; k++) { me.run ?? me.start(maze(1)); me.ask().items.flatMap(t => t.split(' ')).filter(w => NEW.includes(w)).forEach(w => met.add(w)); me.pick(right(me)); }
+    for (const w of met) assert.ok(NEW.indexOf(w) < i, `${w} in maze ${i + 1}`); heard.push(met.size); me.finish();
+  }
+  assert.equal(heard[0], 0); assert.ok(heard[3] > 0);
 });
 
 test('at the infinity tower each finished maze keeps its own tower, and the next is another one', () => {

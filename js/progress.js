@@ -1,5 +1,5 @@
 // What one player has done, and the maze they're in, saved as it happens. No DOM and no drawing.
-import { INFINITY, LEVELS } from './words.js';
+import { INFINITY, LEVELS, NEW } from './words.js';
 import { lookFor } from './infinity.js';
 import { APART, TREASURES, pickTreasure, nowFound } from './treasure.js';
 import { chooseClue, newMemory, rest } from './clue.js';
@@ -49,6 +49,7 @@ export function openProgress(own) {
   const went = trap => { lately = [...lately, trap].slice(-LATELY); own.set('lately', lately); };
   /* The infinity tower they're going to, or null. It goes by their maps, so linked devices have the same one, and a trap doesn't change it. */
   const lookNow = () => (level === INFINITY ? lookFor(maps[0]?.id ?? '', maps.length, maps.findLast(m => m.look)?.look) : null);
+  const foreverMaps = () => maps.filter(m => m.level === INFINITY).length;
   const setLevel = n => { level = n; own.set('level', level); lately = []; own.set('lately', lately); };
   let gifts = own.get('gifts', []);
   gifts = Array.isArray(gifts) ? gifts.filter(g => SIGNS.includes(g?.sign)) : [];
@@ -71,7 +72,7 @@ export function openProgress(own) {
      book left no map, but each one brought a gift, and a level was only reached by finishing the one before it. */
   function award(at = false, when = Date.now()) {
     const before = Math.max(gifts.length - (run?.gift ? 1 : 0), maps.length), done = {
-      wins: before + (at ? 1 : 0), best: Math.max(level - 1, at ? level : 0, ...maps.map(m => m.level || 0)), forever: maps.filter(m => m.level === INFINITY).length + (at && level === INFINITY ? 1 : 0),
+      wins: before + (at ? 1 : 0), best: Math.max(level - 1, at ? level : 0, ...maps.map(m => m.level || 0)), forever: foreverMaps() + (at && level === INFINITY ? 1 : 0),
       clean: maps.some(starred) || (at && !run.spent.length), traps: at ? traps : 0, home: at ? [...home, ...treasuresOf(run)] : home,
     }, fresh = earned(done, stickers.map(s => s.id));
     if (fresh.length) { stickers = [...stickers, ...fresh.map(id => ({ id, seen: false, ...(when && { at: when }) }))]; own.set('stickers', stickers); }
@@ -120,7 +121,7 @@ export function openProgress(own) {
     /** The clue for the room they're coming to. It's saved before they see it, so coming back can't get them another. */
     ask(random = Math.random) {
       if (!run.clue) {
-        run.clue = chooseClue(level, run.maze.rooms[run.k].exits, memory, random, pickTreasure(words, random, memory.gems));
+        run.clue = chooseClue(level === INFINITY ? level + Math.min(NEW.length, foreverMaps()) : level, run.maze.rooms[run.k].exits, memory, random, pickTreasure(words, random, memory.gems));
         if (run.clue.treasure) memory.gems = [...(memory.gems ?? []), run.clue.treasure].slice(-APART);
         own.set('memory', memory); save();
       }
