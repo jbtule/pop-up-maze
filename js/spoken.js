@@ -38,7 +38,10 @@ export const LINES = {
   easier: ['Those were tricky! Do you want an easier maze?'],
 };
 /** Lines the voice should say differently from how they're written. */
-export const SAY_AS = { 'Yes, you read it!': 'Yes, you red it!' };
+export const SAY_AS = {
+  "I'm Sir Beninard. You may call me when there is fish.": "I'm Sir Benninard. You may call me when there is fish.",   // BEN-in-ard
+  'Yes, you read it!': 'Yes, you red it!',
+};
 const last = {};
 /** One of those lines, never the same one twice in a row. */
 export function lineFor(kind, random = Math.random) {

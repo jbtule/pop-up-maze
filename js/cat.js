@@ -1,4 +1,4 @@
-// The cat who comes to stay (a secret, like the dragon): once all three fish are in the bowl at home, a cat is sitting beside
+// Sir Beninard, the cat who comes to stay (a secret, like the dragon): once all three fish are in the bowl at home, a cat is sitting beside
 // it. Tapped, it talks, and only about fish. It never eats them: treasure at home is never taken away. No DOM.
 import { PLACES } from './gifts.js';
 import { TREASURES } from './treasure.js';
@@ -9,6 +9,7 @@ export const hasCat = (home, gifts) => FISH.every(t => home.includes(t)) && gift
 
 /** What it says. A maze may be waiting with its clue unread, so nothing here can be what a clue is about: no color, animal, size or way. */
 export const TALK = [
+  "I'm Sir Beninard. You may call me when there is fish.",
   "Good evening. Is it fish o'clock?",
   "I'm not going to eat them. I'm just looking. Very closely.",
   'I had a dream last night. It was fish.',

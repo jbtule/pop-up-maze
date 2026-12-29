@@ -10,7 +10,8 @@ import { STAIRS } from './stairs.js';
 const PI = Math.PI;
 /** The well: how far out its wall and the steps' open edge are, and how high the wall goes. */
 export const R = 6.9, IN = 3.7, TALL = 15.7;
-const PATH = 5.2, TURNS = 1.25, EACH = 28, RISE = .27, STEPS = TURNS * EACH;  // EACH: how many steps in one whole turn
+const PATH = 5.2, TURNS = 1.25, EACH = 28, RISE = .27;
+export const STEPS = TURNS * EACH;  // EACH: how many steps in one whole turn
 const FRONT = 5;                                         // how high the flat front goes: just under the stairs, where they cross over it
 const ROOM = 2 * PI / 3;                                 // how far round her room goes. More, and its floor is too close overhead on the stairs
 const TOP = STEPS * RISE, SPEED = 7.6, AHEAD = 16;
@@ -55,7 +56,7 @@ export const has = kind => !!STAIRS[kind - 1];
 /** Gets one ready ahead of time, and has the device draw it once, so the climb starts smoothly. kind: which of her rooms it goes up to. */
 export async function prepare(kind) {
   if (!has(kind) || built?.kind === kind) return;
-  if (built) { scene.remove(built.g); built.g.traverse(o => o.geometry?.dispose()); }
+  if (built) { scene.remove(built.g); built.g.traverse(o => { o.geometry?.dispose(); if (o.isMesh) [o.material].flat().forEach(m => m.map?.dispose()); }); }
   const style = STAIRS[kind - 1](), g = new T.Group(), steps = [], w = 2 * PI / EACH;
   built = { kind, g, steps, move: null }; scene.add(g);
   scene.background = new T.Color(style.dark); scene.fog = new T.Fog(style.dark, 12, 30);
