@@ -1,6 +1,6 @@
 // What one player has done, and the maze they're in, saved as it happens. No DOM and no drawing.
 import { LEVELS } from './words.js';
-import { TREASURES, pickTreasure, nowFound } from './treasure.js';
+import { APART, TREASURES, pickTreasure, nowFound } from './treasure.js';
 import { chooseClue, newMemory, rest } from './clue.js';
 import { riseOf } from './lines.js';
 import { OLD, SIGNS, offer } from './gifts.js';
@@ -57,6 +57,7 @@ export function openProgress(own) {
   if (Array.isArray(kept.rested)) memory.rested = kept.rested.filter(t => typeof t === 'string');
   if (typeof kept.form === 'string') memory.form = kept.form;
   if (Array.isArray(kept.lately)) memory.lately = kept.lately.filter(t => typeof t === 'string').slice(-3);
+  if (Array.isArray(kept.gems)) memory.gems = kept.gems.filter(t => TREASURES.includes(t)).slice(-APART);
   const was = own.get('run');
   let run = unpack(was);
   if (was && !run) over(was);                            // it can't be walked any more, but its treasure still counts
@@ -103,7 +104,11 @@ export function openProgress(own) {
     get bag() { return bagOf(run); },
     /** The clue for the room they're coming to. It's saved before they see it, so coming back can't get them another. */
     ask(random = Math.random) {
-      if (!run.clue) { run.clue = chooseClue(level, run.maze.rooms[run.k].exits, memory, random, pickTreasure(words, random)); own.set('memory', memory); save(); }
+      if (!run.clue) {
+        run.clue = chooseClue(level, run.maze.rooms[run.k].exits, memory, random, pickTreasure(words, random, memory.gems));
+        if (run.clue.treasure) memory.gems = [...(memory.gems ?? []), run.clue.treasure].slice(-APART);
+        own.set('memory', memory); save();
+      }
       return run.clue;
     },
     /** They picked path i, and that's settled at once: closing the page before they hear how it went changes nothing.
