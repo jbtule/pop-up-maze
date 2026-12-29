@@ -49,7 +49,7 @@ const PARTS = {
 /** The harp's strings, longest first: x, top and bottom. */
 export const STRINGS = [[52, 34, 194], [66, 44, 182], [80, 46, 168], [94, 44, 153], [108, 40, 136], [122, 34, 114]];
 /** Where each treasure goes on its place: the middle of its foot, in the place's own page, first found first. */
-export const SPOTS = { case: [[62, 108], [125, 108], [188, 108]], nest: [[70, 82], [125, 88], [180, 82]], shelf: [[62, 76], [125, 76], [188, 76]], chest: [[72, 92], [120, 92], [168, 92]], tree: [[38, 98], [104, 52], [174, 82]], rack: [[63, 118], [115, 118], [167, 118]], pillow: [[62, 60], [110, 56], [158, 60]] };
+export const SPOTS = { case: [[62, 108], [125, 108], [188, 108]], nest: [[58, 80], [108, 88], [184, 82]], shelf: [[62, 76], [125, 76], [188, 76]], chest: [[72, 92], [120, 92], [168, 92]], tree: [[38, 98], [104, 52], [174, 82]], rack: [[63, 118], [115, 118], [167, 118]], pillow: [[62, 60], [110, 56], [158, 60]] };
 
 const SIZE = { big: 1.3, little: .72 };
 /** A gift by its sign: { what, w, h, svg, size }. size: how big it stands next to others. */
