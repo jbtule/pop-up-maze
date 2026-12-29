@@ -376,6 +376,7 @@ const links = openLinks(store, {
   may: id => id !== store.active() || onHill(), url: serviceAt(),
   changed(id) { if (id !== store.active()) return; me = openProgress(store.player(id)); hill.dress(me, false); cottage.dress(me); showStart.again(); },
 });
+showStart.link(links);
 function serviceAt() {                                   // ?sync=http://localhost:8787 tries a sync service on this computer
   const other = asked.get('sync'); return other && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? other : SYNC_URL;
 }

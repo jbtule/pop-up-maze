@@ -9,12 +9,13 @@ const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">$
 
 const PAGE = `<h2>Pop-Up Maze</h2>
 <p>A reading game. Read the map, pick a path, and find the center. It never reads a clue aloud until a path is picked, so reading is the only way through.</p>
-<p>Names and everything players do stay on this device.</p>
+<p>Names stay on this device, and so does everything players do, unless you link a player with another device. Then a sealed copy goes through a small server that can't open it.</p>
 <h3>Credits</h3>
 <p>By James Tuley. Copyright © 2026 James Tuley. Free to use, change and share for noncommercial purposes, at home and in schools too, under the ${link(REPO + '/blob/main/LICENSE.md', 'PolyForm Noncommercial License 1.0.0')}.</p>
 <ul><li><b>Voices:</b> made with ${link('https://huggingface.co/hexgrad/Kokoro-82M', 'Kokoro-82M')} (Apache License 2.0). Heart reads the map, and Bella is the enchantress.</li>
 <li><b>3D:</b> ${link('https://threejs.org/', 'three.js')} (${link(ours('vendor/three-LICENSE.txt'), 'MIT License')}).</li>
-<li><b>Lettering:</b> ${link('https://fonts.google.com/specimen/Nunito', 'Nunito')} (${link(ours('fonts/Nunito-OFL.txt'), 'SIL Open Font License 1.1')}).</li></ul>
+<li><b>Lettering:</b> ${link('https://fonts.google.com/specimen/Nunito', 'Nunito')} (${link(ours('fonts/Nunito-OFL.txt'), 'SIL Open Font License 1.1')}).</li>
+<li><b>Link codes:</b> ${link('https://github.com/soldair/node-qrcode', 'qrcode')} (${link(ours('vendor/qrcode-LICENSE.txt'), 'MIT License')}) with ${link('https://github.com/tcort/dijkstrajs', 'dijkstrajs')} (${link(ours('vendor/dijkstrajs-LICENSE.txt'), 'MIT License')}) draws them, and ${link('https://github.com/cozmo/jsQR', 'jsQR')} (${link(ours('vendor/jsqr-LICENSE.txt'), 'Apache License 2.0')}) reads them.</li></ul>
 <h3>Sound</h3>
 <p>If the sound effects ever go quiet, this starts them over.</p>
 <p><button id="ring">Test sound</button> <span id="ears" class="small"></span></p>

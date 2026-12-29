@@ -107,3 +107,9 @@ test('coming back soon asks nothing, and a removed player is not brought back', 
   a.play(MAZES[1]); await a.links.sync(); const other = b.store.add('Two'); b.store.setActive(other); b.net.before = () => { b.store.remove(b.id); };
   await b.links.sync(); assert.ok(![...Array(b.ls.length)].some((_, i) => b.ls.key(i).includes(`@${b.id}:`)));
 });
+
+test('a device is only taken for unused when nothing at all has been done there', async () => {
+  const d = device(service()); assert.equal(d.links.unused(d.id), true);
+  d.me().start(MAZES[0]); assert.equal(d.links.unused(d.id), false);     // even one maze just begun
+  const { a, b } = await pair(); assert.equal(a.links.unused(a.id), false); assert.equal(b.links.unused(b.id), false);
+});
