@@ -368,7 +368,8 @@ let moving = false;                                       // the cottage is new
 const showStart = startScreen(store, id => {
   store.setActive(id); me = openProgress(store.player(id)); hill.dress(me, moving); hill.open(calm); cottage.dress(me);
 }, leave);
-function outside(scene) { place = scene; $('game').classList.toggle('home', !!scene); size(); }
+const AROUND = new Map([[hill, 'wind'], [cottage, 'fire'], [hoard, 'fire']]);   // nothing where they read
+function outside(scene) { place = scene; sfx.around(AROUND.get(scene) ?? null); $('game').classList.toggle('home', !!scene); size(); }
 function welcome(who) { outside(hill); showStart(who); if (!moving) check(); }
 // Players who are linked with another device sync when the game opens, when it's back after a while, and after each maze: only
 // on the hill, since a game that's going would save over what came.

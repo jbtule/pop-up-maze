@@ -27,7 +27,7 @@ button.playing{background:#c22f28}
 h2{margin:22px 0 8px;font-size:22px}
 </style></head><body><main>
 <h1>Sounds</h1>
-<p><b>A</b> was picked for all of them, and is what the game uses.</p>
+<p><b>A</b> is what the game uses. It was picked by ear for all but the wind and the fire, which are new.</p>
 <p id="status" style="min-height:3em"></p>
 <p><button id="again">Restart the sound</button></p>
 <div id="list"></div>
@@ -82,6 +82,14 @@ const SOUNDS = {
   ],
   'Down the slide': [['A: swish', () => sfx.swish(1.1)]],
 };
+// The places go on until they're tapped again
+const { PLACES, layer, crackle, between } = sfx;
+PLACES.whistle = { level: .5, start(b) { const low = layer(b, 'lowpass', 220, .4, .25), thin = layer(b, 'bandpass', 700, 14, .3); let next = 0; return t => { if (t < next) return; const secs = between(1.5, 4), k = Math.random(); next = t + secs; low.g.setTargetAtTime(.15 + k * .3, t, secs / 3); thin.g.setTargetAtTime(k * .6, t, secs / 3); thin.f.setTargetAtTime(500 + k * 500, t, secs / 3); }; } };
+PLACES.lively = { level: .5, start(b) { layer(b, 'lowpass', 220, .5, .4); let next = 0; return t => { for (next = Math.max(next, t); next < t + .4; next += between(.02, .3)) crackle(b, next, Math.random() < .12); }; } };
+let going = null;
+const stay = kind => () => sfx.around(going = going === kind ? null : kind);
+SOUNDS['Wind on the hill (tap again to stop)'] = [['A: soft gusts', stay('wind')], ['B: with a whistle in it', stay('whistle')]];
+SOUNDS['Fire in the cottage (tap again to stop)'] = [['A: gentle, crackles now and then', stay('fire')], ['B: lively, crackling all the time', stay('lively')]];
 const list = document.getElementById('list'), says = document.getElementById('status');
 setInterval(() => { const s = sfx.status(); says.textContent = `Sound: ${s.state}, clock ${s.clock.toFixed(1)}, played ${s.played}, started ${s.made}${s.problem ? ', ' + s.problem : ''}`; }, 250);
 document.getElementById('again').onclick = () => { sfx.restart(); setTimeout(sfx.right, 200); };
