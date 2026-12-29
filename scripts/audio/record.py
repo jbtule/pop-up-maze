@@ -44,6 +44,7 @@ def mp3(audio):
 JOINED = {
     ("for", "the"): r"fɚ(ð[əɪi])", ("for", "a"): r"fɚ(ɹə)", ("in", "the"): r"ɪn(ð[əɪi])", ("with", "the"): r"wɪð(ð[əɪi])",
     ("do", "not"): r"duː(n.*t)", ("not", "a"): r"n[ˈˌ]?ɑːɾ(ə)",
+    ("i", "shall"): r"aɪ(ʃ[ˈˌ]?al)",                     # the cat's, who is British
 }
 
 
@@ -71,7 +72,7 @@ def ends(audio):
 
 def record(kokoro, run, text, voice, speed, lit=True):
     tok = kokoro.tokenizer
-    ps = tok.phonemize(text, "en-us")
+    ps = tok.phonemize(text, "en-gb" if voice[0] == "b" else "en-us")  # the b voices are British
     toks = tok.tokenize(ps)
     audio, dur = run.run(None, {"tokens": [[0, *toks, 0]], "style": kokoro.voices[voice][len(toks)], "speed": np.array([speed], np.float32)})
     audio, dur = np.asarray(audio).reshape(-1), dur.reshape(-1)

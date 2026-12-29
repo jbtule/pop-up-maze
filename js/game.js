@@ -17,6 +17,7 @@ import { dragon } from './dragon.js';
 import * as tower from './tower.js';
 import * as cottage from './cottage.js';
 import * as hoard from './hoard.js';
+import { nextTalk } from './cat.js';
 import { PLACES, many } from './gifts.js';
 import { towerButton, towers } from './towers.js';
 import { insideOf } from './infinity.js';
@@ -29,7 +30,7 @@ import { trinket, inkTrinket } from './trinket.js';
 import { warm } from './warm.js';
 import { drawCard } from './card.js';
 import { dress, parchment, roll } from './parchment.js';
-import { ready as readyToSay, read, speak, quiet, hush, saveVoice } from './voice.js';
+import { ready as readyToSay, read, speak, tell, quiet, hush, saveVoice } from './voice.js';
 import { LINES, lineFor } from './spoken.js';
 import { onlyLiked } from './clue.js';
 import * as sfx from './sfx.js';
@@ -378,7 +379,7 @@ const showStart = startScreen(store, id => {
   store.setActive(id); me = openProgress(store.player(id)); hill.dress(me, moving); hill.open(calm); cottage.dress(me);
 }, leave);
 const AROUND = new Map([[hill, 'wind'], [cottage, 'fire'], [hoard, 'fire']]);   // nothing where they read
-function outside(scene) { place = scene; sfx.around(AROUND.get(scene) ?? null); $('game').classList.toggle('home', !!scene); size(); }
+function outside(scene) { quietCat(); place = scene; sfx.around(AROUND.get(scene) ?? null); $('game').classList.toggle('home', !!scene); size(); }
 function welcome() { outside(hill); showStart(); if (!moving) check(); }
 // Players who are linked with another device sync when the game opens, when it's back after a while, and after each maze: only
 // on the hill, since a game that's going would save over what came.
@@ -447,8 +448,24 @@ for (const end of ['pointerup', 'pointercancel']) gl.domElement.addEventListener
   if (e.pointerId !== held?.id) return;
   const moved = held.thing && cottage.letGo(), far = held.far; held = null;
   if (moved) { for (const m of moved.put) me.put(m.sign, m.x, m.y); if (moved.fell) setTimeout(sfx.thud, 300); else sfx.thud(); }
-  else if (!far && end === 'pointerup') { const hit = cottage.tap(...at(e), calm); if (hit) sfx.tapped(hit.what, hit.n); if (hit?.kind) lookIn(hit.kind); if (hit?.what === 'book') setTimeout(() => { if (place === cottage) openBook(me, calm, cottage.looked); }, calm ? 0 : 250); }
+  else if (!far && end === 'pointerup') { const hit = cottage.tap(...at(e), calm); if (hit?.what === 'talker') catTalks(); else if (hit) sfx.tapped(hit.what, hit.n); if (hit?.kind) lookIn(hit.kind); if (hit?.what === 'book') setTimeout(() => { if (place === cottage) quietCat(), openBook(me, calm, cottage.looked); }, calm ? 0 : 250); }
 });
+// The cat says something (js/cat.js), in a bubble over its head. Tapped again before it's done, it carries on.
+let chats = 0, chatting = false;
+async function catTalks() {
+  if (chatting) return;
+  const my = ++chats, line = nextTalk(), words = line.split(' ').map(w => { const s = document.createElement('span'); s.textContent = w; return s; });
+  chatting = true; $('talk').replaceChildren(...words.flatMap(s => [s, ' '])); $('talk').hidden = false; bubble();
+  await tell(line, i => { if (my !== chats) return; cottage.chat(i >= 0); words.forEach((s, j) => s.classList.toggle('on', i === j)); });
+  if (my !== chats) return;
+  chatting = false; await wait(2200);
+  if (my === chats) $('talk').hidden = true;
+}
+function quietCat() { if ($('talk').hidden) return; chats++; chatting = false; hush(); cottage.chat(false); $('talk').hidden = true; }
+function bubble() {                                       // over its head, and all of it on the screen
+  const [u, v] = cottage.overCat(), t = $('talk'), w = t.offsetWidth, x = Math.max(10, Math.min(innerWidth - w - 10, u * innerWidth - w / 2));
+  t.style.transform = `translate(${x}px,${Math.max(10, v * innerHeight - t.offsetHeight - 16)}px)`; t.style.setProperty('--tip', `${Math.max(26, Math.min(w - 34, u * innerWidth - x))}px`);
+}
 // Into a treasure place, to see everything they have of that kind, and back to the room
 async function lookIn(kind) {
   if (place !== cottage || !me.home.some(t => t.endsWith(' ' + kind))) return;
@@ -505,7 +522,7 @@ function frame(t) {
   moon.position.copy(cam.position).add(V(9, 20, 9)); moon.target.position.copy(cam.position).addScaledVector(look, 5);
   lamp.position.copy(cam.position).addScaledVector(look, 3.2).add(V(0, 1, 0));
   if (!calm) swing.forEach((g, i) => { g.rotation.z = Math.sin(clock * 1.3 + i) * .07; });
-  if (place) { if (warming) gl.render(scene, cam); place.tick(dt, calm); if (place === tower && tower.sliding()) labels(); gl.render(place.scene, place.cam); requestAnimationFrame(frame); return; } // underneath, the maze gets ready
+  if (place) { if (warming) gl.render(scene, cam); place.tick(dt, calm); if (!$('talk').hidden) bubble(); if (place === tower && tower.sliding()) labels(); gl.render(place.scene, place.cam); requestAnimationFrame(frame); return; } // underneath, the maze gets ready
   if (!calm) { swingSky(dt, leaning()); flyer?.userData.flap(clock, 0); }
   gl.render(scene, cam); drawMap(grounded ?? cam.position, whole); requestAnimationFrame(frame);
 }
