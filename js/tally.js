@@ -4,7 +4,7 @@
 //   since   when counting began
 //   all     [clues, right, luck]. luck: how many a guesser would get, a third for each room with three paths and so on
 //   kinds   the same three for each kind of clue (js/clue.js)
-//   last    the latest clues, oldest first: [1 or 0, paths for each right one]
+//   last    the latest clues, oldest first: [1 or 0, paths for each right one, when], so two devices' can be put in order (js/merge.js)
 //   mixed   'red>blue': the clue said red, and they went to the blue one
 //   named   wrong paths that were to something else the clue named: "We like the pig. Go to the cat."
 //   other   the rest of the wrong ones
@@ -23,7 +23,7 @@ export function openTally(saved) {
   const s = plain(saved), counts = v => Object.fromEntries(Object.entries(plain(v)).filter(([, n]) => num(n)).map(([k, n]) => [k, num(n)]));
   return {
     since: num(s.since, 1e15) || null, all: three(s.all), kinds: Object.fromEntries(Object.entries(plain(s.kinds)).map(([k, v]) => [k, three(v)])),
-    last: (Array.isArray(s.last) ? s.last : []).filter(v => Array.isArray(v) && (v[0] === 0 || v[0] === 1) && v[1] >= 1).slice(-LAST),
+    last: (Array.isArray(s.last) ? s.last : []).filter(v => Array.isArray(v) && (v[0] === 0 || v[0] === 1) && v[1] >= 1).slice(-LAST).map((v, i) => [v[0], v[1], num(v[2], 1e15) || i + 1]),
     mixed: counts(s.mixed), named: num(s.named), other: num(s.other), days: counts(s.days),
   };
 }
@@ -42,7 +42,7 @@ export function note(tally, clue, exits, i, now = Date.now()) {
   const add = t => { t[0]++; t[1] += right ? 1 : 0; t[2] += luck; };
   tally.since ??= now;
   add(tally.all); add(tally.kinds[clue.kind] ??= [0, 0, 0]);
-  tally.last = [...tally.last, [right ? 1 : 0, exits.length / good.length]].slice(-LAST);
+  tally.last = [...tally.last, [right ? 1 : 0, exits.length / good.length, now]].slice(-LAST);
   const day = dayOf(now); tally.days[day] = (tally.days[day] ?? 0) + 1;
   if (right) return tally;
   let two = null;
