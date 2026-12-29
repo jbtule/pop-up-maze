@@ -1,4 +1,4 @@
-# Pop-Up Maze
+# Pop-Up Moonlit Maze
 
 A reading game set in a magical labyrinth built like a pop-up book. A magic map shows a clue in
 words; the player reads it and picks a path. Right, and the map inks in the way they walked. Wrong,

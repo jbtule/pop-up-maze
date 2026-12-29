@@ -111,9 +111,9 @@ export function linkPage(store, links, nameOf, done) {
   /** The game's own address, for another family. Nothing about anyone who plays here goes with it. */
   async function invite() {
     const qr = make('div', { className: 'qr' }), send = typeof navigator.share === 'function'; qr.setAttribute('role', 'img'); qr.setAttribute('aria-label', 'QR code for the game');
-    const share = button(send ? 'Share…' : 'Copy the link', () => (send ? navigator.share({ title: 'Pop-Up Maze', text: 'Pop-Up Maze, a reading game.', url: HOME }).catch(() => {})   // right in the tap, as iOS needs
+    const share = button(send ? 'Share…' : 'Copy the link', () => (send ? navigator.share({ title: 'Pop-Up Moonlit Maze', text: 'Pop-Up Moonlit Maze, a reading game.', url: HOME }).catch(() => {})   // right in the tap, as iOS needs
       : navigator.clipboard.writeText(HOME).then(() => { share.textContent = 'Copied!'; }, () => { share.textContent = 'Couldn\'t copy'; })));
-    page('Share Pop-Up Maze', p('Pop-Up Maze is free for noncommercial use. If your family enjoys it, feel free to share it with others: scan to play on a phone or tablet.'), qr, p(HOME.replace(/^https:\/\/|\/$/g, ''), 'how'), share);
+    page('Share Pop-Up Moonlit Maze', p('Pop-Up Moonlit Maze is free for noncommercial use. If your family enjoys it, feel free to share it with others: scan to play on a phone or tablet.'), qr, p(HOME.replace(/^https:\/\/|\/$/g, ''), 'how'), share);
     try { qr.innerHTML = linkQR(await import('../vendor/qrcode-1.5.4.js'), HOME, { key: false }); } catch { qr.remove(); }
   }
 

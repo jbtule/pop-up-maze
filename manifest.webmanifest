@@ -1,6 +1,6 @@
 {
-  "name": "Pop-Up Maze",
-  "short_name": "Pop-Up Maze",
+  "name": "Pop-Up Moonlit Maze",
+  "short_name": "Moonlit Maze",
   "id": "/pop-up-maze/",
   "description": "Read the map. Find the center!",
   "start_url": "./",

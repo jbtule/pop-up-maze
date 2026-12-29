@@ -1,4 +1,4 @@
-# Pop-Up Maze
+# Pop-Up Moonlit Maze
 
 A reading game: read the clue on a magic map, pick a path through a pop-up-book labyrinth, reach the
 center. Built so far: walking a planned maze to its center (`index.html`, `js/`). It has the sight-word
