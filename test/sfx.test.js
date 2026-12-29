@@ -15,6 +15,8 @@ class Fake {
   createBuffer(_, n) { return { getChannelData: () => new Float32Array(n) }; }
 }
 globalThis.window = { AudioContext: Fake }; globalThis.addEventListener = on; globalThis.document = { hidden: false, addEventListener: on };
+const asked = [];                                       // what the page asks iOS to treat its sound as
+Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { audioSession: { get type() { return asked.at(-1) ?? 'auto'; }, set type(t) { asked.push(t); } } } });
 performance.now = () => now;
 mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
 const { status, engine, hold, around } = await import('../js/sfx.js');
@@ -27,13 +29,20 @@ test('taps keep the same one while it works', () => {
   tap(); pass(3000); tap(); pass(3000); tap(); pass(3000);
   assert.deepEqual([status().made, status().state], [1, 'running']);
 });
+test('coming back really changes how iOS treats the sound, since Safari ignores being told the same again (WebKit bug 323104)', () => {
+  assert.deepEqual(asked, ['playback']);
+  leave(); tap(); assert.deepEqual(asked, ['playback', 'ambient']);
+  pass(1); assert.deepEqual(asked, ['playback', 'ambient', 'playback']);
+  pass(1500); tap(); pass(1500);
+  assert.equal(asked.at(-1), 'playback'); assert.equal(status().made, 3);
+});
 test('after coming back, a tap makes a new one, and a later tap one more, then no more', () => {
-  leave(); assert.equal(status().made, 1);              // only a tap can
-  tap(); assert.equal(status().made, 2);
+  const from = status().made; leave(); assert.equal(status().made, from);              // only a tap can
+  tap(); assert.equal(status().made, from + 1);
   assert.equal(open().length, 2); pass(1500); assert.equal(open().length, 1);   // the old one goes once the new one is running
-  tap(); assert.equal(status().made, 3);
+  tap(); assert.equal(status().made, from + 2);
   for (let i = 0; i < 5; i++) { pass(3000); tap(); }
-  assert.deepEqual([status().made, open().length], [3, 1]);
+  assert.deepEqual([status().made, open().length], [from + 2, 1]);
 });
 for (const kind of ['stuck', 'frozen']) test(`one that is ${kind} is replaced on the very next tap, for as long as it takes`, () => {
   leave(); how = kind; const from = status().made;

@@ -27,10 +27,21 @@ function close(c) { if (talking.has(c)) setTimeout(close, 500, c); else c.close(
 export const engine = () => ctx;
 /** The voice has begun a line on c. Call what it returns when the line is over. */
 export function hold(c) { talking.set(c, (talking.get(c) ?? 0) + 1); let on = true; return () => { if (!on) return; on = false; if (talking.get(c) > 1) talking.set(c, talking.get(c) - 1); else talking.delete(c); }; }
+/* 'playback', or iOS mutes it when the phone is on silent. iOS can forget that in the background while Safari still thinks it's
+   set, so setting it again does nothing, and every new engine is as silent as the last (WebKit bug 323104). Only a real change
+   gets through, so from the second engine on it's something else for a moment first. */
+let turned = 0;
+function loud() {
+  const s = navigator.audioSession; if (!s) return;       // older Safari
+  const on = () => { try { s.type = 'playback'; } catch { /* not allowed */ } };
+  if (!made) return on();
+  try { s.type = 'ambient'; turned++; } catch { /* not allowed */ }
+  setTimeout(on, 0);
+}
 function make() {
   const AC = window.AudioContext || window.webkitAudioContext, old = ctx;
   if (!AC) return;
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older Safari */ }  // or iOS mutes it when the phone is on silent
+  loud();
   try {
     const c = ctx = new AC(); bad = false; made++;
     c.resume().catch(() => {});
@@ -59,7 +70,7 @@ export function play(fn) {
   if (ctx.state === 'running') go(); else { const c = ctx, asked = performance.now(); c.resume().then(() => { if (c === ctx && performance.now() - asked < 1000) go(); }, e => { problem = e.message; }); }
 }
 /** For design/sounds/, to see why a device is silent. */
-export const status = () => ({ state: ctx?.state ?? 'not started', clock: ctx?.currentTime ?? 0, played, made, problem });
+export const status = () => ({ state: ctx?.state ?? 'not started', clock: ctx?.currentTime ?? 0, played, made, turned, as: navigator.audioSession?.type ?? '', problem });
 /** Starts over. Call it in a tap. */
 export function restart() { make(); }
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
