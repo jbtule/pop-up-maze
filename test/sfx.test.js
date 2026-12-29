@@ -59,6 +59,6 @@ test("a place's sound moves to the new engine after a break, is silent while awa
   document.hidden = true; fire('visibilitychange'); assert.deepEqual(going(), []);
   document.hidden = false; fire('visibilitychange'); tap(); pass(400);
   assert.ok(engine() !== c); assert.deepEqual([going(), engine().going], [[2], 2]);
-  around('fire'); pass(400); assert.deepEqual(going(), [2]);
+  around('fire'); pass(400); assert.deepEqual(going(), [1]);
   around(null); pass(400); assert.deepEqual(going(), []);
 });

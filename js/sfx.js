@@ -200,15 +200,14 @@ export const PLACES = {
       low.g.setTargetAtTime(.22 + k * .3, t, secs / 3); high.g.setTargetAtTime(.05 + k * .32, t, secs / 3); high.f.setTargetAtTime(380 + k * 420, t, secs / 3);
     };
   } },
-  // A soft low roar that flickers, and crackles in little flurries with quiet between
-  fire: { level: .9, start(b) {
-    const roar = layer(b, 'lowpass', 300, .5, .4); layer(b, 'bandpass', 900, .5, .03);
-    let next = 0, flick = 0, left = 0;
+  // Crackles, in flurries with short rests between. No steady rush of air under them: that sounds like wind.
+  fire: { level: 2.2, start(b) {
+    layer(b, 'lowpass', 140, .5, .04);
+    let next = 0, left = 0;
     return t => {
-      if (t > flick) { flick = t + between(.2, .7); roar.g.setTargetAtTime(between(.25, .5), t, .15); }
       for (next = Math.max(next, t); next < t + .4;) {
-        crackle(b, next, Math.random() < .06);
-        left = left > 0 ? left - 1 : Math.floor(between(2, 9)); next += left ? between(.02, .16) : between(.3, 1.5);
+        crackle(b, next, Math.random() < .1);
+        left = left > 0 ? left - 1 : Math.floor(between(4, 14)); next += left ? between(.02, .2) : between(.25, .9);
       }
     };
   } },
