@@ -326,6 +326,10 @@ See `prototype/` and `design/room-sketch.jpg`.
 - **When it syncs** (`js/linked.js`, `js/sync.js`): when the game opens, back on the hill after 10 minutes or more, and after each finished maze. Only on the hill,
   never in a maze, which would save over what came. Usually it's one tiny request. Without internet it waits for next time and nothing tells the player.
   If the service is full or has had too many new players, it waits until tomorrow.
+- **Linking** (`js/linkpage.js`) is for grown-ups, on the Players page. One device shows a code (`js/linkqr.js`), and the other scans it (`js/scan.js`) or gets the
+  link pasted in. Names aren't sent, so the second device asks whose code it is: someone who plays there too, or a new player. If nobody has played there yet
+  it doesn't ask. Putting two players together can't be undone, so it asks again first. How syncing is going is said only on this page.
+  - On an iPhone or iPad, the Camera app opens Safari, which keeps its own saves apart from the game on the Home Screen, so it asks where they play first.
 - **Combining two saves** (`js/merge.js`). Everything earned on any device is kept, and nothing is counted twice: each count
   is kept as each device's own share. Only the level and where a decoration stands can be overruled, by the latest change. Clues read aloud on one
   device rest on the others. The maze they're in stays on its device. Three years of play with 300 of the biggest maps is about 40 KB.
@@ -340,7 +344,7 @@ See `prototype/` and `design/room-sketch.jpg`.
 4. Profiles, saving, treasure and spending it to stay.
 5. The map book and stickers (done).
 6. The overlook, cottage and enchantress.
-7. Offline (done) and sync.
+7. Offline and sync (done).
    - **New versions** (`js/update.js`): every file's address has its commit in it, so a version is loaded whole. When the game comes
      back into view, and whenever they get to the start screen, it asks which version is published. A newer one loads only on the start screen, never in a maze.
    - The version is small in the start screen's corner. Tapping it, or the game's title, opens the About page, for grown-ups: credits and licenses (`js/about.js`).

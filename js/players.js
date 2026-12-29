@@ -2,13 +2,15 @@
 import { openStats } from './stats.js';
 import { COLORS, NAME } from './store.js';
 import { offlineNote } from './keep.js';
+import { linkPage, arrived } from './linkpage.js';
 
 const $ = id => document.getElementById(id);
 const make = (tag, set) => Object.assign(document.createElement(tag), set);
 
 /** pick(id) shows someone's hill; play() starts. Returns what shows the start screen: show(true) asks who's playing first,
-    if there's more than one of them. */
+    if there's more than one of them. links: js/linked.js, handed over with show.link once there is one. */
 export function startScreen(store, pick, play) {
+  let links = null, linking = null;
   const label = (p, i) => p.name || `Player ${i + 1}`;
 
   function hill(id) {
@@ -43,7 +45,9 @@ export function startScreen(store, pick, play) {
       dot.onclick = () => { p.color = COLORS[(COLORS.indexOf(p.color) + 1) % COLORS.length]; store.recolor(p.id, p.color); dot.style.background = p.color; };
       const stats = make('button', { className: 'plain stats', textContent: 'Stats', onclick: () => openStats(store.player(p.id), label({ name: name.value.trim() }, i)) });
       stats.setAttribute('aria-label', `Stats for player ${i + 1}`);
-      li.append(dot, name, stats);
+      const link = make('button', { className: 'plain', textContent: links.how(p.id).linked ? 'Linked' : 'Link', onclick: () => linking.send(p.id) });
+      link.setAttribute('aria-label', `Player ${i + 1} on another device`);
+      li.append(dot, name, stats, link);
       if (all.length > 1) {                               // it takes everything they've done, so it asks twice
         const off = make('button', { className: 'plain off', textContent: 'Remove' });
         if (p.id === store.active()) { off.style.visibility = 'hidden'; }  // never whoever played last
@@ -54,7 +58,7 @@ export function startScreen(store, pick, play) {
       if (p.id === focus) setTimeout(() => name.focus());
       return li;
     }));
-    $('add').hidden = all.length >= COLORS.length;
+    $('add').hidden = all.length >= store.most;
   }
 
   $('go').onclick = play;
@@ -63,6 +67,13 @@ export function startScreen(store, pick, play) {
   function note() { $('offline').textContent = offlineNote(); if (!$('players').hidden) setTimeout(note, 1000); }
   $('add').onclick = () => list(store.add(''));
   $('done').onclick = () => { $('players').hidden = true; show(true); };
+  $('get').onclick = () => linking.get();
+  /** Now players can be linked. A link that opened the game goes straight to asking who it is. */
+  show.link = l => {
+    links = l; linking = linkPage(store, l, id => { const all = store.profiles(), i = all.findIndex(p => p.id === id); return label(all[i], i); }, () => { if (!$('players').hidden) list(); });
+    const key = arrived(); if (key) { $('edit').onclick(); linking.get(key); }
+    addEventListener('hashchange', () => { const k = arrived(); if (k && !$('start').hidden) { $('edit').onclick(); linking.get(k); } });
+  };
   /** Something new was synced for whoever's hill is showing. */
   show.again = () => { if ($('who').hidden) buttons(store.active()); };
   return show;

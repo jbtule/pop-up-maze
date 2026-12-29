@@ -54,6 +54,8 @@ export function openLinks(store, { may = () => true, changed = () => {}, told = 
     link(id) { const had = linkOf(id); if (had) return had.key; const key = newKey(); store.player(id).set('link', { key }); return key; },
     /** Links a player here with one from another device. What each has done is all kept. */
     join(id, key) { const own = store.player(id); own.clear('syncBase'); own.set('link', { key }); },
+    /** Nothing has been done here as this player yet. */
+    unused: id => !linkOf(id) && !store.player(id).get('run') && canon(read(id)) === '{}',
     /** Who has this key here already. */
     holder: key => store.profiles().find(p => linkOf(p.id)?.key === key)?.id ?? null,
     /** Whether there's anything to get with a key. */

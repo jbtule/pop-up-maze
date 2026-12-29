@@ -33,6 +33,8 @@ Third-party parts keep their own licenses:
 
 - [three.js](https://threejs.org/) (MIT) draws the 3D, served with the game from `vendor/`.
 - [Nunito](https://fonts.google.com/specimen/Nunito) (SIL Open Font License 1.1), served with the game from `fonts/`.
+- [qrcode](https://github.com/soldair/node-qrcode) with [dijkstrajs](https://github.com/tcort/dijkstrajs) (both MIT) draws link codes, and
+  [jsQR](https://github.com/cozmo/jsQR) (Apache License 2.0) reads them, served with the game from `vendor/`.
 - The recorded voices are made with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache License 2.0): `af_heart` reads the map,
   and `af_bella` is the enchantress.
 

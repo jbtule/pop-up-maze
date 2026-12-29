@@ -59,7 +59,7 @@ export function openStore(ls) {
   const change = (id, what) => saveAll(profiles().map(p => (p.id === id ? { ...p, ...what } : p)));
 
   return {
-    player, profiles, active,
+    player, profiles, active, most: COLORS.length,
     device: { get: k => read(DEVICE + k, null), set: (k, v) => write(DEVICE + k, v) },
     setActive(id) { if (profiles().some(p => p.id === id)) write(DEVICE + 'profile', id); },
     rename: (id, name) => change(id, { name: tidy(name) }),

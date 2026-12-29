@@ -9,7 +9,7 @@ if (!/^[0-9a-f]{40}$/.test(sha)) { console.error('usage: node scripts/stamp.mjs 
 const v = '?v=' + sha.slice(0, 7), root = join(import.meta.dirname, '..'), out = process.argv[3] ?? join(root, '_site');
 rmSync(out, { recursive: true, force: true }); mkdirSync(join(out, 'js'), { recursive: true });
 
-const stamp = (text, v) => text.replace(/(['"])(\.\.?\/[\w./-]+\.(?:js|json))\1/g, `$1$2${v}$1`);
+const stamp = (text, v) => text.replace(/(['"])(\.\.?\/(?!vendor\/)[\w./-]+\.(?:js|json))\1/g, `$1$2${v}$1`);
 for (const f of readdirSync(join(root, 'js'))) writeFileSync(join(out, 'js', f), stamp(readFileSync(join(root, 'js', f), 'utf8'), v));
 const page = readFileSync(join(root, 'index.html'), 'utf8'), stamped = page.replace('src="js/game.js"', `src="js/game.js${v}"`);
 if (stamped === page) throw new Error("index.html doesn't load js/game.js where it's expected");
