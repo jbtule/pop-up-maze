@@ -199,6 +199,10 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
   empty. As they go out, a small paper dragon comes down on a string, far off over the back of the labyrinth, and it hangs there for good. It swings
   like the moon and stars, and flaps when it's tapped. It hangs beside the moon in the
   maze's sky as well, always in the same place whichever path is right, and doesn't take taps there. Nothing tells them any of this. The egg still counts as theirs.
+- **A cat comes to stay (a secret)** (`js/cat.js`). Once all three fish are in its bowl, a cat is sitting beside it. Tapped, it talks, in a
+  serious British voice (Kokoro's `bm_lewis`, picked by ear), in a bubble whose words light up as it says them, and it only ever talks about fish. It
+  never eats them, since treasure is never taken away. It says all its lines before any comes round again. A maze may be waiting with its clue
+  unread, so it never says a color, an animal, a size or a way. It isn't the maze's orange cat: it's blue with stripes. Nothing tells them it's coming.
 - **Tapping a treasure place opens a screen of its own** (`js/hoard.js`) with all the treasure of that kind they ever brought home in one
   pile, one for each found (up to 140), and how many of each. They can drag it, throw it, tap one to make it jump, and tip the device to
   slide it about. It's only for looking at and playing with: nothing there can be spent or lost. With reduced motion the pile is already

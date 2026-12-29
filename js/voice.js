@@ -98,6 +98,11 @@ async function later(line, after) {
   if (after) await wait(after);
   return my === turn ? play(line, () => {}) : true;       // unless something newer is being said
 }
+/** Says a line whose words light up, all in one go. light: as for read. */
+export async function tell(line, light) {
+  if (!await play(line, light)) for (let i = 0; i < line.split(' ').length; i++) { light(i); await wait(STEADY); }
+  light(-1);
+}
 /** Stops whatever is being said. */
 export function hush() { turn++; stop(); }
 /** Resolves when nothing is being said, so a clue never comes up while the voice is talking. */

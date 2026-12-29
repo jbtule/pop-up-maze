@@ -71,7 +71,7 @@ def ends(audio):
 
 def record(kokoro, run, text, voice, speed, lit=True):
     tok = kokoro.tokenizer
-    ps = tok.phonemize(text, "en-us")
+    ps = tok.phonemize(text, "en-gb" if voice[0] == "b" else "en-us")  # the b voices are British
     toks = tok.tokenize(ps)
     audio, dur = run.run(None, {"tokens": [[0, *toks, 0]], "style": kokoro.voices[voice][len(toks)], "speed": np.array([speed], np.float32)})
     audio, dur = np.asarray(audio).reshape(-1), dur.reshape(-1)

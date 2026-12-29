@@ -146,6 +146,8 @@ button.sticker{padding:0;border:0;background:none;color:inherit;font-family:inhe
 #in,#out,#back{font-size:clamp(18px,2.6vmin,26px);padding:5px 20px}
 #inside,#hoard{position:fixed;inset:0;z-index:2;pointer-events:none}
 #inside[hidden],#hoard[hidden]{display:none}
+#talk{position:absolute;left:0;top:0;margin:0;box-sizing:border-box;width:max-content;max-width:min(430px,86vw);padding:14px 18px;border:4px solid #38225e;border-radius:22px;background:#fffaf0;color:#38225e;font:800 clamp(20px,3.6vmin,28px)/1.3 Nunito,ui-rounded,system-ui,sans-serif}
+#talk[hidden]{display:none}#talk::after{content:"";position:absolute;left:var(--tip);top:100%;margin:-4px 0 0 -13px;width:20px;height:20px;background:#fffaf0;border:solid #38225e;border-width:0 4px 4px 0;transform:translateY(-50%) rotate(45deg)}#talk span{border-radius:.3em;padding:0 .08em}#talk .on{background:#b99aff}
 #hoard h2{margin:max(16px,env(safe-area-inset-top)) 0 8px;text-align:center;font:800 clamp(28px,5vmin,48px)/1.15 Nunito,ui-rounded,system-ui,sans-serif;color:#fff6de}
 #tally{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 12px;margin:0;padding:0 14px;list-style:none;font-weight:800;font-size:clamp(18px,3vmin,28px);color:#38225e}
 #tally li{padding:3px 16px 3px 5px;border-radius:30px;background:#fbecc6}#tally b{display:inline-grid;place-content:center;min-width:1.7em;height:1.7em;margin-right:4px;padding:0 .3em;border-radius:1em;background:#5b3d7e;color:#fff6de}
@@ -198,7 +200,7 @@ setTimeout(notLoading, 30000);
 <aside id="side"><div class="roll"></div><div id="paper"><p id="clue"></p><div id="chart"><canvas id="map" aria-label="Map of the path walked so far"></canvas><button id="rest" aria-label="Pause" hidden><svg viewBox="0 0 38 38" aria-hidden="true"><rect x="11" y="10" width="6" height="18" rx="2"/><rect x="21" y="10" width="6" height="18" rx="2"/></svg></button></div><span id="hard"></span></div><div class="roll"></div><p id="note">Unfolding the labyrinth</p></aside>
 </main>
 <div id="card" hidden><section><h2>You made it! <span id="level"></span></h2><canvas id="whole" aria-label="Your finished map"></canvas><div id="won" hidden></div><div id="after"><button id="tell" class="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7L12 2.5L16.5 7M8 10.5H5V21H19V10.5H16"/></svg>Share</button><button id="again">Next</button></div></section><svg id="flown" hidden></svg></div>
-<div id="inside" hidden><button id="out">Go out</button></div>
+<div id="inside" hidden><p id="talk" hidden></p><button id="out">Go out</button></div>
 <div id="hoard" hidden><h2 id="kind"></h2><ul id="tally"></ul><button id="back">Back</button></div>
 <div id="book" hidden><section><div id="tabs"><button id="maps">My maps</button><button id="stickers">My stickers</button></div><div id="spread"></div><nav><button id="newer" aria-label="Newer maps">◀</button><button id="send" class="share" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7L12 2.5L16.5 7M8 10.5H5V21H19V10.5H16"/></svg>Share</button><button id="shut">Close</button><button id="older" aria-label="Older maps">▶</button></nav></section></div>
 <div id="tower" hidden><div id="signs"></div><section id="next" hidden><p id="more">Do you want to try a harder maze next?</p><div><button id="same"></button><button id="harder"></button></div></section></div>
