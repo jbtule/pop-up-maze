@@ -32,7 +32,7 @@ notes that sink for a wrong one, both before she speaks; a bigger chime for trea
 the slide. Paper flaps and snaps as walls pop up, change or fold flat, and a big sheet for the page turn. All of them come after the choice, or are the same on every path and in every room. All were picked by ear in
 `design/sounds/`, which has the others.
 
-**The sound of a place:** soft wind on the hill, its gusts coming and going, and a fire that crackles in the cottage and
+**The sound of a place:** soft wind on the hill, its gusts coming and going, and a fire that crackles in the cottage (with no steady whoosh, which sounded like wind) and
 its treasure places. They fade in after the first tap and go quieter while she talks. There's none in the maze or at the
 tower, where they read.
 

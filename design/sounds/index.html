@@ -89,7 +89,7 @@ PLACES.lively = { level: .5, start(b) { layer(b, 'lowpass', 220, .5, .4); let ne
 let going = null;
 const stay = kind => () => sfx.around(going = going === kind ? null : kind);
 SOUNDS['Wind on the hill (tap again to stop)'] = [['A: soft gusts', stay('wind')], ['B: with a whistle in it', stay('whistle')]];
-SOUNDS['Fire in the cottage (tap again to stop)'] = [['A: gentle, crackles now and then', stay('fire')], ['B: lively, crackling all the time', stay('lively')]];
+SOUNDS['Fire in the cottage (tap again to stop)'] = [['A: crackles, with little rests', stay('fire')], ['B: crackling all the time, over a low roar', stay('lively')]];
 const list = document.getElementById('list'), says = document.getElementById('status');
 setInterval(() => { const s = sfx.status(); says.textContent = `Sound: ${s.state}, clock ${s.clock.toFixed(1)}, played ${s.played}, started ${s.made}${s.problem ? ', ' + s.problem : ''}`; }, 250);
 document.getElementById('again').onclick = () => { sfx.restart(); setTimeout(sfx.right, 200); };
