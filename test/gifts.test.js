@@ -92,3 +92,13 @@ test('a decoration stays where they put it', () => {
   open().put('a big cat', 300.4, 700.6);
   assert.deepEqual(open().gifts, [{ sign: 'a red rug' }, { sign: 'a big cat', x: 300, y: 701 }]);
 });
+
+test('a place is only offered for a kind they have found, and the kind they have most of comes first', () => {
+  for (let i = 0; i < 60; i++) {
+    const random = seeded(i), places = (have, home) => offer(have, home, random).filter(s => Object.values(PLACES).includes(s));
+    assert.deepEqual(places([], []), []);
+    assert.deepEqual(places([], ['magic wand']), [PLACES.wand]);
+    assert.deepEqual(places([], ['red cup', 'red cup', 'red cup', 'old coin', 'big coin']), [PLACES.coin]);
+    assert.deepEqual(places([PLACES.coin], ['red cup', 'old coin', 'big coin']), [PLACES.cup]);
+  }
+});

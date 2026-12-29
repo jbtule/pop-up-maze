@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CLUES, allSentences, chooseClue, newMemory, onlyLiked, rest } from '../js/clue.js';
-import { TREASURES, pickTreasure, nowFound } from '../js/treasure.js';
+import { TREASURES, pickTreasure } from '../js/treasure.js';
 import { levelOf, wordsOf, CLASS, INFINITY, LEVELS, NEW } from '../js/words.js';
 import { drawChoices, seeded } from '../js/maze.js';
 
@@ -105,34 +105,25 @@ test('a clue read aloud rests before it comes up again', () => {
   }
 });
 
-test('treasure words come in one at a time, in order, and stay in rotation', () => {
-  const random = seeded(8), first = []; let found = 0;
-  for (let i = 0; i < 4000; i++) {
-    const t = pickTreasure(found, random), k = TREASURES.indexOf(t);
-    assert.ok(k >= 0 && k <= found, 'never a word before its turn');
-    if (random() < .5) { if (k === found) first.push(t); found = nowFound(found, t); }
-  }
-  assert.deepEqual(first, TREASURES);
-  assert.equal(TREASURES.at(-1), 'lost crown');
-  const again = new Set(Array.from({ length: 2000 }, () => pickTreasure(TREASURES.length, random)));
-  assert.equal(again.size, TREASURES.length);
+test('any treasure can come from the first maze, ones they lack come more often, and the lost crown is last', () => {
+  const random = seeded(8), first = new Set(), LAST = TREASURES.at(-1); assert.equal(LAST, 'lost crown');
+  for (let i = 0; i < 2000; i++) first.add(pickTreasure([], random));
+  assert.deepEqual([...first].sort(), TREASURES.filter(t => t !== LAST).sort());
+  const have = TREASURES.slice(0, 10), n = 6000; let old = 0;
+  for (let i = 0; i < n; i++) { const t = pickTreasure(have, random); assert.notEqual(t, LAST); old += have.includes(t) ? 1 : 0; }
+  assert.ok(Math.abs(old / n - 10 / 40) < .03, `one they have comes ${old} times of ${n}`);
+  const most = TREASURES.filter(t => t !== LAST), then = new Set(Array.from({ length: 2000 }, () => pickTreasure(most, random)));
+  assert.equal(then.size, TREASURES.length);
+  let mazes = 0;                                          // taking every one: it doesn't go on forever
+  for (let g = 0; g < 200; g++) { const got = [], met = []; while (new Set(got).size < TREASURES.length) { const t = pickTreasure(got, random, met); if (t === LAST) assert.ok(most.every(o => got.includes(o))); got.push(t); met.push(t); } mazes += got.length / 4 / 200; }
+  assert.ok(mazes < 12, `${mazes.toFixed(1)} mazes to find them all`);
 });
 
-test('the same treasure does not come twice in a maze, once there are a few', () => {
-  for (const found of [6, 10, TREASURES.length]) {
-    const random = seeded(found), met = [], count = {}; let known = found;
-    for (let i = 0; i < 3000; i++) {
-      const t = pickTreasure(known, random, met);
-      assert.ok(!met.slice(-4).includes(t), `${t} again after ${met.slice(-4)}`);
-      met.push(t); count[t] = (count[t] ?? 0) + 1;
-    }
-    assert.equal(Object.keys(count).length, Math.min(found + 1, TREASURES.length), 'they all come round');
+test('the same treasure never comes twice in a maze', () => {
+  for (const have of [[], TREASURES.slice(0, 6), TREASURES]) {
+    const random = seeded(have.length + 1), met = [];
+    for (let i = 0; i < 3000; i++) { const t = pickTreasure(have, random, met); assert.ok(!met.slice(-6).includes(t), `${t} again after ${met.slice(-6)}`); met.push(t); }
   }
-  // From the very start, taking every one: each is new, so nothing repeats in a maze then either
-  const random = seeded(3), met = []; let known = 0;
-  for (let i = 0; i < 400; i++) { const t = pickTreasure(known, random, met); assert.ok(!met.slice(-4).includes(t), `${t} at ${i}`); met.push(t); known = nowFound(known, t); }
-  // Passing by the only one there is: it's all there is to offer
-  assert.equal(pickTreasure(0, random, ['red gem']), 'red gem');
 });
 
 test('a path is only liked when the clue says we like that very thing, so it is never a right one', () => {

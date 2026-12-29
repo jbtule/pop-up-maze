@@ -52,7 +52,7 @@ export function saveOrder(lines, level) {
   const rank = line => {
     if (hers.has(line)) return 0;
     const gem = TREASURES.findIndex(t => line.includes(' ' + t)), n = levelOf(gem < 0 ? line : line.replace(' ' + TREASURES[gem], ''));
-    return (n <= level ? 1 : n) + Math.max(0, gem) / TREASURES.length; // treasure words come in one at a time
+    return n <= level ? 1 : n;
   };
   return lines.map(line => [rank(line), line]).filter(([n]) => level >= INFINITY || n < INFINITY + 1).sort((a, b) => a[0] - b[0]).map(([, line]) => line);
 }

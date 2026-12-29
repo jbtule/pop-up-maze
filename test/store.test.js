@@ -19,11 +19,11 @@ const open = ls => { const store = openStore(ls); return openProgress(store.play
 
 test('there is always a player, and what they do is there next time', () => {
   const ls = memoryStorage(), me = open(ls);
-  assert.deepEqual([me.level, me.words], [1, 0]);
+  assert.deepEqual([me.level, me.home], [1, []]);
   walk(me, 15, true); me.finish(true);
   const later = open(ls);
-  assert.deepEqual([later.level, later.words, later.home], [2, me.words, me.home]);
-  assert.ok(me.words > 0);
+  assert.deepEqual([later.level, later.home], [2, me.home]);
+  assert.ok(me.home.length > 0);
 });
 
 test('players have their own progress, and removing one takes all of it and nothing else', () => {
@@ -75,7 +75,7 @@ test('with storage broken or full of nonsense, the game still runs', () => {
     const ls = memoryStorage();
     for (const k of ['profiles', 'profile', '@first:level', '@first:words', '@first:memory', '@first:home', '@first:tally', '@first:run']) ls.setItem(DEVICE + k, junk);
     const me = open(ls);
-    assert.ok(me.level >= 1 && me.level <= LEVELS.length && me.words >= 0 && me.words <= TREASURES.length);
+    assert.ok(me.level >= 1 && me.level <= LEVELS.length);
     assert.equal(me.run, null); walk(me, 2);
   }
 });

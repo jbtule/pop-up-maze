@@ -99,8 +99,8 @@ last level, and nowhere else. There's no list of levels to pick from: it's one k
 3. a, trap, do, not, run, bad, owl
 4. left, right, cave
 
-**Treasure words aren't by level** (`js/treasure.js`). They come in one at a time, in the order in section 4: the next
-joins once the newest has been found, and the found ones stay in rotation. The level only changes the sentence.
+**Treasure words aren't by level** (`js/treasure.js`). Any of them can turn up from the first maze (section 4).
+The level only changes the sentence. A hard one like "dragon" never holds anyone up, since both places in the clue are right.
 
 **How a room is filled** (`js/clue.js`). The things on the paths are chosen before looking at which is right, and
 kept only if a fresh clue could be made whichever one were right. So no kind of thing is right more often.
@@ -127,9 +127,8 @@ choices looked good on a map, but too small for a small screen without zoom).
   room**. That's decided, and it's the one way on without reading.
 - **When a run ends, any way it ends,** what's left goes home to its place for good. It can't be taken
   back out to spend. A spent one doesn't go home, but can be found again.
-- Treasure words come in **by type, in order**, so they get harder. Found ones keep coming up,
-  but the last six that came up rest first (`js/treasure.js`), so a maze doesn't have the same one twice. The next new
-  one is an exception: passed by, it's back in the next maze. Only someone's first few can repeat sooner:
+- **Which one is random** (`js/treasure.js`), from the first maze on. One they don't have is three times as likely as one they do,
+  so the last few don't take forever. The last six that came up rest first, so a maze doesn't have the same one twice:
 
 | Set | Treasures | Its place at home |
 | --- | --- | --- |
@@ -141,7 +140,7 @@ choices looked good on a map, but too small for a small screen without zoom).
 | 6 Wands | black wand, star wand, magic wand | a rack that hums |
 | 7 Crowns | gold crown, star crown, the lost crown | a pillow on a stand, in the middle |
 
-The lost crown is the last treasure, and the final goal.
+The lost crown is the last treasure, and the final goal: it only turns up once they have all the others.
 
 ## 5. The overlook, the cottage and the enchantress
 **The start screen is a hill overlooking the labyrinth,** in the same moonlit pop-up style. Each profile
@@ -208,7 +207,7 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
 - **Gifts come from the enchantress** (below). Solving her labyrinth earns one, chosen by the player.
   **Treasure is never traded for them.**
 - Three wrapped gifts, all alike, each with a sign in words only, no pictures: a treasure place and two decorations. A place is
-  offered once they've found a treasure for it, and comes back if not picked. No wrong pick. The voice
+  offered once they've found a treasure for it, the kind they have most of first, and comes back if not picked. No wrong pick. The voice
   reads the sign after the choice. The signs (`js/gifts.js`) add a few new words that can be sounded out, since a wrong
   guess costs nothing here. The three are always different things, never one thing in two colors, and start with what they
   have fewest of at home. Where there's a choice they share a word, so one word often isn't enough to tell them apart. Closing the page brings back the

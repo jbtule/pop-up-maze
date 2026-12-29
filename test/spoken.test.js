@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { planMaze, seeded } from '../js/maze.js';
 import { CLUES, chooseClue, newMemory, rest } from '../js/clue.js';
 import { TREASURES } from '../js/treasure.js';
-import { INFINITY, NEW, wordsOf } from '../js/words.js';
+import { INFINITY, NEW, levelOf, wordsOf } from '../js/words.js';
 import { SIGNS } from '../js/gifts.js';
 import { LINES, SAY_AS, allSpoken, lineFor, saveOrder, sentencesOf } from '../js/spoken.js';
 
@@ -42,9 +42,10 @@ test('the voice is saved in an order that starts with what is heard first, and l
     const order = saveOrder(all, level), at = new Map(order.map((l, i) => [l, i])), memory = newMemory(), random = seeded(level);
     assert.deepEqual([...order].sort(), all.filter(l => hers.has(l) || SIGNS.includes(l) || !wordsOf(l.replace('black wand', '')).some(w => NEW.includes(w))).sort(), 'all but the infinity tower\'s own');
     for (const l of hers) assert.ok(at.get(l) < 200, l);
-    let last = 0;                                         // a new player's clues, with the first treasures
-    for (const { rooms } of MAZES.slice(0, 20)) for (const [k, room] of rooms.entries()) for (const s of sentencesOf(chooseClue(level, room.exits, memory, random, TREASURES[k % 2]).text)) last = Math.max(last, at.get(s));
-    assert.ok(last < order.length * (level === 1 ? .35 : .75), `${last} of ${order.length} at level ${level}`);
+    let last = 0;                                         // a new player's clues. Any treasure can come up, so all of theirs are needed soon
+    for (const { rooms } of MAZES.slice(0, 20)) for (const [k, room] of rooms.entries()) for (const s of sentencesOf(chooseClue(level, room.exits, memory, random, TREASURES[k % TREASURES.length]).text)) last = Math.max(last, at.get(s));
+const later = order.findIndex(l => !hers.has(l) && !SIGNS.includes(l) && levelOf(TREASURES.reduce((s, t) => s.replace(' ' + t, ''), l)) > level);
+    assert.ok(later > 0 && last < later, `${last} comes after ${later} at level ${level}`);  // before anything they can't get yet
   }
 });
 
