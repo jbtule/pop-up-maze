@@ -15,6 +15,7 @@ import { leaning } from './tilt.js';
 import * as hill from './hill.js';
 import { dragon } from './dragon.js';
 import * as tower from './tower.js';
+import * as stairs from './climb.js';
 import * as cottage from './cottage.js';
 import * as hoard from './hoard.js';
 import { nextTalk } from './cat.js';
@@ -55,9 +56,9 @@ const random = seed === null ? Math.random : seeded(seed + 1);
 const nextMaze = async () => { const m = await coming; coming = plan(); return m; };
 
 /* ---- play ---- */
-// What's saved, and for whom (js/store.js, js/progress.js). ?seed=, ?level= and ?treasures= (how many are home) are for testing: with any of
+// What's saved, and for whom (js/store.js, js/progress.js). ?seed=, ?level=, ?treasures= (how many are home) and ?center (starts there) are for testing: with any of
 // them nothing is saved, so a player's own game is safe.
-const asked = new URLSearchParams(location.search), testing = ['seed', 'level', 'treasures'].some(k => asked.has(k));
+const asked = new URLSearchParams(location.search), testing = ['seed', 'level', 'treasures', 'center'].some(k => asked.has(k));
 const store = openStore(testing ? memoryStorage() : safeStorage());
 function safeStorage() { try { return localStorage; } catch { return memoryStorage(); } }  // blocked altogether in some private windows
 if (testing) { const own = store.player(store.active()); own.set('level', asked.get('level')); own.set('home', TREASURES.slice(0, +asked.get('treasures') || 0)); }
@@ -95,7 +96,7 @@ function remember({ went, got, spent }) {
 // planned, landing: from trap, which has the next maze already and is still coming down onto its page
 async function begin(planned, landing) {
   await ready;
-  if (!me.run) me.start(planned ?? await nextMaze());
+  if (!me.run) { me.start(planned ?? await nextMaze()); if (asked.has('center')) while (me.run.k < me.run.maze.rooms.length) { me.ask(random); me.pick(me.run.maze.rooms[me.run.k].exits.findIndex(e => e.right)); } }
   maze = me.run.maze;
   const { k, y, went } = me.run, h = newSet();
   let line = (k ? hallLine(maze, k - 1, went[k - 1]).slice(1) : entranceLine(maze)).map(p => V(p.x, y, p.z)); // past any stairs, so it's level
@@ -305,6 +306,7 @@ const lineEnd = w => { const p = w.pts.at(-1).clone().addScaledVector(dirOf(w.ne
 const inside = () => (me.look ? insideOf(me.look) : me.level);   // which of the enchantress's rooms
 async function finish() {
   tower.prepare(inside());
+  if (!calm) wait(3400).then(() => stairs.prepare(inside())).catch(e => console.error(e));  // once the map has begun to draw
   await wait(calm ? 600 : 2600);                          // time to look up at the tower
   const fresh = me.arrive(), pop = stickersFor(fresh);
   $('level').innerHTML = towers(me.level, me.look); $('card').hidden = false;
@@ -317,7 +319,21 @@ async function finish() {
   const step = t => { const k = Math.min(1, Math.max(0, (t - t0 - 700) / 1800)); draw(k); if ($('card').hidden) return; if (k < 1) requestAnimationFrame(step); else share(); };
   requestAnimationFrame(step);
 }
-$('again').onclick = async () => { $('again').disabled = $('tell').disabled = true; if (!calm) await fly(); $('again').disabled = $('tell').disabled = false; $('card').hidden = true; visit(); };
+$('again').onclick = async () => { $('again').disabled = $('tell').disabled = true; if (!calm) await fly(); $('again').disabled = $('tell').disabled = false; $('card').hidden = true; if (!calm && stairs.has(inside())) await goUp(); visit(); };
+
+/* Up to her: the tower's doors swing open, they walk in through them, and climb the stairs inside (js/climb.js). */
+async function goUp() {
+  const el = gl.domElement, from = cam.position.clone(), was = look.clone(), f = dirOf(now.heading), show = k => { el.style.opacity = k; }, ease = k => k * k * (3 - 2 * k), at = V();
+  let doors = null; scene.traverse(o => { if (o.userData.doors) doors = o; });
+  try {
+    const built = stairs.prepare(inside()), far = doors ? doors.getWorldPosition(at).sub(from).dot(f) - .3 : 2.6;
+    sfx.door();
+    await during(1.9, k => { const e = ease(k); doors?.userData.doors.forEach(([d, side]) => { d.rotation.y = side * 1.9 * ease(Math.min(1, k * 1.7)); }); cam.position.copy(from).addScaledVector(f, e * far); look.copy(was).lerp(f, Math.min(1, e * 2.2)).normalize(); show(Math.min(1, (1 - k) * 7)); });
+    await built; outside(stairs); stairs.tick(0);
+    await stairs.climb({ step: sfx.step, chime: sfx.rise });
+  } catch (e) { console.error(e); }                       // she's waiting, stairs or no stairs
+  show(0); setTimeout(() => during(.4, show), 60);
+}
 
 /* ---- the enchantress and her gifts. The finished maze is saved until they go home, so closing the page anywhere
    here brings them back to the center, with the same gifts ---- */
@@ -494,13 +510,14 @@ function hitAt(e) {
   boxes.forEach(o => { o.visible = false; });
   return h ? h.object.userData.i : -1;
 }
-gl.domElement.addEventListener('click', e => { if (place === hill && !$('go').hidden) { const at = [e.clientX / innerWidth, e.clientY / innerHeight]; const hit = !calm && hill.nudge(...at); if (hit) return void sfx.tapped(hit); } if (busy) return; const i = hitAt(e); if (i >= 0) choose(i); });
+gl.domElement.addEventListener('click', e => { if (place === stairs) return stairs.skip(); if (place === hill && !$('go').hidden) { const at = [e.clientX / innerWidth, e.clientY / innerHeight]; const hit = !calm && hill.nudge(...at); if (hit) return void sfx.tapped(hit); } if (busy) return; const i = hitAt(e); if (i >= 0) choose(i); });
 gl.domElement.addEventListener('pointermove', e => { gl.domElement.style.cursor = !busy && !won && hitAt(e) >= 0 ? 'pointer' : ''; });
 addEventListener('keydown', e => { if (busy) return; const i = +e.key - 1; if (now.branches[i]) choose(i); });
 
 function size() {
   const w = view.clientWidth, h = view.clientHeight, a = w / h;
   gl.setSize(w, h, false); cam.aspect = a;
+  if (place === stairs) stairs.resize(w, h);
   if (place === tower) { tower.resize(w, h); labels(); }
   if (place === hill) { hill.resize(w, h); const [x, y] = hill.gate(); $('go').style.left = x * 100 + '%'; $('go').style.top = `min(${y * 100}%, 100% - 78px)`; const [dx, dy] = hill.door(); $('in').style.left = dx * 100 + '%'; $('in').style.top = `min(${dy * 100}%, 100% - 120px)`; }
   if (place === cottage) cottage.resize(w, h);
@@ -522,7 +539,7 @@ function frame(t) {
   moon.position.copy(cam.position).add(V(9, 20, 9)); moon.target.position.copy(cam.position).addScaledVector(look, 5);
   lamp.position.copy(cam.position).addScaledVector(look, 3.2).add(V(0, 1, 0));
   if (!calm) swing.forEach((g, i) => { g.rotation.z = Math.sin(clock * 1.3 + i) * .07; });
-  if (place) { if (warming) gl.render(scene, cam); place.tick(dt, calm); if (!$('talk').hidden) bubble(); if (place === tower && tower.sliding()) labels(); gl.render(place.scene, place.cam); requestAnimationFrame(frame); return; } // underneath, the maze gets ready
+  if (place) { if (warming) gl.render(scene, cam); place.tick(dt, calm); if (place === stairs) gl.domElement.style.opacity = stairs.shade(); if (!$('talk').hidden) bubble(); if (place === tower && tower.sliding()) labels(); gl.render(place.scene, place.cam); requestAnimationFrame(frame); return; } // underneath, the maze gets ready
   if (!calm) { swingSky(dt, leaning()); flyer?.userData.flap(clock, 0); }
   gl.render(scene, cam); drawMap(grounded ?? cam.position, whole); requestAnimationFrame(frame);
 }

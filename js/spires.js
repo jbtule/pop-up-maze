@@ -10,7 +10,15 @@ export const box=(p,w,h,d,m,x,y,z)=>mesh(new T.BoxGeometry(w,h,d),m,p,x,y+h/2,z)
 /** Openings in the side facing the way in: [height, width, how tall, what's in it]. front: how far out that side is at a height. */
 export function openings(p,front,lean,list){
   const cut=(w,h,m,x,y,z)=>{const k=new T.Shape();archPath(k,0,w,h).closePath();mesh(new T.ExtrudeGeometry(k,{depth:.12,bevelEnabled:false,curveSegments:14}),m,p,x,y,z).rotation.x=-lean};
-  for(const[y,w,h,m,x=0]of list){cut(w+.35,h+.2,cream,x,y,front(y)-.04);cut(w,h,m,x,y+(y?.05:0),front(y)+.03)}}
+  for(const[y,w,h,m,x=0]of list){cut(w+.35,h+.2,cream,x,y,front(y)-.04);if(m===oak)doors(p,w,h,front(0),lean);else cut(w,h,m,x,y+.05,front(y)+.03)}}
+const gloom=new T.MeshBasicMaterial({color:'#1b1a3c'}),iron=mat({color:'#38355a'});
+/** The way in: a pair of doors that swing out (js/game.js opens them), with the dark behind them. */
+function doors(p,w,h,z,lean){
+  const g=new T.Group(),r=w/2,s=new T.Shape();g.position.z=z;g.rotation.x=-lean;p.add(g);archPath(s,0,w,h).closePath();
+  mesh(new T.ShapeGeometry(s,14),gloom,g,0,0,.1).receiveShadow=false;g.userData.doors=[];
+  for(const side of[-1,1]){const d=new T.Group(),q=new T.Shape();d.position.set(side*r,0,.1);g.add(d);g.userData.doors.push([d,side]);
+    q.moveTo(0,0);q.lineTo(0,h-r);q.absarc(-side*r,h-r,r,side>0?0:PI,PI/2,side<0);q.lineTo(-side*r,0);q.closePath();mesh(new T.ExtrudeGeometry(q,{depth:.07,bevelEnabled:false,curveSegments:10}),oak,d);
+    for(const y of[.45,1.4])box(d,r*.8,.09,.03,iron,-side*r*.42,y,.085);mesh(new T.TorusGeometry(.085,.022,6,16),gold,d,-side*r*.82,1.05,.1)}}
 const star3=(p,r,y)=>{const s=new T.Shape();for(let i=0;i<10;i++){const a=i*PI/5,d=i%2?r*.47:r;s[i?'lineTo':'moveTo'](Math.sin(a)*d,Math.cos(a)*d)}mesh(new T.ExtrudeGeometry(s,{depth:.16,bevelEnabled:false}),gold,p,0,y,-.08)};
 export const SPIRES=[
   p=>{                                                   // round, with a red roof
