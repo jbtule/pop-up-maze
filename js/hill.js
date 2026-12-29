@@ -130,7 +130,6 @@ const onScreen = ([x, y]) => [(x - frame[0]) / (frame[2] - frame[0]), (y - frame
 /** Where the gate is on the screen, from 0 to 1 each way. */
 export const gate = () => onScreen([705, 754]);
 export const door = () => onScreen(own(222, 700));
-export function onCottage(u, v) { const [x0, y0] = onScreen(own(20, 330)), [x1, y1] = onScreen(own(390, 712)); return settled && u > x0 && u < x1 && v > y0 && v < y1; }
 
 export function tick(dt, calm) {
   clock += dt;
