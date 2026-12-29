@@ -141,6 +141,8 @@ has its own.
   which is in front of the moon.
 - **A run starts here:** down the hill and in at the gate. After a wrong path the page turns, with no trip back to
   the hill.
+- **While it loads,** the moon swings on its string over "Loading…", drawn in the page itself so it's there first. If the game doesn't come, it
+  says so, with a button to try again.
 - **How it's built** (`js/hill.js`): `scripts/cut.mjs` cuts the pieces out of the drawings into `art/`, and they stand up
   as cards around a real 3D labyrinth, seen with the drawing's own perspective (`js/diorama.js`). On a tall screen their
   hill moves down under the labyrinth.
