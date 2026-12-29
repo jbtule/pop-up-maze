@@ -383,10 +383,15 @@ function serviceAt() {                                   // ?sync=http://localho
   const other = asked.get('sync'); return other && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? other : SYNC_URL;
 }
 hill.ready.catch(e => console.error(e)).then(() => {
-  const l = $('loading'); l.className = 'gone'; setTimeout(() => l.remove(), calm ? 0 : 600);
-  if (place === hill) hill.open(calm);
+  // A tap opens it, like the cover of the book: no device lets a page make a sound before one, and the wind should be blowing.
+  const l = $('loading'), b = l.querySelector('button');
+  l.className = 'ready'; l.querySelector('p').hidden = true; b.textContent = 'Tap to open'; b.hidden = false; b.onclick = null;
+  l.onclick = () => {
+    l.onclick = null; l.className = 'gone'; $('start').inert = false; setTimeout(() => l.remove(), calm ? 0 : 600);
+    if (place === hill) hill.open(calm); if (!calm) sfx.unfold();
+  };
 });
-welcome(!chosen);
+welcome(!chosen); $('start').inert = true;                // until it's open
 // A new version may load here, on the hill with nothing open over it, and nowhere else. Everything is saved by then.
 watch(() => (place === hill && !moving && !$('start').hidden && ['players', 'linking', 'about', 'book', 'tower'].every(i => $(i).hidden) ? { chosen: $('who').hidden } : null));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && onHill()) links.due(); });
