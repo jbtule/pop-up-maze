@@ -2,7 +2,7 @@
 // a short pause between, which was close to indistinguishable from whole ones in the listening test (design/voice/).
 import { allSentences } from './clue.js';
 import { SIGNS } from './gifts.js';
-import { TALK } from './cat.js';
+import { ROYAL, TALK } from './cat.js';
 import { INFINITY, levelOf } from './words.js';
 import { TREASURES } from './treasure.js';
 
@@ -40,6 +40,7 @@ export const LINES = {
 /** Lines the voice should say differently from how they're written. */
 export const SAY_AS = {
   "I'm Sir Beninard. You may call me when there is fish.": "I'm Sir Benninard. You may call me when there is fish.",   // BEN-in-ard
+  'Sir Beninard talks about fish. I talk about bagels. We both nod.': 'Sir Benninard talks about fish. I talk about bagels. We both nod.',
   'Yes, you read it!': 'Yes, you red it!',
 };
 const last = {};
@@ -55,10 +56,10 @@ export function saveOrder(lines, level) {
   const hers = new Set([...Object.values(LINES).flat(), ...SIGNS]);
   const rank = line => {
     if (hers.has(line)) return 0;
-    if (TALK.includes(line)) return INFINITY;               // most of them won't have the cat for a while
+    if (TALK.includes(line) || ROYAL.includes(line)) return INFINITY;   // most of them won't have a cat for a while
     const gem = TREASURES.findIndex(t => line.includes(' ' + t)), n = levelOf(gem < 0 ? line : line.replace(' ' + TREASURES[gem], ''));
     return n <= level ? 1 : n;
   };
   return lines.map(line => [rank(line), line]).filter(([n]) => level >= INFINITY || n < INFINITY + 1).sort((a, b) => a[0] - b[0]).map(([, line]) => line);
 }
-export const allSpoken = () => [...Object.values(LINES).flat(), ...allSentences(), ...SIGNS, ...TALK];
+export const allSpoken = () => [...Object.values(LINES).flat(), ...allSentences(), ...SIGNS, ...TALK, ...ROYAL];

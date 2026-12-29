@@ -464,22 +464,23 @@ for (const end of ['pointerup', 'pointercancel']) gl.domElement.addEventListener
   if (e.pointerId !== held?.id) return;
   const moved = held.thing && cottage.letGo(), far = held.far; held = null;
   if (moved) { for (const m of moved.put) me.put(m.sign, m.x, m.y); if (moved.fell) setTimeout(sfx.thud, 300); else sfx.thud(); }
-  else if (!far && end === 'pointerup') { const hit = cottage.tap(...at(e), calm); if (hit?.what === 'talker') catTalks(); else if (hit) sfx.tapped(hit.what, hit.n); if (hit?.kind) lookIn(hit.kind); if (hit?.what === 'book') setTimeout(() => { if (place === cottage) quietCat(), openBook(me, calm, cottage.looked); }, calm ? 0 : 250); }
+  else if (!far && end === 'pointerup') { const hit = cottage.tap(...at(e), calm); if (hit?.what === 'talker') catTalks(hit.who); else if (hit) sfx.tapped(hit.what, hit.n); if (hit?.kind) lookIn(hit.kind); if (hit?.what === 'book') setTimeout(() => { if (place === cottage) quietCat(), openBook(me, calm, cottage.looked); }, calm ? 0 : 250); }
 });
-// The cat says something (js/cat.js), in a bubble over its head. Tapped again before it's done, it carries on.
-let chats = 0, chatting = false;
-async function catTalks() {
+// A cat says something (js/cat.js), in a bubble over its head. Tapped again before it's done, it carries on.
+let chats = 0, chatting = false, talker = 'sir';
+async function catTalks(who) {
   if (chatting) return;
-  const my = ++chats, line = nextTalk(), words = line.split(' ').map(w => { const s = document.createElement('span'); s.textContent = w; return s; });
+  talker = who;
+  const my = ++chats, line = nextTalk(who), words = line.split(' ').map(w => { const s = document.createElement('span'); s.textContent = w; return s; });
   chatting = true; $('talk').replaceChildren(...words.flatMap(s => [s, ' '])); $('talk').hidden = false; bubble();
-  await tell(line, i => { if (my !== chats) return; cottage.chat(i >= 0); words.forEach((s, j) => s.classList.toggle('on', i === j)); });
+  await tell(line, i => { if (my !== chats) return; cottage.chat(i >= 0 ? who : null); words.forEach((s, j) => s.classList.toggle('on', i === j)); });
   if (my !== chats) return;
   chatting = false; await wait(2200);
   if (my === chats) $('talk').hidden = true;
 }
-function quietCat() { if ($('talk').hidden) return; chats++; chatting = false; hush(); cottage.chat(false); $('talk').hidden = true; }
+function quietCat() { if ($('talk').hidden) return; chats++; chatting = false; hush(); cottage.chat(null); $('talk').hidden = true; }
 function bubble() {                                       // over its head, and all of it on the screen
-  const [u, v] = cottage.overCat(), t = $('talk'), w = t.offsetWidth, x = Math.max(10, Math.min(innerWidth - w - 10, u * innerWidth - w / 2));
+  const [u, v] = cottage.overCat(talker), t = $('talk'), w = t.offsetWidth, x = Math.max(10, Math.min(innerWidth - w - 10, u * innerWidth - w / 2));
   t.style.transform = `translate(${x}px,${Math.max(10, v * innerHeight - t.offsetHeight - 16)}px)`; t.style.setProperty('--tip', `${Math.max(26, Math.min(w - 34, u * innerWidth - x))}px`);
 }
 // Into a treasure place, to see everything they have of that kind, and back to the room

@@ -139,9 +139,9 @@ choices looked good on a map, but too small for a small screen without zoom).
 | 5 Rings | red ring, gold ring, moon ring | a little tree with branches |
 | 6 Wands | black wand, star wand, magic wand | a rack that hums |
 | 7 Fish | red fish, big fish, gold fish | a bowl, whose sign says "a bowl for a cat" |
-| 8 Crowns | gold crown, star crown, the lost crown | a pillow on a stand, in the middle |
+| 8 Crowns | gold crown, star crown, lost crown | a pillow on a stand, in the middle |
 
-The lost crown is the last treasure, and the final goal: it only turns up once they have all the others.
+None of them is special: the lost crown turns up like the rest.
 
 ## 5. The overlook, the cottage and the enchantress
 **The start screen is a hill overlooking the labyrinth,** in the same moonlit pop-up style. Each profile
@@ -203,6 +203,8 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
   serious British voice (Kokoro's `bm_lewis`, picked by ear), in a bubble whose words light up as it says them, and it only ever talks about fish. It
   never eats them, since treasure is never taken away. It says all its lines before any comes round again. A maze may be waiting with its clue
   unread, so it never says a color, an animal, a size or a way. It isn't the maze's orange cat: it's blue with stripes. Nothing tells them it's coming.
+- **Princess Bagel comes for the lost crown (a secret)** (`js/cat.js`). Once it's on its pillow, it turns out to be hers: a fluffy cream cat with pearls sits in the window wearing it. She talks about bagels and being royal (Kokoro's `bf_isabella`,
+  picked by ear), by the same rules as Sir Beninard. She says the crown is still theirs, and it's still in the pile of crowns. Her portrait hangs beside the castle's stairs, with her name.
 - **Tapping a treasure place opens a screen of its own** (`js/hoard.js`) with all the treasure of that kind they ever brought home in one
   pile, one for each found (up to 140), and how many of each. They can drag it, throw it, tap one to make it jump, and tip the device to
   slide it about. It's only for looking at and playing with: nothing there can be spent or lost. With reduced motion the pile is already

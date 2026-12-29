@@ -5,7 +5,7 @@ import { F, aim, backdrop, flat, frameOf, glowAt, picture, place, spring } from 
 import { heap } from './heap.js';
 import { PLACES, kindOf } from './gifts.js';
 import { brokenEgg } from './dragon.js';
-import { CAT, hasCat } from './cat.js';
+import { CATS, catsAt } from './cat.js';
 import { BOOK, SPOTS, STRINGS, thing } from './things.js';
 import * as bits from './bits.js';
 import { BEAT, TUNE } from './tune.js';
@@ -17,8 +17,8 @@ const ROOM = [0, 0, 1180, 820], FLOOR = 588;            // the page is the room;
 /** Where each place stands: the middle of its foot, and its size. The crowns have the middle of the step, under the window. The
     cups and eggs are up on the left wall, and the wands over the fire. The bowl is by the fire. */
 const STAND = { gem: [128, 638, .82], ring: [294, 638, .82], crown: [590, 640, .9], coin: [796, 638, .8], cup: [200, 282, .84], egg: [200, 412, .78], wand: [1006, 440, .72], fish: [1096, 640, .64] };
-/** Where the cat sits (js/cat.js), looking at the bowl. */
-const CATS = [954, 642, .82];
+/** Where the cats sit (js/cat.js): he's by the fire, looking at the bowl, and she's in the window. */
+const SEAT = { sir: [954, 642, .82], princess: [642, 385, .8] };
 /** Where the first of each kind of decoration goes until it's moved, and then the rest. */
 const START = { rug: [590, 782], bed: [246, 756], lamp: [858, 694], clock: [368, 306], bell: [372, 446], star: [812, 268], moon: [800, 440], plant: [1000, 806], chair: [872, 806], table: [470, 716], bench: [718, 736], vase: [900, 470], candle: [1108, 470],
   flag: [1020, 292], desk: [660, 704], jug: [500, 382], pot: [742, 806], harp: [330, 716], fan: [296, 138],
@@ -77,8 +77,9 @@ const SMALL = .8;                                         // decorations, next t
 const depthAt = (y, what) => 27 - Math.max(0, y - 380) / 440 * 7 + (what === 'rug' ? 1.4 : 0);  // a rug lies under the rest
 
 /* The pieces that move by themselves, on the picture they belong to and hidden until it's tapped. */
-async function fit(it) {
-  const { t, o } = it, k = 24 / F * it.size; it.parts = {};
+/** far: how far back the picture was made. */
+async function fit(it, far = 24) {
+  const { t, o } = it, k = far / F * it.size; it.parts = {};
   for (const [name, x, y, w, h, [px, py], inside] of t.parts) {
     const { map } = (await picture(`${it.sign} ${name}`, `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><g stroke="#fffaf4" stroke-width="3" stroke-linejoin="round">${inside}</g></svg>`, w, h, 24, { x: 0, y: 0 })).children[0].material;
     const m = new T.Mesh(new T.PlaneGeometry(w * k, h * k).translate((x + w / 2 - px) * k, (py - y - h / 2) * k, 0), flat({ map, transparent: true, depthWrite: false }));
@@ -91,7 +92,7 @@ const PIECES = {
   clock: (p, k) => { const e = k * k * (3 - 2 * k); show(p.face, p.hour, p.minute); p.minute.m.rotation.z = -e * Math.PI * 8; p.hour.m.rotation.z = -e * Math.PI * 2; },
   desk: (p, k, n) => { const i = n % 4, a = p['drawer' + i], s = Math.min(1, Math.min(k, 1 - k) * 5); show(p['hole' + i], a); a.to(a.px, a.py + s * 13); a.m.scale.setScalar(1 + s * .13); },
   harp: (p, k, n) => { const t = k * TRICKS.harp[0], line = TUNE[n % TUNE.length], i = Math.min(line.length - 1, Math.floor(t / BEAT)), since = t - i * BEAT, [x, y0, y1] = STRINGS[line[i]]; if (since > .9) return; show(p.string); p.string.m.scale.y = (y1 - y0) / 160; p.string.to(x + Math.sin(since * 75) * 5 * Math.max(0, 1 - since * 1.6), y0); },
-  talker: p => { if (talking && Math.sin(clock * 17) > -.2) show(p.mouth); if (clock % 4.7 < .15) show(p.shut); },
+  talker: (p, k, n, who) => { if (talking === who && Math.sin(clock * 17) > -.2) show(p.mouth); if (clock % 4.7 < .15) show(p.shut); },
   table: (p, k) => { show(p.cake); p.cake.m.scale.setScalar(Math.max(.001, spring(Math.min(1, k * 7)) * Math.min(1, (1 - k) * 9))); },
 };
 let turn = 0;
@@ -99,13 +100,13 @@ let turn = 0;
 export async function dress({ home, gifts, stickers, level, look, egg }) {
   const my = ++turn, next = new T.Group(), list = [];
   await ready;
-  const have = new Set(gifts.map(g => g.sign)), kept = home.filter(t => have.has(PLACES[kindOf(t)]));
+  const have = new Set(gifts.map(g => g.sign)), kept = home.filter(t => have.has(PLACES[kindOf(t)])), cats = catsAt(home, gifts);
   for (const [kind, sign] of Object.entries(PLACES)) {
     const [x, y, s] = STAND[kind], t = thing(sign), d = depthAt(y), own = have.has(sign);
     const c = await picture((own ? '' : 'faint ') + sign, own ? page(t) : faint(t), t.w + 8, t.h + 8, d, { x, y: y + 4, scale: s });
     next.add(c); if (own) list.push({ o: c, sign, x, y, t, size: s, what: 'place', kind });
     if (own) TREASURES.filter(n => kindOf(n) === kind).forEach((name, i) => {  // each treasure has its own spot, found or not
-      if (!kept.includes(name)) return;
+      if (!kept.includes(name) || (name === 'lost crown' && cats.includes('princess'))) return;   // she's wearing it
       const [px, py] = SPOTS[t.what][i], g = name === 'dragon egg' && egg > 1 ? brokenEgg(egg) : trinket(name), tall = { gem: 24, egg: 26, cup: 26, coin: 34, ring: 4, wand: 18, fish: 15, crown: 16 }[kind], big = name === 'dragon egg' ? 1.9 : 1, k = .8 * big;   // a dragon's egg is the biggest in the nest
       g.scale.multiplyScalar(k * s * d / 20); g.position.copy(place(x + (px - t.w / 2) * s, y + (py - t.h - tall * big) * s, d - .4)); next.add(g);
     });
@@ -116,9 +117,9 @@ export async function dress({ home, gifts, stickers, level, look, egg }) {
   next.add(o); list.push({ o, x: bx, y: by, t: { w: 150, h: 190 }, size, what: 'book' });
   const shine = await Promise.all([[374, 484, 1], [484, 474, 1.25], [380, 562, .7]].map(async ([x, y, scale]) => { const g = await picture('glint', GLINT, 60, 60, d - .5, { x, y, scale }); next.add(g); return g.children[0]; }));
   const news = stickers.some(s => !s.seen);
-  if (hasCat(home, gifts)) {
-    const [x, y, size] = CATS, it = { o: await picture('talker', page(CAT), CAT.w + 8, CAT.h + 8, depthAt(y), { x, y: y + 4, scale: size }), sign: 'talker', x, y, t: CAT, size, what: 'talker' };
-    await fit(it); next.add(it.o); list.push(it);
+  for (const who of cats) {
+    const [x, y, size] = SEAT[who], t = CATS[who], it = { o: await picture('talker ' + who, page(t), t.w + 8, t.h + 8, depthAt(y), { x, y: y + 4, scale: size }), sign: 'talker ' + who, x, y, t, size, what: 'talker', who };
+    await fit(it, depthAt(y)); next.add(it.o); list.push(it);
   }
   let i = 0; const first = new Set();
   for (const g of gifts) {
@@ -192,7 +193,7 @@ export function tap(u, v, calm) {
   const it = under(u, v); if (!it) return null;
   const { t, what } = it;
   if (what === 'place') { it.trick = clock; return { what: t.what, kind: it.kind }; }
-  if (what === 'talker') { it.trick = clock; return { what }; }
+  if (what === 'talker') { it.trick = clock; return { what, who: it.who }; }
   if (what === 'harp' && clock - it.trick < TRICKS.harp[0] - .3) return null;  // let it finish its line
   it.trick = clock; it.n = (it.n ?? -1) + 1; if (LIGHTS.includes(what)) it.lit = !it.lit;
   if (what === 'fan') { bits.blow(); for (const o of things) if (o.what === 'candle' && o.lit) { o.lit = false; if (!calm) later(.5, () => bits.burst('candle', spotOn(o), depthOf(o), o.size, o.t, 0, false)); } }
@@ -211,11 +212,11 @@ const SPELL = { clock: -99, bed: -99, moon: -99 }, LASTS = { clock: 6, bed: 5, m
 const spell = what => { const k = (clock - SPELL[what]) / LASTS[what]; return k > 0 && k < 1 ? Math.min(1, k * 5, (1 - k) * 5) : 0; };
 /** A spot in its picture, as one in the room. */
 const spotOn = it => (x, y) => [it.x + (x - it.t.w / 2) * it.size, it.y + (y - it.t.h) * it.size];
-let talking = false;
-/** Whether the cat is saying something. */
-export function chat(on) { talking = on; }
-/** Just over the cat's head, as a part of the screen's width and height. */
-export function overCat() { const [x, y, s] = CATS; return [(x - frame[0]) / (frame[2] - frame[0]), (y - CAT.h * s * .93 - frame[1]) / (frame[3] - frame[1])]; }
+let talking = null;
+/** Which cat is saying something, or null. */
+export function chat(who) { talking = who; }
+/** Just over that cat's head, as a part of the screen's width and height. */
+export function overCat(who) { const [x, y, s] = SEAT[who]; return [(x - frame[0]) / (frame[2] - frame[0]), (y - CATS[who].h * s * .93 - frame[1]) / (frame[3] - frame[1])]; }
 let soon = [];
 const later = (secs, f) => { const list = things; soon.push([clock + secs, () => { if (list === things) f(); }]); };
 
@@ -247,7 +248,7 @@ function perform(it, calm) {
     const f = spell('moon'), h = (clock - it.hop) / .55; if (h > 0 && h < 1) p.position.y += Math.sin(h * Math.PI) * 54 * u;
     if (f && it.what !== 'moon') { p.position.y += f * (46 + (it.x * 7 % 60) + Math.sin(clock * 2 + it.x) * 14) * u; p.rotation.z += Math.sin(clock * 1.3 + it.y) * .14 * f; }
   }
-  if (it.parts) { for (const q of Object.values(it.parts)) { q.m.visible = false; q.m.renderOrder = p.renderOrder + (q.under ? .01 : .02); } if ((k < 1 || it.what === 'talker') && !calm) PIECES[it.what](it.parts, k, it.n); }
+  if (it.parts) { for (const q of Object.values(it.parts)) { q.m.visible = false; q.m.renderOrder = p.renderOrder + (q.under ? .01 : .02); } if ((k < 1 || it.what === 'talker') && !calm) PIECES[it.what](it.parts, k, it.n, it.who); }
   if (it.drop) { const f = Math.min(1, (clock - it.drop.at) / .35); p.position.y += (it.y - it.drop.from) * (1 - f * f) * u; if (f === 1) it.drop = null; }
   if (lift?.it === it && lift.moved) p.scale.multiplyScalar(1.07);
   if (LIGHTS.includes(it.what)) { it.shine ??= glowAt(705, -169, 1, 1, 0, it.o); it.shine.position.set(0, (it.t.h - (it.what === 'lamp' ? 60 : 36)) * it.size * u, .02); it.shine.scale.setScalar((it.what === 'lamp' ? 420 : 260) * it.size * u); it.shine.renderOrder = spell('bed') ? 2.5 : p.renderOrder + .5; it.shine.material.opacity += ((it.lit ? .85 : 0) - it.shine.material.opacity) * .2; }
