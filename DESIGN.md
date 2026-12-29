@@ -199,7 +199,7 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
   empty. As they go out, a small paper dragon comes down on a string, far off over the back of the labyrinth, and it hangs there for good. It swings
   like the moon and stars, and flaps when it's tapped. It hangs beside the moon in the
   maze's sky as well, always in the same place whichever path is right, and doesn't take taps there. Nothing tells them any of this. The egg still counts as theirs.
-- **A cat comes to stay (a secret)** (`js/cat.js`). Once all three fish are in its bowl, a cat is sitting beside it. Tapped, it talks, in a
+- **A cat, Sir Beninard, comes to stay (a secret)** (`js/cat.js`). His portrait hangs beside the stone keep's stairs, with his name. Once all three fish are in its bowl, a cat is sitting beside it. Tapped, it talks, in a
   serious British voice (Kokoro's `bm_lewis`, picked by ear), in a bubble whose words light up as it says them, and it only ever talks about fish. It
   never eats them, since treasure is never taken away. It says all its lines before any comes round again. A maze may be waiting with its clue
   unread, so it never says a color, an animal, a size or a way. It isn't the maze's orange cat: it's blue with stripes. Nothing tells them it's coming.
@@ -244,10 +244,15 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
   The real tower matches: on the hill (`art/tower*.svg`), out of the cottage window, at the center (`js/spires.js`), and her room
   inside (`js/rooms.js`). So choosing a harder maze puts a grander tower on the hill. The labyrinth itself stays the same.
 - **The way up to her** is a staircase inside the tower (`js/climb.js`), one for each of her rooms (`js/stairs.js`), and bigger inside than
-  out. After the finish card, the tower's own doors swing open and they walk in, then round and up, the steps folding out of the wall just ahead.
-  Her room is a slice of the top of the tower, its floor well clear of their heads, and they step in at its door, toward her table of gifts: about 10 seconds, at the maze's kind of steady pace. A tap goes straight to the top. It's built and drawn once while the
-  finish card is up, so it starts smoothly. With reduced motion, or for a room with no staircase yet, they go straight to her. So far the
-  stone keep has one.
+  out. After the finish card, the tower's own doors swing open and they walk in, then round and up, the steps folding out of the wall
+  just ahead. Her room is a slice of the top of the tower, its floor well clear of their heads, and they step in at its door, toward her
+  table of gifts, which are always the same plain ones. About 10 seconds, at a steady pace. A tap goes straight to the top. It's built and
+  drawn once while the finish card is up, so it starts smoothly. With reduced motion they go straight to her.
+  - **The first tower:** creaky wooden steps round a big post, shelves of books and potions, round windows, lanterns.
+  - **The stone keep:** a parapet, torches, red banners, barred windows, a ring of candles.
+  - **The onion dome:** coral and gold tiles, a curling gold railing, lanterns hung down the middle.
+  - **The castle of spires:** purple steps with nothing under them, stained glass, and stars drifting down.
+  - **An infinity tower** uses the one for the room it has.
 - **After the castle comes the infinity tower** (`js/infinity.js`, at the center `js/infinity3.js`): every kind of clue, and a new
   tower for every maze, mixed from 5 bottoms, 4 top rooms, 7 roofs, 4 tips and 8 sets of colors. It stays the same until that maze
   is finished, even after a trap, and looks nothing like the one before. A finished map keeps its own tower, with an ∞ beside it. To choose it,
