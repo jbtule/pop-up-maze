@@ -16,7 +16,7 @@ import * as tower from './tower.js';
 import * as cottage from './cottage.js';
 import * as hoard from './hoard.js';
 import { PLACES } from './gifts.js';
-import { towers } from './towers.js';
+import { towerButton, towers } from './towers.js';
 import { offerShare, pictureOfMap } from './share.js';
 import { openBook, fly, stickersFor } from './book.js';
 import { openProgress } from './progress.js';
@@ -116,6 +116,7 @@ function showClue(r) {
 }
 // Too many traps lately: would they like an easier maze? The mazes are alike, it's the clues that change, so this one will do.
 function askEasier(go) {
+  $('ease').innerHTML = towerButton(me.level - 1, 'Easier'); $('keep').innerHTML = towerButton(me.level, 'Same');
   $('easier').hidden = false; quiet().then(() => { if (!$('easier').hidden) speak(lineFor('easier')); });
   const answer = yes => { if ($('easier').hidden) return; $('easier').hidden = true; hush(); me.ease(yes); go(); };
   $('ease').onclick = () => answer(true); $('keep').onclick = () => answer(false);
@@ -335,7 +336,9 @@ function labels() {                                       // the signs go where 
     const b = $('signs').children[i]; if (!b) return;
     Object.assign(b.style, { left: x0 * 100 + '%', top: y0 * 100 + '%', width: (x1 - x0) * 100 + '%', height: (y1 - y0) * 100 + '%', fontSize: Math.max(15, (x1 - x0) * view.clientWidth * (tower.isTall() ? .062 : .118)) + 'px' });
     b.classList.toggle('tall', tower.isTall());
-    if (!b.classList.contains('gone')) { $('next').style.top = tower.isTall() ? `calc(${y1 * 100}% + 18px)` : ''; $('next').classList.toggle('under', tower.isTall()); }
+    if (b.classList.contains('gone')) return;
+    const n = $('next'); n.classList.toggle('under', tower.isTall());   // on a tall screen the question goes under what they picked
+    n.style.top = tower.isTall() ? `${Math.min(y1 * view.clientHeight + 18, view.clientHeight - n.offsetHeight - 8)}px` : '';
   });
 }
 async function pickGift(i) {
@@ -351,7 +354,8 @@ async function pickGift(i) {
 function onward() {
   const more = me.canGoOn;
   const held = me.heldBack && LINES.held[0];              // it's said and shown, so they can read along
-  $('more').textContent = more ? 'Do you want to try a harder maze next?' : held || 'Time to go home!'; $('harder').hidden = !more; $('same').textContent = more ? 'Same kind of maze' : 'Go home';
+  $('more').textContent = more ? 'Do you want to try a harder maze next?' : held || 'Time to go home!'; $('harder').hidden = !more;
+  if (more) { $('same').innerHTML = towerButton(me.level, 'Same'); $('harder').innerHTML = towerButton(me.level + 1, 'Harder'); } else $('same').textContent = 'Go home';
   $('next').hidden = false; labels(); if (more) speak(lineFor('harder')); else if (held) speak(held);
 }
 const home = harder => { hush(); me.finish(harder); $('tower').hidden = true; dropRoom(now); now = null; if (!calm) sfx.unfold(); moving = me.gifts.length === 1; welcome(false);

@@ -52,6 +52,7 @@ html,body{margin:0;height:100%;background:#241f4d;color:#fff6de;font:700 16px/1.
 #card p{font-size:clamp(18px,2.8vmin,24px)}
 #whole{display:block;width:min(86vw,100dvh - 225px,900px);aspect-ratio:1}
 #card button,#next button,#over,#easier button{padding:8px 24px;cursor:pointer;border-radius:14px;border:4px solid #fff6de;background:#5b3d7e;color:#fff6de;font:800 24px Nunito,ui-rounded,system-ui,sans-serif;box-shadow:0 5px 0 #0a0b2a55}
+#next button:has(svg),#easier button{display:grid;justify-items:center;gap:6px;min-width:150px;padding-top:14px}#next button svg,#easier button svg{height:clamp(60px,13vh,120px)}
 #easier div{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
 #give,#easier{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%);display:grid;justify-items:center;gap:12px;width:max-content;max-width:94%;padding:14px 22px 20px;border:4px solid #fff3d2;border-radius:10px;background:radial-gradient(circle,#fbecc6,#f0d9a4 62%,#cf9f5d);box-shadow:0 14px 34px #0a0b2acc;color:#38225e;text-align:center}
 #give[hidden],#easier[hidden]{display:none}
@@ -62,6 +63,7 @@ html,body{margin:0;height:100%;background:#241f4d;color:#fff6de;font:700 16px/1.
 #bag button{width:84px;height:84px;padding:4px;cursor:pointer;border-radius:18px;border:4px solid #fff6de;background:#5b3d7e;box-shadow:0 5px 0 #0a0b2a55}
 @media (max-width:480px),(max-height:480px){#give,#easier{gap:8px;padding:10px 14px 14px}#easier div{gap:6px}#easier button{padding:8px 9px;font-size:16px}#give p,#easier p{font-size:20px}#give .or{font-size:18px;line-height:1}#bag{gap:8px}#bag button{width:66px;height:66px}#over{padding:6px 18px!important;font-size:19px!important}}
 @media (max-width:480px),(max-height:480px){#next{gap:8px;padding:12px 8px}#next p{font-size:20px}#next div{gap:6px}#next button{padding:8px 9px;font-size:16px}}
+@media (min-height:481px){#next:not(.under){top:auto;bottom:max(14px,env(safe-area-inset-bottom));transform:translate(-50%)}#next:not(.under) button:has(svg){grid-auto-flow:column;align-items:center;gap:16px;padding:8px 26px}#next:not(.under) button svg{height:88px}}
 @media (max-height:480px){#next:not(.under){top:8px;width:360px;transform:translate(-50%)}}
 #game.home{grid-template:minmax(0,1fr)/minmax(0,1fr)}
 #game.home #side{display:none}
@@ -190,14 +192,14 @@ function notLoading() { var l = document.getElementById('loading'); if (!l || l.
 setTimeout(notLoading, 30000);
 </script>
 <main id="game" class="home">
-<div id="view"><div id="paths"></div><section id="give" hidden><p>Give a treasure to stay</p><div id="bag"></div><p class="or">or</p><button id="over">Start again</button></section><section id="easier" hidden><p>Do you want an easier maze?</p><div><button id="ease">Easier maze</button><button id="keep">Same kind of maze</button></div></section></div>
+<div id="view"><div id="paths"></div><section id="give" hidden><p>Give a treasure to stay</p><div id="bag"></div><p class="or">or</p><button id="over">Start again</button></section><section id="easier" hidden><p>Do you want an easier maze?</p><div><button id="ease"></button><button id="keep"></button></div></section></div>
 <aside id="side"><div class="roll"></div><div id="paper"><p id="clue"></p><div id="chart"><canvas id="map" aria-label="Map of the path walked so far"></canvas><button id="rest" aria-label="Pause" hidden><svg viewBox="0 0 38 38" aria-hidden="true"><rect x="11" y="10" width="6" height="18" rx="2"/><rect x="21" y="10" width="6" height="18" rx="2"/></svg></button></div><span id="hard"></span></div><div class="roll"></div><p id="note">Unfolding the labyrinth</p></aside>
 </main>
 <div id="card" hidden><section><h2>You made it! <span id="level"></span></h2><canvas id="whole" aria-label="Your finished map"></canvas><div id="won" hidden></div><div id="after"><button id="tell" class="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7L12 2.5L16.5 7M8 10.5H5V21H19V10.5H16"/></svg>Share</button><button id="again">Next</button></div></section><svg id="flown" hidden></svg></div>
 <div id="inside" hidden><button id="out">Go out</button></div>
 <div id="hoard" hidden><h2 id="kind"></h2><ul id="tally"></ul><button id="back">Back</button></div>
 <div id="book" hidden><section><div id="tabs"><button id="maps">My maps</button><button id="stickers">My stickers</button></div><div id="spread"></div><nav><button id="newer" aria-label="Newer maps">◀</button><button id="send" class="share" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7L12 2.5L16.5 7M8 10.5H5V21H19V10.5H16"/></svg>Share</button><button id="shut">Close</button><button id="older" aria-label="Older maps">▶</button></nav></section></div>
-<div id="tower" hidden><div id="signs"></div><section id="next" hidden><p id="more">Do you want to try a harder maze next?</p><div><button id="same">Same kind of maze</button><button id="harder">Harder maze</button></div></section></div>
+<div id="tower" hidden><div id="signs"></div><section id="next" hidden><p id="more">Do you want to try a harder maze next?</p><div><button id="same"></button><button id="harder"></button></div></section></div>
 <div id="start"><h1><button id="title" aria-label="Pop-Up Maze, a reading game. About"><svg viewBox="0 0 540 134" aria-hidden="true"><text x="10" y="76" fill="#ffe08a">Pop-Up<tspan fill="#fff6de" dx="14">Maze</tspan></text><text class="kind" x="272" y="122" fill="#fff6de" text-anchor="middle">A reading game</text></svg></button></h1><button id="go" hidden>Go</button><button id="in" hidden>Go in</button><button id="me" hidden><i></i><span></span></button><button id="version">Version<b></b></button><div id="home-tip" hidden><p><span>Grown-ups: </span><b>Add to Home Screen to keep progress.</b></p><button id="home-go">Show how</button><button id="home-later" aria-label="Not now">✕</button></div><button id="invite" aria-label="Share Pop-Up Maze with another family"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><path d="M14 14h3M20 14v3M14 17.5v3.5M17.5 20.5H21M17.5 17.5h.01" stroke-linecap="round"/></svg></button>
 <div id="who" hidden><h2>Who's playing?</h2><div id="names"></div><button id="edit" class="plain">Players</button></div></div>
 <div id="about" hidden><section><div id="words"></div><button id="closed" class="big">Done</button></section></div>

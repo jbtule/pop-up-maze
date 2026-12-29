@@ -23,6 +23,8 @@ export const TOWERS = [
 export const towerArt = (level, ink, line) => TOWERS[level - 1].parts.map(([d, fill, edge]) => `<path d="${d}" fill="${fill}"${edge ? ` stroke="${ink}" stroke-width="${line}" stroke-linejoin="round"` : ''}/>`).join('');
 const PALE = '#bd9e6c';                                   // only its shape, for a level this maze isn't
 
+/** One tower for a button, over a word or two: which kind of maze it means, for someone who can't read the words yet. */
+export const towerButton = (level, words) => `<svg viewBox="-1 -1 ${W + 2} ${H + 2}" aria-hidden="true">${towerArt(level, '#fff6de', 1.5)}</svg>${words}`;
 /** As a picture to go in a line of text. */
 export function towers(level) {
   return `<svg class="towers" viewBox="0 0 ${TOWERS.length * W} ${H}" role="img" aria-label="Level ${level} of ${LEVELS.length}">${TOWERS.map((t, i) =>
