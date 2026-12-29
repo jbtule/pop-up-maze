@@ -321,6 +321,10 @@ See `prototype/` and `design/room-sketch.jpg`.
   walks can never change** once maps are saved. A test reads two maps from long ago to be sure.
 - Maps from before that, about 2 KB each, are packed small when their player next plays, and let go only once the small one is saved
   and comes back the same.
+- **Combining two saves** (`js/merge.js`, tested; not used by the game yet). Everything earned on any device is kept, and nothing is counted twice: each count
+  is kept as each device's own share. Only the level and where a decoration stands can be overruled, by the latest change. Clues read aloud on one
+  device rest on the others. The maze they're in stays on its device. Three years of play with 300 of the biggest maps is about 40 KB.
+  - If the same gift is picked on two devices before they sync, it's one gift, since nobody gets two of the same.
 - **Save the layout, not the random seed,** or improving the maze maker would change old maps.
 - A finished map never changes, so merging is a union: a map's text is its own id. A run in progress stays on its device.
 
