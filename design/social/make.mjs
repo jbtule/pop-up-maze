@@ -30,7 +30,7 @@ try {
   await open(); await wait(3000);
   await run(`(() => {
     for (const id of ['go', 'in', 'me', 'version', 'invite']) document.getElementById(id)?.style.setProperty('display', 'none', 'important');
-    const line = document.createElement('p'); line.textContent = 'Read the map. Find the center!';
+    const line = document.createElement('p'); line.textContent = 'Read the clues. Find the center!';
     line.style.cssText = 'position:absolute;right:26px;bottom:24px;margin:0;padding:9px 20px;border:4px solid #fff6de;border-radius:16px;background:#5b3d7e;color:#fff6de;font:800 27px Nunito;box-shadow:0 6px 0 #0a0b2a88';
     document.getElementById('start').append(line);
   })()`);
