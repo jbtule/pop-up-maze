@@ -250,3 +250,21 @@ test('what they had before there were stickers counts, and a trap can bring home
   const run = JSON.parse(ls.getItem(DEVICE + '@first:run')); run.got[0] = 'dragon egg'; ls.setItem(DEVICE + '@first:run', JSON.stringify(run));
   const back = open(ls); back.pick(wrong(back)); assert.ok(!ids(back).includes('egg')); back.giveUp(); assert.ok(ids(open(ls)).includes('egg'));
 });
+
+test('the dragon egg cracks, then hatches, one step for each visit with a finished maze in between, and never goes back', () => {
+  const ls = memoryStorage(), own = () => { const s = openStore(ls); return s.player(s.active()); }, me = () => openProgress(own());
+  const win = seed => {
+    me().start(planMaze({ choices: 15, random: seeded(seed) }));
+    for (let k = 0; k < 15; k++) { const m = me(); m.ask(); m.pick(m.run.maze.rooms[k].exits.findIndex(e => e.right)); }
+    me().finish();
+  };
+  own().set('home', ['dragon egg']); assert.equal(me().visit(), false); assert.equal(me().egg, 0);   // no nest yet, so it's in the pile
+  win(1); own().set('gifts', [{ sign: 'a nest for eggs' }]);
+  assert.equal(me().visit(), true); assert.equal(me().egg, 1);           // the first time they see it, it's whole
+  assert.equal(me().visit(), false); assert.equal(me().egg, 1);
+  win(2); win(3); assert.equal(me().egg, 1);                             // nothing happens until they look, however many they finish
+  assert.equal(me().visit(), true); assert.equal(me().egg, 2); assert.equal(me().visit(), false);
+  win(4); assert.equal(me().visit(), true); assert.equal(me().egg, 3);
+  win(5); assert.equal(me().visit(), false); assert.equal(me().egg, 3);
+  assert.deepEqual(me().home, ['dragon egg']);                           // it's still theirs
+});

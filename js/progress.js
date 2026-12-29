@@ -3,7 +3,7 @@ import { LEVELS } from './words.js';
 import { APART, TREASURES, pickTreasure, nowFound } from './treasure.js';
 import { chooseClue, newMemory, rest } from './clue.js';
 import { riseOf } from './lines.js';
-import { OLD, SIGNS, offer } from './gifts.js';
+import { OLD, PLACES, SIGNS, offer } from './gifts.js';
 import { starred, wrongTurns, mapsOf, shrinkMaps, addMap } from './atlas.js';
 import { earned, isSticker } from './stickers.js';
 import { note, openTally } from './tally.js';
@@ -52,6 +52,7 @@ export function openProgress(own) {
   shrinkMaps(own); let maps = mapsOf(own);
   let stickers = own.get('stickers', []), traps = whole(own.get('traps'), 0, 1e6);
   stickers = Array.isArray(stickers) ? stickers.filter(s => isSticker(s?.id)) : [];
+  let egg = whole(own.get('egg'), 0, 3);
   const tally = openTally(own.get('tally'));
   const kept = own.get('memory', {}), memory = newMemory();
   if (Array.isArray(kept.rested)) memory.rested = kept.rested.filter(t => typeof t === 'string');
@@ -90,6 +91,14 @@ export function openProgress(own) {
     get maps() { return maps; },
     /** Their stickers, in the order they were earned: [{ id, seen, at }]. */
     get stickers() { return stickers; },
+    /** The dragon egg in its nest: 0 not seen there yet, 1 whole, 2 cracked, 3 hatched. */
+    get egg() { return egg; },
+    /** They're going into the cottage. The egg gets one step further, if they've finished a maze since they last saw it. True if it did. */
+    visit() {
+      if (egg === 3 || !home.includes('dragon egg') || !gifts.some(g => g.sign === PLACES.egg) || (egg && !own.get('hatches'))) return false;
+      own.set('egg', ++egg); own.set('hatches', false);
+      return true;
+    },
     /** They've opened the book and looked. */
     sawStickers() { if (stickers.some(s => !s.seen)) { stickers = stickers.map(s => ({ ...s, seen: true })); own.set('stickers', stickers); } },
     /** They're at the center: the stickers this maze earned, the same ones if they come back to its card. */
@@ -165,6 +174,7 @@ export function openProgress(own) {
       this.arrive();                                     // before its map is saved, so it isn't counted twice
       try { addMap(own, run, level, Date.now()); } catch (e) { console.error(e); }  // they can always leave the center
       maps = mapsOf(own);
+      if (egg && egg < 3) own.set('hatches', true);
       traps = 0; own.set('traps', traps);
       if (harder && this.canGoOn) setLevel(level + 1);
       over(run);

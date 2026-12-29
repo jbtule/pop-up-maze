@@ -123,3 +123,10 @@ test('years of play still fit in 64 KB', () => {
   const size = gzipSync(JSON.stringify(toRecord(y, null, 'abcdefgh'))).length;
   console.log('three years, 300 of the biggest maps:', size, 'bytes'); assert.ok(size < 50 * 1024, String(size));
 });
+
+test('a dragon that hatched on one device has hatched on both, and a record from before there was one still works', () => {
+  const a = toRecord({ ...empty(), egg: 3 }, null, 'a'), b = toRecord({ ...empty(), egg: 1 }, null, 'b'), { egg, ...old } = b;
+  assert.equal(egg, 1); assert.equal(merge(a, b).egg, 3); assert.equal(merge(b, a).egg, 3);
+  assert.equal(merge({ ...old, v: 1 }, a).egg, 3); assert.equal(fromRecord({ ...old, v: 1 }, empty()).egg, 0);
+  assert.equal(toRecord({ ...empty(), egg: 1 }, a, 'b').egg, 3);
+});

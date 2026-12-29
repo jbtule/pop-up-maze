@@ -23,8 +23,9 @@ export const DEVICE = 'pop-up-maze:';
 //   tally    how their reading is going, as counts, for the Stats page (js/tally.js)
 //   run      the maze they're in (js/progress.js)
 //   link     the key they share with their other devices, and when they last synced: { key, at } (js/linked.js)
+//   egg      how far the dragon egg has got, and hatches: another maze has been finished since they last looked (js/dragon.js)
 //   syncBase the last record synced here (js/sync.js)
-export const OWN_KEYS = ['level', 'lately', 'words', 'memory', 'home', 'atlas', 'maps', 'stickers', 'traps', 'gifts', 'tally', 'run', 'link', 'syncBase'];
+export const OWN_KEYS = ['level', 'lately', 'words', 'memory', 'home', 'atlas', 'maps', 'stickers', 'traps', 'gifts', 'tally', 'egg', 'hatches', 'run', 'link', 'syncBase'];
 export const COLORS = ['#7b5bb5', '#2f8f83', '#c2574a', '#3d74b8', '#b9812a', '#4f8a45'], NAME = 24;
 
 /** Stands in for localStorage: lasts until the page closes. */

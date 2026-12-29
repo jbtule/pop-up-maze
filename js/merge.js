@@ -15,6 +15,7 @@
 //   gifts     every gift from both. They only ever get one of each, so its sign is its id. Where it stands: the latest move wins
 //   stickers  every one from both, earned when it was first. Seen on one device is seen
 //   words     the larger
+//   egg       the furthest along
 //   level     the latest change wins. Between two that were never changed since linking, the harder
 //   memory    clues that were read aloud rest on every device, the latest 40
 //   tally     counts, like home. The latest 50 clues are the latest from any device
@@ -27,12 +28,13 @@ import { openTally } from './tally.js';
 
 /** A record's format. A device that meets a newer one than it knows leaves it alone until it has the new version of the game,
     since saving it back would drop what it doesn't know. So a new kind of thing in a record needs a new number. */
-export const RECORD_VERSION = 1;
-export const SYNCED_KEYS = ['home', 'atlas', 'gifts', 'stickers', 'words', 'level', 'memory', 'tally'];
+export const RECORD_VERSION = 2;                           // 2: egg
+export const SYNCED_KEYS = ['home', 'atlas', 'gifts', 'stickers', 'words', 'level', 'memory', 'tally', 'egg'];
+//   hatches              whether a maze has been finished here since they last looked at the egg
 //   run, traps, lately   the maze this device is in, and how it's going
 //   maps                 from before maps were packed small, and only if one can't be
 //   link, syncBase       this device's side of syncing (js/linked.js)
-export const LOCAL_KEYS = ['run', 'traps', 'lately', 'maps', 'link', 'syncBase'];
+export const LOCAL_KEYS = ['hatches', 'run', 'traps', 'lately', 'maps', 'link', 'syncBase'];
 
 const RESTING = 40, LAST = 50;                           // as many as js/clue.js and js/tally.js keep
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), arr = v => (Array.isArray(v) ? v : []);
@@ -107,7 +109,7 @@ export function toRecord(data, base, me) {
   const next = base ? 1 + Math.max(0, ...[b.level, ...Object.values(obj(b.gifts))].map(c => num(c?.r[0]))) : 0;
   return {
     v: RECORD_VERSION,
-    home: shares(count(d.home), b.home, me), atlas: set(d.atlas, b.atlas), words: Math.max(whole(d.words), num(b.words)),
+    home: shares(count(d.home), b.home, me), atlas: set(d.atlas, b.atlas), words: Math.max(whole(d.words), num(b.words)), egg: Math.max(whole(d.egg), num(b.egg)),
     level: change(Math.max(1, whole(d.level)), b.level, next, me),
     gifts: from(keys(gifts, b.gifts), sign => (sign in gifts ? change(gifts[sign], obj(b.gifts)[sign], next, me) : b.gifts[sign])),
     stickers: mergeStickers(stickers, b.stickers), resting: numbered(arr(obj(d.memory).rested).filter(t => typeof t === 'string'), obj(b.resting)),
@@ -120,7 +122,7 @@ export function merge(a, b) {
   if (!a || !b) return a ?? b;
   return {
     v: RECORD_VERSION,
-    home: largerOf(a.home, b.home), atlas: set(a.atlas, b.atlas), words: Math.max(num(a.words), num(b.words)), level: latest(a.level, b.level, harder),
+    home: largerOf(a.home, b.home), atlas: set(a.atlas, b.atlas), words: Math.max(num(a.words), num(b.words)), egg: Math.max(num(a.egg), num(b.egg)), level: latest(a.level, b.level, harder),
     gifts: from(keys(a.gifts, b.gifts), sign => latest(obj(a.gifts)[sign], obj(b.gifts)[sign], placed)), stickers: mergeStickers(a.stickers, b.stickers),
     resting: resting(from(keys(a.resting, b.resting), t => Math.max(num(obj(a.resting)[t]), num(obj(b.resting)[t])))),
     tally: mergeTally(obj(a.tally), obj(b.tally)),
@@ -132,7 +134,7 @@ export function fromRecord(rec, data) {
   const d = obj(data), left = totals(rec.home), had = arr(d.home).filter(t => left[t] > 0 && left[t]--), level = rec.level.v;
   const mine = arr(d.gifts).map(g => g?.sign).filter((s, i, all) => s in obj(rec.gifts) && all.indexOf(s) === i);
   return {
-    home: [...had, ...keys(left).flatMap(t => Array(left[t]).fill(t))], atlas: rec.atlas, words: rec.words, level,
+    home: [...had, ...keys(left).flatMap(t => Array(left[t]).fill(t))], atlas: rec.atlas, words: rec.words, egg: num(rec.egg), level,
     gifts: [...mine, ...keys(rec.gifts).filter(s => !mine.includes(s))].map(sign => { const at = rec.gifts[sign].v; return { sign, ...(at && { x: at[0], y: at[1] }) }; }),
     stickers: Object.entries(rec.stickers).sort(([, a], [, b]) => a.at - b.at).map(([id, s]) => ({ id, seen: s.seen, ...(s.at && { at: s.at }) })),
     memory: { ...obj(d.memory), rested: Object.entries(rec.resting).sort(byNumber).map(([t]) => t) }, tally: tallyBack(rec.tally),

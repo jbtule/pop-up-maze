@@ -415,12 +415,17 @@ async function leave() {                                  // down the hill and i
 async function enter() {
   if (place !== hill || $('in').hidden || $('start').hidden) return;
   $('start').hidden = true; hush();
+  const cracked = me.visit(), ready = cracked && cottage.dress(me);  // js/dragon.js
   if (!calm) await during(.8, k => { hill.approach(k, true); gl.domElement.style.opacity = Math.min(1, (1 - k) * 3); });
+  await ready;
   outside(cottage); cottage.open(calm); $('inside').hidden = false; if (!calm) sfx.unfold();
+  if (cracked && me.egg > 1) setTimeout(() => { if (place === cottage) sfx.tapped('crack'); }, 900);
+  if (cracked && me.egg === 3) born = true;
   if (!calm) during(.3, k => { gl.domElement.style.opacity = k; });
 }
 $('in').onclick = enter;
-$('out').onclick = () => { $('inside').hidden = true; if (!calm) sfx.unfold(); welcome(false); };
+$('out').onclick = () => { $('inside').hidden = true; if (!calm) sfx.unfold(); welcome(false); if (born) { born = false; hill.arrive(); setTimeout(() => { if (place === hill) sfx.tapped('dragon'); }, 1300); } };
+let born = false;                                         // the dragon hatched on this visit, so it comes down over the maze as they leave
 // A finger moves a decoration, or slides the room along. A tap makes something do its trick.
 let held = null;
 const at = e => [e.clientX / innerWidth, e.clientY / innerHeight];
