@@ -77,5 +77,5 @@ export function calendar(tally, maps, now = Date.now()) {
   const cells = Array.from({ length: 28 }, (_, i) => { const at = new Date(t.getFullYear(), t.getMonth(), t.getDate() - t.getDay() - 21 + i), day = dayOf(at); return { at, day, played: played.has(day), today: day === today, later: day > today }; });
   return { cells, lately: cells.filter(c => c.played && !c.later).length, ever: played.size };
 }
-/** Finished mazes at each level they've finished one at: [{ level, done, clean }]. clean: without giving up a treasure. */
-export const mazes = maps => [...new Set(maps.map(m => m.level))].sort().map(level => { const at = maps.filter(m => m.level === level); return { level, done: at.length, clean: at.filter(m => starred(m)).length }; });
+/** Finished mazes at each level they've finished one at, and at the one they're on now: [{ level, done, clean }]. clean: without giving up a treasure. */
+export const mazes = (maps, now) => [...new Set([...maps.map(m => m.level), ...(now ? [now] : [])])].sort().map(level => { const at = maps.filter(m => m.level === level); return { level, done: at.length, clean: at.filter(m => starred(m)).length }; });

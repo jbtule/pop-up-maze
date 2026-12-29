@@ -326,7 +326,7 @@ See `prototype/` and `design/room-sketch.jpg`.
 - **How the reading is going** is kept as counts (`js/tally.js`), once for each room, when they pick. A second try after giving
   up a treasure isn't counted, since they've heard the answer. It never keeps which clues they had.
   - **The Stats page** (`js/stats.js`), for grown-ups, opens from each name on the Players page: right picks beside what a guesser
-    would get, days played, each kind of clue, wrong paths and finished mazes. It says someone is reading only when they're clearly past luck.
+    would get, days played, each kind of clue, wrong paths and finished mazes, with the tower they're on now. It says someone is reading only when they're clearly past luck.
   - A wrong path doesn't say which word was misread, so there are no scores for words. It's a mix-up only when one word tells the two
     things apart, like the red door and the blue door, and the clue didn't name the one they picked.
   - No word can be heard there, and it doesn't show how long they take.
@@ -350,7 +350,7 @@ See `prototype/` and `design/room-sketch.jpg`.
   walks can never change** once maps are saved. A test reads two maps from long ago to be sure.
 - Maps from before that, about 2 KB each, are packed small when their player next plays, and let go only once the small one is saved
   and comes back the same.
-- **When it syncs** (`js/linked.js`, `js/sync.js`): when the game opens, back on the hill after 10 minutes or more, and after each finished maze. Only on the hill,
+- **When it syncs** (`js/linked.js`, `js/sync.js`): when the game opens, back in it on the hill after 10 minutes or more, after each finished maze, when a maze is paused, and when a grown-up opens the Stats page. Only on the hill,
   never in a maze, which would save over what came. Usually it's one tiny request. Without internet it waits for next time and nothing tells the player.
   If the service is full or has had too many new players, it waits until tomorrow.
 - **Linking** (`js/linkpage.js`) is for grown-ups, on the Players page. One device shows a code (`js/linkqr.js`), and the other scans it (`js/scan.js`) or gets the

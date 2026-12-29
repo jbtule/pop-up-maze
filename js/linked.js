@@ -3,7 +3,7 @@ import { newKey, isKey, keysFor } from './seal.js';
 import { SYNCED_KEYS, canon } from './merge.js';
 import { syncPlayer, isSaved, SYNC_URL } from './sync.js';
 
-const AGAIN = 10 * 60e3;
+const AGAIN = 10 * 60e3, SOON = 20e3;
 const midnight = now => { const d = new Date(now); d.setHours(24, 0, 0, 0); return d.getTime(); };
 
 /** may(id): whether something new can be saved for this player now. Never while they're in a maze, or the game would save over
@@ -48,8 +48,9 @@ export function openLinks(store, { may = () => true, changed = () => {}, told = 
   }
   return {
     linkOf, sync,
-    /** They're back, or on the hill again: a sync if it's been a while. */
-    due() { return clock() - last >= AGAIN ? sync() : Promise.resolve(); },
+    /** They're back: a sync if it's been a while, or the last one couldn't get through. soon: they've just been playing, or a
+        grown-up wants to see how it's going, so it only waits if there was one moments ago. */
+    due(soon = false) { return clock() - last >= (soon || trouble.size ? SOON : AGAIN) ? sync() : going ?? Promise.resolve(); },
     /** The player's key, made now if they weren't linked. */
     link(id) { const had = linkOf(id); if (had) return had.key; const key = newKey(); store.player(id).set('link', { key }); return key; },
     /** Links a player here with one from another device. What each has done is all kept. */

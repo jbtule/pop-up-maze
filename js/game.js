@@ -404,6 +404,7 @@ welcome(); $('start').inert = true;                        // until it's open
 // A new version may load here, on the hill with nothing open over it, and nowhere else. Everything is saved by then.
 watch(() => (place === hill && !moving && !$('start').hidden && ['players', 'linking', 'about', 'book', 'tower'].every(i => $(i).hidden)));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && onHill()) links.due(); });
+addEventListener('online', () => { if (onHill()) links.due(); });
 ready.then(() => links.sync());
 ready.then(() => wait(3000)).then(() => saveVoice(me.level)); // once the graphics are ready, so it doesn't slow them down
 async function leave() {                                  // down the hill and in at the gate
@@ -458,7 +459,7 @@ gl.domElement.addEventListener('pointermove', e => { if (e.pointerId === finger)
 for (const end of ['pointerup', 'pointercancel']) gl.domElement.addEventListener(end, e => { if (e.pointerId !== finger) return; finger = null; if (hoard.up()) sfx.tapped('gem'); });
 function play() { dropRoom(now); now = null; drop(hall); hall = null; $('clue').textContent = ''; say(me.run ? 'Unfolding your labyrinth' : 'Unfolding the labyrinth'); fresh = true; begin(); }
 // Only while they're choosing: everything is saved, so whoever plays next can start from here.
-$('rest').onclick = () => { if (busy) return; busy = true; resting(false); hush(); $('paths').innerHTML = ''; sfx.unfold(); welcome(); links.due(); };
+$('rest').onclick = () => { if (busy) return; busy = true; resting(false); hush(); $('paths').innerHTML = ''; sfx.unfold(); welcome(); links.due(true); };
 
 /* ---- touch, mouse, keys. The pointer changes the same way over every path ---- */
 const ray = new T.Raycaster();
