@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as Q from '../vendor/qrcode-1.5.4.js';
 import * as jsqr from '../vendor/jsqr-1.4.0.js';
 import { linkQR } from '../js/linkqr.js';
-import { howItGoes } from '../js/linkpage.js';
+import { howItGoes, HOME } from '../js/linkpage.js';
 import { newKey, linkFor, keyFromLink } from '../js/seal.js';
 
 const read = jsqr.default?.default ?? jsqr.default ?? jsqr, draw = Q.create ? Q : Q.default;
@@ -22,6 +22,10 @@ test('a link code can be read, with the key drawn over its middle', () => {
     const key = newKey(), svg = linkQR(draw, linkFor('https://tools.tuley.name/pop-up-maze/', key)), [data, n] = pixels(svg);
     assert.equal(keyFromLink(read(data, n, n)?.data), key);
   }
+});
+test('the code for sharing the game is only its address', () => {
+  const svg = linkQR(draw, HOME, { key: false }), [data, n] = pixels(svg);
+  assert.equal(read(data, n, n)?.data, HOME); assert.equal(keyFromLink(HOME), null); assert.ok(!svg.includes('fill="none"><circle'));
 });
 test('how syncing is going is always put in words', () => {
   assert.match(howItGoes({ linked: false }), /Not linked/);

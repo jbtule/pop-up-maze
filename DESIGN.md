@@ -349,6 +349,8 @@ See `prototype/` and `design/room-sketch.jpg`.
 7. Offline and sync (done).
    - **New versions** (`js/update.js`): every file's address has its commit in it, so a version is loaded whole. When the game comes
      back into view, and whenever they get to the start screen, it asks which version is published. A newer one loads only on the start screen, never in a maze.
+   - **Sharing the game:** a small, quiet QR button beside the version opens a page with a code for the game's address, for another family. It carries
+     nothing about the players here, and has no key in its middle, so it can't be taken for a player's code.
    - The version is small in the start screen's corner. Tapping it, or the game's title, opens the About page, for grown-ups: credits and licenses (`js/about.js`).
 8. Riddles mode.
 

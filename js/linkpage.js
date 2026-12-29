@@ -1,4 +1,5 @@
-// Linking a player with another device, for grown-ups, from the Players page. One device shows a code, and the other scans it. How
+// Linking a player with another device, for grown-ups, from the Players page, and sharing the game itself with other families, from
+// the start screen. To link, one device shows a code, and the other scans it. How
 // syncing is going is said only here, never where a kid plays.
 import { linkFor, keyFromLink } from './seal.js';
 import { linkQR } from './linkqr.js';
@@ -20,6 +21,8 @@ export function howItGoes({ linked, going, at, why }) {
   return why ? `Linked. ${TROUBLE[why] ?? TROUBLE.offline}` : at ? `Linked. Synced ${ago(at)}.` : 'Linked. It will sync soon.';
 }
 const apart = () => navigator.maxTouchPoints > 1 && /iPhone|iPad|Macintosh/.test(navigator.userAgent) && !(matchMedia('(display-mode:standalone)').matches || navigator.standalone === true);
+/** Where the game is, for other families: the same from a copy being tried out. */
+export const HOME = 'https://tools.tuley.name/pop-up-maze/';
 const site = () => location.origin + location.pathname;
 
 /** store, links: js/store.js and js/linked.js. nameOf(id): what a player is called. done(): called when it closes. */
@@ -99,10 +102,19 @@ export function linkPage(store, links, nameOf, done) {
       ...(id && store.profiles().find(o => o.id === id)?.name ? [] : [make('label', {}, 'Their name, only on this device', name)]));
   }
 
+  /** The game's own address, for another family. Nothing about anyone who plays here goes with it. */
+  async function invite() {
+    const qr = make('div', { className: 'qr' }), send = typeof navigator.share === 'function'; qr.setAttribute('role', 'img'); qr.setAttribute('aria-label', 'QR code for the game');
+    const share = button(send ? 'Share…' : 'Copy the link', () => (send ? navigator.share({ title: 'Pop-Up Maze', text: 'Pop-Up Maze, a reading game.', url: HOME }).catch(() => {})   // right in the tap, as iOS needs
+      : navigator.clipboard.writeText(HOME).then(() => { share.textContent = 'Copied!'; }, () => { share.textContent = 'Couldn\'t copy'; })));
+    page('Share Pop-Up Maze', p('It\'s free for noncommercial use. If your family likes it, share it with another: scan this to play on a phone or tablet.'), qr, p(HOME.replace(/^https:\/\/|\/$/g, ''), 'how'), share, p('This shares only the game, nothing about your players.', 'small'));
+    try { qr.innerHTML = linkQR(await import('../vendor/qrcode-1.5.4.js'), HOME, { key: false }); } catch { qr.remove(); }
+  }
+
   function close() { turn++; stop?.(); stop = null; $('linking').hidden = true; $('link').replaceChildren(); done(); from?.isConnected && from.focus({ preventScroll: true }); }
   $('linked').onclick = close;
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('linking').hidden) close(); });
-  return { send, get };
+  return { send, get, invite };
 }
 /** The key in the link that opened the game, if one did. It's taken out of the address at once. */
 export function arrived() {
