@@ -164,3 +164,75 @@ export function clink(kind, v) {
   play(t => { const [m, dur] = LAND[kind]; if (m) bell(m + Math.floor(Math.random() * 5), t, .05 + v * .14, dur); else tone('sine', 300 + Math.random() * 120, 190, t, .07, .08 + v * .2); });
 }
 export const thud = () => play(t => { tone('sine', 140, 60, t, .12, .35); noise(t, .06, .15, 'lowpass', 700); });
+
+/* ---- the sound of a place: wind on the hill, a fire in the cottage. Never in the maze or at the tower, where they read.
+   It lives on whichever engine is going, so it's looked at a few times a second: engines are made again after a break. ---- */
+let place = null, bed = null, tending = 0;
+export const between = (a, b) => a + Math.random() * (b - a);
+/** Long enough that nobody hears it come round again. */
+function air(c) {
+  const b = c.createBuffer(1, c.sampleRate * 7, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return b;
+}
+/** One layer of a place's sound, always going, through its own filter and level. */
+export function layer(b, filter, freq, q, level) {
+  const s = b.c.createBufferSource(), f = b.c.createBiquadFilter(), g = b.c.createGain();
+  s.buffer = b.air; s.loop = true; f.type = filter; f.frequency.value = freq; f.Q.value = q; g.gain.value = level;
+  s.connect(f).connect(g).connect(b.all); s.start(0, Math.random() * 6); b.going.push(s);
+  return { f: f.frequency, g: g.gain };
+}
+/** One crackle: a tiny snap of the wood, or now and then a pop. */
+export function crackle(b, t, pop) {
+  const s = b.c.createBufferSource(), f = b.c.createBiquadFilter(), g = b.c.createGain(), dur = pop ? .05 : between(.006, .02);
+  s.buffer = b.air; f.type = 'bandpass'; f.frequency.value = pop ? between(500, 1000) : between(1400, 4200); f.Q.value = pop ? 2 : 1.2;
+  g.gain.setValueAtTime(pop ? between(.5, .8) : between(.08, .45), t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(f).connect(g).connect(b.all); s.start(t, Math.random() * 6, dur + .02);
+}
+export const PLACES = {
+  // Gusts come and go, each its own length and strength. A rising wind is brighter as well as louder.
+  wind: { level: .8, start(b) {
+    const low = layer(b, 'lowpass', 420, .4, .3), high = layer(b, 'bandpass', 480, 1.1, .1);
+    let next = 0;
+    return t => {
+      if (t < next) return;
+      const k = Math.random() ** 1.5, secs = between(2, 5); next = t + secs;
+      low.g.setTargetAtTime(.22 + k * .3, t, secs / 3); high.g.setTargetAtTime(.05 + k * .32, t, secs / 3); high.f.setTargetAtTime(380 + k * 420, t, secs / 3);
+    };
+  } },
+  // A soft low roar that flickers, and crackles in little flurries with quiet between
+  fire: { level: .9, start(b) {
+    const roar = layer(b, 'lowpass', 300, .5, .4); layer(b, 'bandpass', 900, .5, .03);
+    let next = 0, flick = 0, left = 0;
+    return t => {
+      if (t > flick) { flick = t + between(.2, .7); roar.g.setTargetAtTime(between(.25, .5), t, .15); }
+      for (next = Math.max(next, t); next < t + .4;) {
+        crackle(b, next, Math.random() < .06);
+        left = left > 0 ? left - 1 : Math.floor(between(2, 9)); next += left ? between(.02, .16) : between(.3, 1.5);
+      }
+    };
+  } },
+};
+function drop(b, secs) {
+  const t = b.c.currentTime; b.all.gain.cancelScheduledValues(t); b.all.gain.setTargetAtTime(0, t, secs / 4);
+  for (const s of b.going) try { s.stop(t + secs * 1.5); } catch { /* its engine is closed */ }
+}
+function tend() {
+  const want = document.hidden ? null : place;
+  if (bed && (bed.c !== ctx || bed.kind !== want)) { drop(bed, bed.c !== ctx || document.hidden ? .1 : 1); bed = null; }
+  if (!want || ctx?.state !== 'running') return;
+  if (!bed) {
+    const all = ctx.createGain(); all.gain.value = 0; all.connect(out);
+    bed = { kind: want, c: ctx, all, going: [], air: air(ctx) }; bed.tick = PLACES[want].start(bed);
+  }
+  const t = ctx.currentTime;
+  const level = PLACES[want].level * (talking.has(ctx) ? .3 : 1);      // quieter while she talks
+  if (level !== bed.level) bed.all.gain.setTargetAtTime(bed.level = level, t, .5);
+  bed.tick(t);
+}
+/** 'wind', 'fire', or null for quiet. It starts once a tap has let sound start. */
+export function around(kind) {
+  if (kind === place) return;
+  place = kind; clearInterval(tending); tending = kind ? setInterval(tend, 200) : 0; tend();
+}
+document.addEventListener('visibilitychange', tend);

@@ -4,20 +4,20 @@ import assert from 'node:assert/strict';
 
 const heard = {}, on = (type, fn) => (heard[type] ??= []).push(fn), all = [];
 let now = 1000, how = 'fine';                            // how a new one behaves
-const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
-const node = () => ({ connect: n => n ?? node(), start() {}, stop() {}, gain: param(), frequency: param() });
+const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} });
+const node = () => ({ connect: n => n ?? node(), start() {}, stop() {}, gain: param(), frequency: param(), Q: param() });
 class Fake {
   constructor() { this.how = how; this.state = 'suspended'; this.born = now; this.sampleRate = 100; this.destination = {}; all.push(this); }
   get currentTime() { return this.how === 'frozen' || this.state !== 'running' ? 1 : (now - this.born) / 1000; }
   resume() { if (this.how === 'stuck') return new Promise(() => {}); this.state = 'running'; return Promise.resolve(); }
   close() { this.state = 'closed'; return Promise.resolve(); }
-  createGain() { return node(); } createBufferSource() { return node(); } createOscillator() { return node(); } createBiquadFilter() { return node(); }
+  createGain() { return node(); } createBufferSource() { const n = node(); n.start = () => { if (n.loop) this.going = (this.going ?? 0) + 1; }; n.stop = () => { if (n.loop) this.going--; }; return n; } createOscillator() { return node(); } createBiquadFilter() { return node(); }
   createBuffer(_, n) { return { getChannelData: () => new Float32Array(n) }; }
 }
 globalThis.window = { AudioContext: Fake }; globalThis.addEventListener = on; globalThis.document = { hidden: false, addEventListener: on };
 performance.now = () => now;
-mock.timers.enable({ apis: ['setTimeout'] });
-const { status, engine, hold } = await import('../js/sfx.js');
+mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+const { status, engine, hold, around } = await import('../js/sfx.js');
 const fire = type => heard[type].forEach(f => f()), pass = ms => { now += ms; mock.timers.tick(ms); };
 const tap = () => { for (const e of ['pointerup', 'touchend', 'click']) fire(e); };   // what one tap sends
 const leave = () => { document.hidden = true; fire('visibilitychange'); pass(5000); document.hidden = false; fire('visibilitychange'); };
@@ -51,4 +51,14 @@ test('the old one stays until the voice has finished on it', () => {
   leave(); tap(); pass(4000);
   assert.ok(engine() !== c); assert.notEqual(c.state, 'closed');
   done(); pass(600); assert.equal(c.state, 'closed');
+});
+test("a place's sound moves to the new engine after a break, is silent while away, and stops in the maze", () => {
+  const going = () => all.map(c => c.going ?? 0).filter(n => n > 0);
+  pass(5000); tap(); pass(1500); tap(); pass(1500);
+  around('wind'); pass(400); assert.deepEqual(going(), [2]); const c = engine();
+  document.hidden = true; fire('visibilitychange'); assert.deepEqual(going(), []);
+  document.hidden = false; fire('visibilitychange'); tap(); pass(400);
+  assert.ok(engine() !== c); assert.deepEqual([going(), engine().going], [[2], 2]);
+  around('fire'); pass(400); assert.deepEqual(going(), [2]);
+  around(null); pass(400); assert.deepEqual(going(), []);
 });
