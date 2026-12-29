@@ -110,6 +110,10 @@ export const treasure = () => play(t => {
 /** One footstep on stone, the left and right foot a little apart in pitch, and no two quite the same. */
 let foot = 0;
 export const step = () => play(t => { const k = (foot ^= 1) ? 1 : .88, v = .85 + Math.random() * .3; tone('sine', 105 * k, 60, t, .07, .15 * v); noise(t, .06, .11 * v, 'lowpass', 900 * k * v); noise(t + .012, .035, .03 * v, 'bandpass', 2400 * k); });
+/** A big old door swings open. */
+export const door = () => play(t => { click(t); slide(t + .16, [92, 128, 104, 150, 118], .15, .09, 'sawtooth'); noise(t + .16, .7, .14, 'bandpass', 420, .3, 760); tone('sine', 95, 55, t + .95, .16, .4); });
+/** Going up the tower: one more note each time, the last ones with a sparkle. */
+export const rise = i => play(t => { const m = [60, 62, 64, 67, 69, 72, 74, 76, 79][i]; bell(m, t, .2, 1.3); if (i > 5) bell(m + 12, t + .07, .08, .8); });
 /** Down the slide: one long swish. */
 export const swish = secs => play(t => noise(t, secs, .4, 'bandpass', 700, secs * .4, 1700));
 

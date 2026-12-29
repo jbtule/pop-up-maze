@@ -21,7 +21,8 @@ and the whole labyrinth folds flat and pops up new.
 To try the walk test, run `python3 -m http.server 8000` here, then open
 http://localhost:8000/prototype/. The game so far is at http://localhost:8000/. The prototype loads three.js and a font from
 the web. Adding `?seed=3` to the game gives the same mazes each time and
-`?level=3` starts at that level, for testing. `?treasures=5` starts with five treasures known.
+`?level=3` starts at that level, for testing. `?treasures=5` starts with five treasures known, and
+`?level=2&center` starts at the center. Nothing is saved with any of them.
 
 ## License
 
