@@ -2,7 +2,8 @@
 // No DOM: `ls` is localStorage, or a stand-in (memoryStorage). Every access is wrapped, since storage can be missing or
 // full (private browsing) and the game must still run.
 //
-//   pop-up-maze:         the device's own: profiles [{ id, name, color }], profile (who's playing)
+//   pop-up-maze:         the device's own: profiles [{ id, name, color }], profile (who's playing), device (its id for syncing),
+//                        syncHold (when syncing may start again)
 //   pop-up-maze:@<id>:   one player's own: OWN_KEYS
 //
 // Names belong to the device and are never sent anywhere.
@@ -21,7 +22,9 @@ export const DEVICE = 'pop-up-maze:';
 //            where in the cottage it is once they've moved it
 //   tally    how their reading is going, as counts, for the Stats page (js/tally.js)
 //   run      the maze they're in (js/progress.js)
-export const OWN_KEYS = ['level', 'lately', 'words', 'memory', 'home', 'atlas', 'maps', 'stickers', 'traps', 'gifts', 'tally', 'run'];
+//   link     the key they share with their other devices, and when they last synced: { key, at } (js/linked.js)
+//   syncBase the last record synced here (js/sync.js)
+export const OWN_KEYS = ['level', 'lately', 'words', 'memory', 'home', 'atlas', 'maps', 'stickers', 'traps', 'gifts', 'tally', 'run', 'link', 'syncBase'];
 export const COLORS = ['#7b5bb5', '#2f8f83', '#c2574a', '#3d74b8', '#b9812a', '#4f8a45'], NAME = 24;
 
 /** Stands in for localStorage: lasts until the page closes. */
@@ -57,6 +60,7 @@ export function openStore(ls) {
 
   return {
     player, profiles, active,
+    device: { get: k => read(DEVICE + k, null), set: (k, v) => write(DEVICE + k, v) },
     setActive(id) { if (profiles().some(p => p.id === id)) write(DEVICE + 'profile', id); },
     rename: (id, name) => change(id, { name: tidy(name) }),
     recolor: (id, color) => { if (COLORS.includes(color)) change(id, { color }); },
