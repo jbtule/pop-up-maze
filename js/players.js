@@ -3,6 +3,7 @@ import { openStats } from './stats.js';
 import { COLORS, NAME } from './store.js';
 import { offlineNote } from './keep.js';
 import { linkPage, arrived } from './linkpage.js';
+import { suggestHome } from './install.js';
 
 const $ = id => document.getElementById(id);
 const make = (tag, set) => Object.assign(document.createElement(tag), set);
@@ -72,6 +73,7 @@ export function startScreen(store, pick, play) {
   /** Now players can be linked. A link that opened the game goes straight to asking who it is. */
   show.link = l => {
     links = l; linking = linkPage(store, l, id => { const all = store.profiles(), i = all.findIndex(p => p.id === id); return label(all[i], i); }, () => { if (!$('players').hidden) list(); });
+    suggestHome(store, linking.page, linking.along);
     const key = arrived(); if (key) { $('edit').onclick(); linking.get(key); }
     addEventListener('hashchange', () => { const k = arrived(); if (k && !$('start').hidden) { $('edit').onclick(); linking.get(k); } });
   };

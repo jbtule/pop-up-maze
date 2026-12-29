@@ -314,6 +314,8 @@ See `prototype/` and `design/room-sketch.jpg`.
   all there. Only the published game does this; `node scripts/serve.mjs 8124 _site` tries it here after `scripts/stamp.mjs`.
 - Safari can clear a website's saved files, **progress too**, after a week of not being visited. A game added to the Home
   Screen is spared that, so it has an icon (`design/icon.svg`). It keeps its own progress, apart from Safari's.
+  - **The start screen suggests adding it** (`js/install.js`) in a gold banner across the top, for grown-ups, only where it can be done and isn't yet. Its page has
+    Safari's steps, and a link to bring along anyone who has already played, by linking them with themselves. "Not now" puts it away for good; the Players page still has it.
 - With `?seed=`, `?level= or `?treasures=` in the address, for testing, nothing is saved.
 - **The sync service** (`sync/`, a Cloudflare Worker, `pop-up-maze-sync`) is Sumgeon's, as its own Worker with its own labels, name and limits.
   It keeps one sealed record for each linked player, up to 64 KB, that it can't read (`js/seal.js`). There's no login: devices are linked with a QR
