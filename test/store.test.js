@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { openStore, memoryStorage, DEVICE } from '../js/store.js';
 import { openProgress } from '../js/progress.js';
 import { planMaze, seeded } from '../js/maze.js';
-import { LEVELS } from '../js/words.js';
+import { INFINITY, LEVELS } from '../js/words.js';
+import { isLook } from '../js/infinity.js';
 import { TREASURES } from '../js/treasure.js';
 import { riseOf } from '../js/lines.js';
 import { unpackMap } from '../js/atlas.js';
@@ -208,6 +209,21 @@ test('the level only goes up from the center, when they ask, and stops at the la
   walk(me, 1); me.finish(); assert.equal(open(ls).level, 1);
   for (let i = 0; i < LEVELS.length + 1; i++) { assert.equal(me.canGoOn, me.level < LEVELS.length); walk(me, 15); me.finish(true); }
   assert.equal(open(ls).level, LEVELS.length);
+});
+
+test('at the infinity tower each finished maze keeps its own tower, and the next is another one', () => {
+  const ls = memoryStorage(); let me = open(ls);
+  assert.equal(me.look, null);
+  for (let i = 1; i < INFINITY; i++) { walk(me, 15); me.finish(true); }
+  assert.equal(me.level, INFINITY); const seen = [];
+  for (let i = 0; i < 3; i++) {
+    const { look } = me; assert.ok(isLook(look)); assert.deepEqual(open(ls).look, look);
+    walk(me, 3); me = open(ls); assert.deepEqual(me.look, look, 'the same on the way');
+    walk(me, 12); me.finish(); assert.deepEqual(me.maps.at(-1).look, look); assert.ok(unpackMap(me.maps.at(-1)).maze);
+    assert.notDeepEqual(me.look, look); seen.push(look);
+  }
+  assert.deepEqual(open(ls).maps.filter(m => m.look).map(m => m.look), seen);
+  assert.ok(me.stickers.some(s => s.id === 'forever1') && !me.stickers.some(s => s.id === 'forever5'));
 });
 
 test('every finished maze goes in the book, once, and a trap adds nothing', () => {

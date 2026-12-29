@@ -21,7 +21,7 @@ export function openBook(me, calm, looked) {
   mine = me.stickers; page = mine.some(s => !s.seen) ? 'stickers' : 'maps'; saw = () => { me.sawStickers(); looked(); };
   still = calm; big = null; first = 0;
   // number: which one it was, counting from their first
-  maps = me.maps.map((m, i) => ({ number: i + 1, star: starred(m), at: m.at, level: m.level, ...unpackMap(m) })).filter(m => m.maze).reverse();
+  maps = me.maps.map((m, i) => ({ number: i + 1, star: starred(m), at: m.at, level: m.level, look: m.look, ...unpackMap(m) })).filter(m => m.maze).reverse();
   $('book').hidden = false; if (!calm) sfx.turn(.5); show();
 }
 /** The finished map shrinks into the book, so they know where to find it. Then the card closes. */
@@ -38,7 +38,7 @@ export async function fly() {
 }
 function sheet(m, whole) {
   const s = make('button', { className: whole ? 'sheet big' : 'sheet', onclick: () => { big = whole ? null : m; if (!still) sfx.thud(); show(); } }), c = make('canvas');
-  s.innerHTML = `<span>Map ${m.number}${towers(m.level)}${m.star ? star : ''}</span>`; s.append(c); s.setAttribute('aria-label', `Map ${m.number}, level ${m.level}${m.star ? ', with a gold star' : ''}`);
+  s.innerHTML = `<span>Map ${m.number}${towers(m.level, m.look)}${m.star ? star : ''}</span>`; s.append(c); s.setAttribute('aria-label', `Map ${m.number}, ${m.look ? 'infinity tower' : `level ${m.level}`}${m.star ? ', with a gold star' : ''}`);
   return [s, () => drawCard(c, m)];
 }
 function sticker(id, have, tap = null) {

@@ -7,6 +7,8 @@
 // Changing anything walk() goes by would garble every map already saved: test/atlas.test.js has some to catch that.
 import { DIRS, footprint } from './maze.js';
 import { hallLine, gemSpot } from './lines.js';
+import { INFINITY } from './words.js';
+import { SIZES as PARTS, isLook } from './infinity.js';
 
 const DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
@@ -99,10 +101,11 @@ function walk(io, m, turn) {
 export const wrongTurns = (list, maze) => (Array.isArray(list) ? list.filter(w => { const e = Array.isArray(w) && maze.rooms[w[0]]?.exits[w[1]]; return e && !e.right && !e.treasure; }) : []);
 
 const MINUTE = 60000, MINUTES = 2 ** 27;                 // until the year 2225
-/** run: a finished one (js/progress.js). at: when. What comes back is text, about 110 letters. Clues aren't kept. */
-export function packMap({ maze, went, got, spent, wrong = [] }, level, at, turn) {
+/** run: a finished one (js/progress.js). at: when. look: its tower's, at the infinity tower. What comes back is text, about 110 letters. Clues aren't kept. */
+export function packMap({ maze, went, got, spent, wrong = [] }, level, at, look, turn) {
   const io = writer();
-  io.pick(4, 0); io.pick(8, level); io.pick(MINUTES, Math.floor((at || 0) / MINUTE)); io.maybe(1, 2, !spent.length);  // aboutMap reads this far
+  io.pick(4, 0); io.pick(8, level); io.pick(MINUTES, Math.floor((at || 0) / MINUTE)); io.maybe(1, 2, !spent.length);
+  if (level === INFINITY) PARTS.forEach((n, i) => io.pick(n, look[i]));  // aboutMap reads this far
   walk(io, maze, turn);
   maze.rooms.forEach((r, k) => {
     if (!r.exits.some(e => e.treasure)) return;
@@ -114,10 +117,11 @@ export function packMap({ maze, went, got, spent, wrong = [] }, level, at, turn)
 }
 function head(io) {
   if (io.pick(4)) throw new Error('map: from a newer version');
-  const level = io.pick(8), at = io.pick(MINUTES) * MINUTE, clean = io.maybe(1, 2);
-  return { level, ...(at && { at }), clean };
+  const level = io.pick(8), at = io.pick(MINUTES) * MINUTE, clean = io.maybe(1, 2), look = level === INFINITY && PARTS.map(n => io.pick(n));
+  if (look && !isLook(look)) throw new Error('map: no such tower');
+  return { level, ...(at && { at }), clean, ...(look && { look }) };
 }
-/** What a map says about itself, without drawing it: { id, level, at, clean }, or null. clean: they gave up no treasure. The
+/** What a map says about itself, without drawing it: { id, level, at, clean, look }, or null. clean: they gave up no treasure. look: the infinity tower's. The
     text is its id too, since no two finished mazes are the same. */
 export function aboutMap(text) { try { return { id: text, ...head(reader(text)) }; } catch { return null; } }
 
@@ -170,7 +174,7 @@ function shrink(map) {
     const b = unpackMap({ id: t }), ends = m => JSON.stringify([m.entrance, m.rooms.map(r => [r.x, r.y, r.dir, r.exits.map(e => [e.port, e.right, e.treasure, e.right || e.treasure ? e.cells : e.cells[0]])])]);
     return b && ends(b.maze) === ends(was.maze) && b.maze.links.size === was.maze.links.size && [...was.maze.links].every(l => b.maze.links.has(l)) && JSON.stringify([b.went, b.gems, b.wrong]) === JSON.stringify([was.went, was.gems, was.wrong]) && starred(aboutMap(t)) === starred(map);
   };
-  const tries = TURNS.flatMap(turn => { try { return [packMap({ maze: was.maze, went: was.went, got: map.got, spent: map.spent, wrong: was.wrong }, map.level, map.at, turn)]; } catch { return []; } });
+  const tries = TURNS.flatMap(turn => { try { return [packMap({ maze: was.maze, went: was.went, got: map.got, spent: map.spent, wrong: was.wrong }, map.level, map.at, null, turn)]; } catch { return []; } });
   return tries.sort((a, b) => a.length - b.length).find(same) ?? null;
 }
 
@@ -187,8 +191,8 @@ export function shrinkMaps(own) {
   if (left.length < old.length) { if (left.length) own.set('maps', left); else own.clear('maps'); }
 }
 /** Adds a finished maze. Text is told apart by the minute, so the very same walk within one is counted as the next. */
-export function addMap(own, run, level, at) {
+export function addMap(own, run, level, at, look) {
   const atlas = saved(own, 'atlas'); let text;
-  do { text = packMap(run, level, at); at += MINUTE; } while (atlas.includes(text));
+  do { text = packMap(run, level, at, look); at += MINUTE; } while (atlas.includes(text));
   own.set('atlas', [...atlas, text]);
 }

@@ -92,7 +92,7 @@ const PIECES = {
 };
 let turn = 0;
 /** Whose cottage it is. */
-export async function dress({ home, gifts, stickers, level, egg }) {
+export async function dress({ home, gifts, stickers, level, look, egg }) {
   const my = ++turn, next = new T.Group(), list = [];
   await ready;
   const have = new Set(gifts.map(g => g.sign)), kept = home.filter(t => have.has(PLACES[kindOf(t)]));
@@ -106,7 +106,7 @@ export async function dress({ home, gifts, stickers, level, egg }) {
       g.scale.multiplyScalar(k * s * d / 20); g.position.copy(place(x + (px - t.w / 2) * s, y + (py - t.h - tall * big) * s, d - .4)); next.add(g);
     });
   }
-  next.add(await picture('view' + level, `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="148" viewBox="0 -1 30 49.3">${towerArt(level, '#efe8f4', 1.3)}</svg>`, 90, 148, 29.9, { x: 548, y: 346 }));  // the tower, out of the window
+  next.add(await picture('view' + level + (look ?? ''), `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="148" viewBox="0 -1 30 49.3">${towerArt(level, '#efe8f4', 1.3, look)}</svg>`, 90, 148, 29.9, { x: 548, y: 346 }));  // the tower, out of the window
   const [bx, by, size] = LECTERN, d = depthAt(by), at = { x: bx, y: by + 4, scale: size }, o = await picture('book', READING, 158, 198, d, at);
   const under = (await picture('book stand', STANDING, 158, 198, d, at)).children[0]; under.renderOrder = -d - .01; o.add(under);
   next.add(o); list.push({ o, x: bx, y: by, t: { w: 150, h: 190 }, size, what: 'book' });

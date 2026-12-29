@@ -1,8 +1,10 @@
 // The start screen: a hill overlooking the labyrinth, as in design/hill-*.jpg. The labyrinth here is scenery: always the
 // same one, never the maze about to be played, so the view gives nothing away.
 import * as T from 'three';
-import { F, MY, aim, backdrop, card, flat, frameOf, glow, glowAt, land, place, spring } from './diorama.js';
+import { F, MY, aim, backdrop, card, flat, frameOf, glow, glowAt, land, picture, place, spring } from './diorama.js';
 import { seeded } from './maze.js';
+import { svgOf } from './infinity.js';
+import { INFINITY } from './words.js';
 import { heap } from './heap.js';
 import { dragon } from './dragon.js';
 import { ask, leaning, ownSwing } from './tilt.js';
@@ -85,14 +87,14 @@ scene.add(...PATHS);
 
 /* ---- the cards ---- */
 const DRAGON = [968, 286];                            // far off, over the back of the labyrinth
+const COURT = MY + F * EYE / (NEAR + SIDE / 2);           // the court's middle, on the page
 const GATE = 24.1;                                    // just in front of the grass, so all of it shows
 /** Resolves once everything is drawn. */
 export const ready = (async () => {
   const stand = async (name, d, o, delay, to = scene) => { const c = await card(name, d, o); c.userData.delay = delay; to.add(c); grow.push(c); return c; };
   const moon = new T.Group(); shine(716, 246, 79, 190, .45, moon); moon.add(await card('moon', 77));
   const string = new T.Mesh(new T.PlaneGeometry(2 * 77 / F, 900 * 77 / F).translate(0, 450 * 77 / F, 0), flat({ color: '#a9a6cf' })); string.position.copy(place(716, 134, 77.1)); moon.add(string); scene.add(moon); hang(moon, 716, 246, 77, 112, { pace: 3.4, follow: .85, ease: .28 });
-  const base = MY + F * EYE / (NEAR + SIDE / 2);         // the court's middle, on the page
-  for (const name of ['tower', 'tower2', 'tower3', 'tower4']) spires.push(await stand(name, NEAR + SIDE / 2, { x: 705, y: base + 6, foot: 10, scale: 1.02 }, .35));
+  for (const name of ['tower', 'tower2', 'tower3', 'tower4']) spires.push(await stand(name, NEAR + SIDE / 2, { x: 705, y: COURT + 6, foot: 10, scale: 1.02 }, .35));
   spires.forEach((s, i) => { s.visible = i === level - 1; });
   shine(705, 715, GATE - .1, 60, .8);
   await stand('gate', GATE, { x: 705, y: 752, foot: 14 }, .55);
@@ -108,11 +110,22 @@ export const ready = (async () => {
   for (let i = 0; i < 3; i++) { const p = new T.Mesh(round, new T.MeshBasicMaterial({ color: '#d9d5f0', transparent: true, opacity: 0, depthWrite: false })); p.renderOrder = -21; near.add(p); puffs.push(p); house.push(p); }
 })();
 
+/* The infinity tower, a different one after every maze. */
+let forever = null, looks = '';
+async function standForever(look) {
+  if (looks !== `${look}`) {
+    const mine = looks = `${look}`, c = await picture('forever' + look, svgOf(look), 170, 350, NEAR + SIDE / 2, { x: 705, y: COURT + 6, foot: 10, scale: 1.02 }); if (mine !== looks) return;
+    if (forever) { scene.remove(forever); grow.splice(grow.indexOf(forever), 1); }
+    c.userData.delay = .35; scene.add(c); grow.push(c); forever = c;
+  }
+  if (forever) forever.visible = level === INFINITY;
+}
 /** Whose hill it is. level: which tower stands in the labyrinth. home: the treasure they've brought back. gifts: the first one came with the cottage. fresh: it's new,
     so it pops up last. */
-export function dress({ home, gifts, level: now, egg }, fresh = false) {
+export function dress({ home, gifts, level: now, look, egg }, fresh = false) {
   hatched = egg === 3; if (flyer) flyer.visible = hatched;
-  level = now; spires.forEach((s, i) => { s.visible = i === level - 1; });
+  level = now; spires.forEach((s, i) => { s.visible = i === level - 1; }); if (forever) forever.visible = false;
+  if (look) ready.then(() => standForever(look)).catch(e => console.error(e));
   if (pile) { near.remove(pile); pile.traverse(o => o.geometry?.dispose()); }
   settled = gifts.length > 0;
   pile = heap(settled ? [] : home, 205, 690, 20); near.add(pile);

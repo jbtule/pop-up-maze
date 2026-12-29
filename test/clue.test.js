@@ -55,7 +55,7 @@ test('every clue uses only its level\'s words, and no two are the same', () => {
 });
 
 const sentences = allSentences();
-for (const level of [1, 2, 3, 4]) test(`level ${level}: clues fit, and nothing but reading helps`, () => {
+for (const level of [1, 2, 3, 4, 5]) test(`level ${level}: clues fit, and nothing but reading helps`, () => {
   const seen = {}, count = (k, won, chance) => { const s = seen[k] ??= [0, 0, 0]; s[0]++; s[1] += won; s[2] += chance; };
   const kinds = {}, order = [0, 0], long = [0, 0]; let last = '', repeats = 0, rooms = 0, were = [];
   play(level, 1500, (c, d, memory, treasure) => {

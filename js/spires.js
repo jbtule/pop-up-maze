@@ -4,11 +4,11 @@ import * as T from 'three';
 import { archPath, cream, mat, mesh } from './paper.js';
 const PI=Math.PI;
 
-const paint=(color,flatShading=true)=>mat({color,flatShading}),lit=new T.MeshBasicMaterial({color:'#ffd876'}),oak=mat({color:'#6b4326'}),gold=paint('#f0b63c');
-const tube=(p,top,foot,h,y,m,n=10,x=0,z=0)=>{const o=mesh(new T.CylinderGeometry(top,foot,h,n),m,p,x,y+h/2,z);o.rotation.y=PI/n;return o}; // a flat side faces the way in
-const box=(p,w,h,d,m,x,y,z)=>mesh(new T.BoxGeometry(w,h,d),m,p,x,y+h/2,z);
+export const paint=(color,flatShading=true)=>mat({color,flatShading}),lit=new T.MeshBasicMaterial({color:'#ffd876'}),oak=mat({color:'#6b4326'}),gold=paint('#f0b63c');
+export const tube=(p,top,foot,h,y,m,n=10,x=0,z=0)=>{const o=mesh(new T.CylinderGeometry(top,foot,h,n),m,p,x,y+h/2,z);o.rotation.y=PI/n;return o}; // a flat side faces the way in
+export const box=(p,w,h,d,m,x,y,z)=>mesh(new T.BoxGeometry(w,h,d),m,p,x,y+h/2,z);
 /** Openings in the side facing the way in: [height, width, how tall, what's in it]. front: how far out that side is at a height. */
-function openings(p,front,lean,list){
+export function openings(p,front,lean,list){
   const cut=(w,h,m,x,y,z)=>{const k=new T.Shape();archPath(k,0,w,h).closePath();mesh(new T.ExtrudeGeometry(k,{depth:.12,bevelEnabled:false,curveSegments:14}),m,p,x,y,z).rotation.x=-lean};
   for(const[y,w,h,m,x=0]of list){cut(w+.35,h+.2,cream,x,y,front(y)-.04);cut(w,h,m,x,y+(y?.05:0),front(y)+.03)}}
 const star3=(p,r,y)=>{const s=new T.Shape();for(let i=0;i<10;i++){const a=i*PI/5,d=i%2?r*.47:r;s[i?'lineTo':'moveTo'](Math.sin(a)*d,Math.cos(a)*d)}mesh(new T.ExtrudeGeometry(s,{depth:.16,bevelEnabled:false}),gold,p,0,y,-.08)};
