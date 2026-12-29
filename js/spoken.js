@@ -17,6 +17,8 @@ export const LINES = {
   trap: ["It's a trap! Back to the start.", 'Snap! The maze is changing!', 'A trap! Let me fold that again.'],
   // after a wrong path that the clue only says we like, once the clue has been read
   liked: ["We like it, but that doesn't mean it's the way!", "Just because we like it doesn't mean we should go there!"],
+  // after the plain path in a room that had treasure too, once the clue has been read: the treasure wasn't a trick
+  skipped: ["That's one way! The treasure was okay, too!", 'Both ways were good! You can go to the treasure, too!', 'The map told you two ways. The treasure was good, too!'],
   // after a wrong path, when they have treasure: the choice, and then their turn again
   spend: ['Oh, a trap! Give me a treasure to stay, or start again.', 'The walls are folding! Give a treasure to stay, or start again.', 'Snap! Give a treasure to stop the trap, or start again.'],
   stay: ['Thank you! The walls are back. Your turn!', 'I stopped the trap! Now pick a path.'],

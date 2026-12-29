@@ -23,6 +23,8 @@ reads the clues, in its own voice. Her lines (`js/spoken.js`) are short, with a 
 - **The moment they pick:** "Yes!" or "Uh oh!", before the map reads the clue.
 - **A path the clue only says we like** ("We like the cat. Go to the dog."): once the clue has been read, "We like it, but that
   doesn't mean it's the way!" Only ever after the choice.
+- **The plain path, when there was treasure too:** once the clue has been read, "That's one way! The treasure was okay, too!", so
+  they know it isn't a trick. The treasure is only ever named in the clue, so getting it next time still takes reading.
 - **A trap, treasure, and the center.**
 
 **Sounds** (`js/sfx.js`, made in code, no files): a lock opening and notes that climb for a right pick, a thud and

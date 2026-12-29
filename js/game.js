@@ -142,6 +142,7 @@ async function choose(i) {
   await Promise.all([quiet(), wait(1100)]);
   await readAloud(r.clue.text);
   if (!line && onlyLiked(r.clue.text, r.clue.items[i])) { speak(lineFor('liked')); await quiet(); await wait(300); }
+  if (line && r.clue.treasure && !maze.rooms[r.k].exits[i].treasure) { speak(lineFor('skipped')); await quiet(); await wait(300); }
   if (!line) return me.run?.stuck ? stuck(r) : trap(r);
   solved(r.k); wrongTurnsIn(r.k);                         // now that they're past it
   const gem = maze.rooms[r.k].exits[i].treasure && r.clue.treasure;
