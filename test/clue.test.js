@@ -111,7 +111,7 @@ test('any treasure can come from the first maze, ones they lack come more often,
   assert.deepEqual([...first].sort(), TREASURES.filter(t => t !== LAST).sort());
   const have = TREASURES.slice(0, 10), n = 6000; let old = 0;
   for (let i = 0; i < n; i++) { const t = pickTreasure(have, random); assert.notEqual(t, LAST); old += have.includes(t) ? 1 : 0; }
-  assert.ok(Math.abs(old / n - 10 / 40) < .03, `one they have comes ${old} times of ${n}`);
+  const odds = 10 / (10 + 3 * (TREASURES.length - 1 - 10)); assert.ok(Math.abs(old / n - odds) < .03, `one they have comes ${old} times of ${n}`);
   const most = TREASURES.filter(t => t !== LAST), then = new Set(Array.from({ length: 2000 }, () => pickTreasure(most, random)));
   assert.equal(then.size, TREASURES.length);
   let mazes = 0;                                          // taking every one: it doesn't go on forever

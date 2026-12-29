@@ -2,6 +2,7 @@
 // until they have all the rest. The level doesn't matter: it only makes the sentence harder.
 export const TREASURES = ['red gem', 'blue gem', 'big gem', 'red egg', 'big egg', 'dragon egg', 'red cup', 'little cup', 'gold cup',
   'old coin', 'big coin', 'gold coin', 'red ring', 'gold ring', 'moon ring', 'black wand', 'star wand', 'magic wand',
+  'red fish', 'big fish', 'gold fish',
   'gold crown', 'star crown', 'lost crown'];
 
 const LAST = TREASURES.at(-1);

@@ -162,6 +162,7 @@ const HOME = {
   case: t => [84, 88, 91, 96, 100].forEach((m, i) => bell(m, t + i * .09, .16, .8)), nest: t => [0, .16, .32, .5].forEach((d, i) => { tone('sine', 330 + i * 40, 250 + i * 40, t + d, .1, .3); }),
   shelf: t => [[0, 88], [.14, 91], [.28, 86], [.5, 93]].forEach(([d, m]) => bell(m, t + d, .22, .35)), chest: t => [0, .1, .19, .3, .38, .5, .62, .7].forEach((d, i) => bell([91, 95, 90, 96, 93, 97, 91, 95][i], t + d, .17, .25)),
   tree: t => [76, 83, 88].forEach((m, i) => bell(m, t + i * .16, .2, 1.4)), rack: t => { slide(t, [300, 700, 1500], .14, .1, 'sine'); [88, 91, 95, 100].forEach((m, i) => bell(m, t + .26 + i * .06, .16, .7)); },
+  bowl: t => [0, .13, .22, .4, .5].forEach((d, i) => { tone('sine', 380 + (i * 170) % 400, 900 + (i * 230) % 500, t + d, .07, .28); if (i > 2) noise(t + d, .05, .12, 'highpass', 2500); }),
   pillow: t => [[0, 67], [.16, 67], [.26, 72], [.42, 76]].forEach(([d, m], i) => { tone('triangle', hz(m), hz(m), t + d, i === 3 ? .7 : .16, .3); }),
   place: t => [79, 84, 88, 91].forEach((m, i) => bell(m, t + i * .07, .16, .6)),
 };
@@ -170,7 +171,7 @@ export const tapped = (what, n) => play(t => (HOME[what] ?? HOME.place)(t, n));
 /** A sticker pressed onto the page. */
 export const stick = () => play(t => { snap(t, .3); [79, 86].forEach((m, i) => bell(m, t + .06 + i * .08, .2, .5)); });
 /** One treasure landing on another in the pile: v is how hard, 0 to 1. Not too many at once. */
-const LAND = { gem: [96, .3], egg: [0, 0], cup: [84, .4], coin: [93, .35], ring: [98, .5], wand: [79, .12], crown: [81, .5] };
+const LAND = { gem: [96, .3], egg: [0, 0], cup: [84, .4], coin: [93, .35], ring: [98, .5], wand: [79, .12], fish: [0, 0], crown: [81, .5] };
 let landed = 0;
 export function clink(kind, v) {
   const now = performance.now(); if (now - landed < 55) return; landed = now;

@@ -1,10 +1,10 @@
 // The stickers in the map book, in the order they sit on its page, and when each one is earned. Never taken away.
 // Their names are there to be read: the voice never says them. No DOM and no drawing (js/stickerart.js has the pictures).
 import { TREASURES } from './treasure.js';
-import { KINDS, kindOf } from './gifts.js';
+import { KINDS, kindOf, many } from './gifts.js';
 
 const TRAPS = 3;
-const NAMES = { gem: 'All the gems', egg: 'All the eggs', cup: 'All the cups', coin: 'All the coins', ring: 'All the rings', wand: 'All the wands', crown: 'All the crowns' };
+const NAMES = { gem: 'All the gems', egg: 'All the eggs', cup: 'All the cups', coin: 'All the coins', ring: 'All the rings', wand: 'All the wands', fish: 'All the fish', crown: 'All the crowns' };
 /* Each is earned from what they've done so far:
      wins    how many mazes they've finished
      best    the hardest level they've finished a maze on
@@ -19,7 +19,7 @@ export const STICKERS = [
   { id: 'map25', name: '25 maps', what: 'Finished 25 mazes', when: d => d.wins >= 25 },
   { id: 'star', name: 'Gold star', what: 'Finished a maze without giving up a treasure', when: d => d.clean },
   { id: 'traps', name: 'I did not give up', what: 'Fell for three traps, and finished a maze anyway', when: d => d.traps >= TRAPS },
-  ...KINDS.map(kind => ({ id: kind, name: NAMES[kind], what: `Found all three ${kind}s`, when: d => TREASURES.filter(t => kindOf(t) === kind).every(t => d.home.includes(t)) })),
+  ...KINDS.map(kind => ({ id: kind, name: NAMES[kind], what: `Found all three ${many(kind)}`, when: d => TREASURES.filter(t => kindOf(t) === kind).every(t => d.home.includes(t)) })),
   { id: 'hard2', name: 'Hard maze', what: 'Finished a harder maze', when: d => d.best >= 2 },
   { id: 'hard3', name: 'Harder maze', what: 'Finished an even harder maze', when: d => d.best >= 3 },
   { id: 'hard4', name: 'Hardest maze', what: 'Finished the hardest maze', when: d => d.best >= 4 },

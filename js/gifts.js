@@ -2,9 +2,11 @@
 // words they know (js/words.js, js/treasure.js) and a few new ones that can be sounded out: a wrong guess costs nothing here.
 import { TREASURES } from './treasure.js';
 
-/** Where each kind of treasure lives at home. One of each, and always in the same spot. */
-export const PLACES = { gem: 'a case for gems', egg: 'a nest for eggs', cup: 'a shelf for cups', coin: 'a chest for coins', ring: 'a tree for rings', wand: 'a rack for wands', crown: 'a pillow for crowns' };
+/** Where each kind of treasure lives at home. One of each, and always in the same spot. The bowl's sign says who it's for, not what goes in it. */
+export const PLACES = { gem: 'a case for gems', egg: 'a nest for eggs', cup: 'a shelf for cups', coin: 'a chest for coins', ring: 'a tree for rings', wand: 'a rack for wands', fish: 'a bowl for a cat', crown: 'a pillow for crowns' };
 export const kindOf = treasure => treasure.split(' ')[1];
+/** More than one of a treasure, or of a kind. */
+export const many = name => name + (name.endsWith('fish') ? '' : 's');
 /** Decorations for the house, to put anywhere. Nothing here is a toy, or anyone they meet in the labyrinth. */
 export const DECOR = ['a red rug', 'a blue rug', 'a green rug', 'a yellow rug', 'a star rug', 'a moon rug', 'a big lamp', 'a little lamp', 'a red lamp', 'a star lamp', 'a moon lamp', 'a red bed', 'a blue bed',
   'a big clock', 'a little clock', 'a big plant', 'a little plant', 'a big bell', 'a gold bell', 'a red chair', 'a blue chair', 'a big chair', 'a big table', 'a little table', 'a red bench', 'a green bench',

@@ -42,7 +42,7 @@ def mp3(audio):
 # Little words espeak runs together, as people do, and where the second one starts. These are all of them in the game's
 # sentences. Saying them apart instead sounds stilted, and turns "a" into "ay".
 JOINED = {
-    ("for", "the"): r"fɚ(ð[əɪi])", ("in", "the"): r"ɪn(ð[əɪi])", ("with", "the"): r"wɪð(ð[əɪi])",
+    ("for", "the"): r"fɚ(ð[əɪi])", ("for", "a"): r"fɚ(ɹə)", ("in", "the"): r"ɪn(ð[əɪi])", ("with", "the"): r"wɪð(ð[əɪi])",
     ("do", "not"): r"duː(n.*t)", ("not", "a"): r"n[ˈˌ]?ɑːɾ(ə)",
 }
 

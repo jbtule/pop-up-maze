@@ -1,7 +1,7 @@
 // Every gift can be read, said and drawn, and picking one can't be lost or done twice.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DECOR, KINDS, OLD, PLACES, SIGNS, offer } from '../js/gifts.js';
+import { DECOR, KINDS, OLD, PLACES, SIGNS, many, offer } from '../js/gifts.js';
 import { SPOTS, pictureOf, thing } from '../js/things.js';
 import { ART } from '../js/animals.js';
 import { TREASURES } from '../js/treasure.js';
@@ -32,6 +32,12 @@ test('gifts are for the house, not toys or anyone from the labyrinth, and one gi
 test('every kind of treasure has a place, with a spot for each one', () => {
   assert.deepEqual(KINDS.sort(), Object.keys(PLACES).sort());
   for (const [kind, sign] of Object.entries(PLACES)) assert.equal(SPOTS[thing(sign).what].length, TREASURES.filter(t => t.endsWith(' ' + kind)).length);
+});
+
+test('the bowl is drawn as a bowl, not as the cat on its sign, and more than one fish is still fish', () => {
+  assert.equal(PLACES.fish, 'a bowl for a cat'); assert.equal(thing(PLACES.fish).what, 'bowl');
+  assert.deepEqual(['red gem', 'gold fish'].map(many), ['red gems', 'gold fish']);
+  assert.deepEqual(offer([], ['big fish'], seeded(4)).filter(s => !DECOR.includes(s)), [PLACES.fish]);
 });
 
 test('three gifts every time until there is nothing left, with a place only for treasure they have', () => {

@@ -14,11 +14,11 @@ import { towerArt } from './towers.js';
 
 const ROOM = [0, 0, 1180, 820], FLOOR = 588;            // the page is the room; the floor starts here
 /** Where each place stands: the middle of its foot, and its size. The crowns have the middle of the step, under the window. The
-    cups and eggs are up on the left wall, and the wands over the fire. */
-const STAND = { gem: [128, 638, .82], ring: [294, 638, .82], crown: [590, 640, .9], coin: [796, 638, .8], cup: [200, 282, .84], egg: [200, 412, .78], wand: [1006, 440, .72] };
+    cups and eggs are up on the left wall, and the wands over the fire. The bowl is by the fire. */
+const STAND = { gem: [128, 638, .82], ring: [294, 638, .82], crown: [590, 640, .9], coin: [796, 638, .8], cup: [200, 282, .84], egg: [200, 412, .78], wand: [1006, 440, .72], fish: [1096, 640, .64] };
 /** Where the first of each kind of decoration goes until it's moved, and then the rest. */
-const START = { rug: [590, 782], bed: [246, 756], lamp: [858, 694], clock: [368, 306], bell: [372, 446], star: [812, 268], moon: [800, 440], plant: [1082, 716], chair: [966, 772], table: [470, 716], bench: [718, 736], vase: [900, 470], candle: [1108, 470],
-  flag: [1020, 292], desk: [660, 704], jug: [500, 382], pot: [940, 716], harp: [330, 716], fan: [296, 138],
+const START = { rug: [590, 782], bed: [246, 756], lamp: [858, 694], clock: [368, 306], bell: [372, 446], star: [812, 268], moon: [800, 440], plant: [1000, 806], chair: [872, 806], table: [470, 716], bench: [718, 736], vase: [900, 470], candle: [1108, 470],
+  flag: [1020, 292], desk: [660, 704], jug: [500, 382], pot: [742, 806], harp: [330, 716], fan: [296, 138],
   kite: [812, 300], ball: [250, 796], drum: [990, 786] };
 const MORE = [[330, 796], [760, 800], [470, 804], [980, 730], [230, 722], [1060, 740], [640, 712], [400, 706], [880, 806], [560, 806]];
 const beam = '#5b3b2a', edge = '#e6d3bd', svg = (w, h, inside) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inside}</svg>`;
@@ -102,7 +102,7 @@ export async function dress({ home, gifts, stickers, level, look, egg }) {
     next.add(c); if (own) list.push({ o: c, sign, x, y, t, size: s, what: 'place', kind });
     if (own) TREASURES.filter(n => kindOf(n) === kind).forEach((name, i) => {  // each treasure has its own spot, found or not
       if (!kept.includes(name)) return;
-      const [px, py] = SPOTS[t.what][i], g = name === 'dragon egg' && egg > 1 ? brokenEgg(egg) : trinket(name), tall = { gem: 24, egg: 26, cup: 26, coin: 34, ring: 4, wand: 18, crown: 16 }[kind], big = name === 'dragon egg' ? 1.9 : 1, k = .8 * big;   // a dragon's egg is the biggest in the nest
+      const [px, py] = SPOTS[t.what][i], g = name === 'dragon egg' && egg > 1 ? brokenEgg(egg) : trinket(name), tall = { gem: 24, egg: 26, cup: 26, coin: 34, ring: 4, wand: 18, fish: 15, crown: 16 }[kind], big = name === 'dragon egg' ? 1.9 : 1, k = .8 * big;   // a dragon's egg is the biggest in the nest
       g.scale.multiplyScalar(k * s * d / 20); g.position.copy(place(x + (px - t.w / 2) * s, y + (py - t.h - tall * big) * s, d - .4)); next.add(g);
     });
   }
