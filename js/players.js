@@ -8,8 +8,8 @@ import { suggestHome } from './install.js';
 const $ = id => document.getElementById(id);
 const make = (tag, set) => Object.assign(document.createElement(tag), set);
 
-/** pick(id) shows someone's hill; play() starts. Returns what shows the start screen: show(true) asks who's playing first,
-    if there's more than one of them. links: js/linked.js, handed over with show.link once there is one. */
+/** pick(id) shows someone's hill; play() starts. Returns what shows the start screen, as whoever played last: show(true) asks
+    who's playing first, if there's more than one of them. links: js/linked.js, handed over with show.link once there is one. */
 export function startScreen(store, pick, play) {
   let links = null, linking = null;
   const label = (p, i) => p.name || `Player ${i + 1}`;

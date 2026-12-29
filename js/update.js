@@ -9,17 +9,12 @@ export const version = new URL(import.meta.url).searchParams.get('v');
 export const isNew = (live, mine, tried, now) => /^[0-9a-f]{7}$/.test(live) && live !== mine && !(tried?.v === live && now - tried.at < AGAIN);
 
 const remembered = () => { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch { return null; } };
-const before = globalThis.sessionStorage && remembered();
-/** It has just loaded itself again for a new version, with a player already chosen: no need to ask who's playing. */
-export const chosen = !!before?.chosen;
-if (chosen) try { sessionStorage.setItem(KEY, JSON.stringify({ ...before, chosen: false })); } catch { /* it asks again, that's all */ }
 
 let next = null, asked = 0, may = null;
 /** Loads the new version if this is a good moment. */
 function update() {
-  const now = may();
-  if (!now) return;
-  try { sessionStorage.setItem(KEY, JSON.stringify({ v: next, at: Date.now(), chosen: now.chosen })); } catch { return; }  // or it could go round and round
+  if (!may()) return;
+  try { sessionStorage.setItem(KEY, JSON.stringify({ v: next, at: Date.now() })); } catch { return; }  // or it could go round and round
   const to = new URL(location.href); to.searchParams.set('v', next); location.replace(to);   // a new address, so it can't be the browser's old copy
 }
 /** Asks whether there's a newer version, and loads it if this is still a good moment by then. Otherwise it waits for the next one. */
@@ -33,7 +28,7 @@ export async function check() {
     if (isNew(sha, version, remembered(), Date.now())) { next = sha; update(); }
   } catch { /* no internet: next time */ }
 }
-/** safe(): null when it isn't a good moment, else { chosen }: whether a player is already chosen. */
+/** safe(): whether this is a good moment. */
 export function watch(safe) {
   if (!version) return;
   may = safe;

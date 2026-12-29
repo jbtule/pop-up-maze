@@ -9,7 +9,7 @@ import { openStore, memoryStorage } from './store.js';
 import { startScreen } from './players.js';
 import './offline.js';
 import './about.js';
-import { check, chosen, watch } from './update.js';
+import { check, watch } from './update.js';
 import { leaning } from './tilt.js';
 import * as hill from './hill.js';
 import * as tower from './tower.js';
@@ -358,7 +358,7 @@ function onward() {
   if (more) { $('same').innerHTML = towerButton(me.level, 'Same'); $('harder').innerHTML = towerButton(me.level + 1, 'Harder'); } else $('same').textContent = 'Go home';
   $('next').hidden = false; labels(); if (more) speak(lineFor('harder')); else if (held) speak(held);
 }
-const home = harder => { hush(); me.finish(harder); $('tower').hidden = true; dropRoom(now); now = null; if (!calm) sfx.unfold(); moving = me.gifts.length === 1; welcome(false);
+const home = harder => { hush(); me.finish(harder); $('tower').hidden = true; dropRoom(now); now = null; if (!calm) sfx.unfold(); moving = me.gifts.length === 1; welcome();
   if (moving) { speak(lineFor('cottage'), 1500); setTimeout(() => { if (!calm) sfx.unfold(); }, 1400); }
   moving = false; links.sync();
 };
@@ -374,7 +374,7 @@ const showStart = startScreen(store, id => {
 }, leave);
 const AROUND = new Map([[hill, 'wind'], [cottage, 'fire'], [hoard, 'fire']]);   // nothing where they read
 function outside(scene) { place = scene; sfx.around(AROUND.get(scene) ?? null); $('game').classList.toggle('home', !!scene); size(); }
-function welcome(who) { outside(hill); showStart(who); if (!moving) check(); }
+function welcome() { outside(hill); showStart(); if (!moving) check(); }
 // Players who are linked with another device sync when the game opens, when it's back after a while, and after each maze: only
 // on the hill, since a game that's going would save over what came.
 const onHill = () => place === hill && !moving && !$('start').hidden && ['book', 'tower'].every(i => $(i).hidden);
@@ -398,9 +398,9 @@ hill.ready.catch(e => console.error(e)).then(() => {
     if (place === hill) hill.open(calm); if (!calm) sfx.unfold();
   };
 });
-welcome(!chosen); $('start').inert = true;                // until it's open
+welcome(); $('start').inert = true;                        // until it's open
 // A new version may load here, on the hill with nothing open over it, and nowhere else. Everything is saved by then.
-watch(() => (place === hill && !moving && !$('start').hidden && ['players', 'linking', 'about', 'book', 'tower'].every(i => $(i).hidden) ? { chosen: $('who').hidden } : null));
+watch(() => (place === hill && !moving && !$('start').hidden && ['players', 'linking', 'about', 'book', 'tower'].every(i => $(i).hidden)));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && onHill()) links.due(); });
 ready.then(() => links.sync());
 ready.then(() => wait(3000)).then(() => saveVoice(me.level)); // once the graphics are ready, so it doesn't slow them down
@@ -424,7 +424,7 @@ async function enter() {
   if (!calm) during(.3, k => { gl.domElement.style.opacity = k; });
 }
 $('in').onclick = enter;
-$('out').onclick = () => { $('inside').hidden = true; if (!calm) sfx.unfold(); welcome(false); if (born) { born = false; hill.arrive(); setTimeout(() => { if (place === hill) sfx.tapped('dragon'); }, 1300); } };
+$('out').onclick = () => { $('inside').hidden = true; if (!calm) sfx.unfold(); welcome(); if (born) { born = false; hill.arrive(); setTimeout(() => { if (place === hill) sfx.tapped('dragon'); }, 1300); } };
 let born = false;                                         // the dragon hatched on this visit, so it comes down over the maze as they leave
 // A finger moves a decoration, or slides the room along. A tap makes something do its trick.
 let held = null;
@@ -456,7 +456,7 @@ gl.domElement.addEventListener('pointermove', e => { if (e.pointerId === finger)
 for (const end of ['pointerup', 'pointercancel']) gl.domElement.addEventListener(end, e => { if (e.pointerId !== finger) return; finger = null; if (hoard.up()) sfx.tapped('gem'); });
 function play() { dropRoom(now); now = null; drop(hall); hall = null; $('clue').textContent = ''; say(me.run ? 'Unfolding your labyrinth' : 'Unfolding the labyrinth'); fresh = true; begin(); }
 // Only while they're choosing: everything is saved, so whoever plays next can start from here.
-$('rest').onclick = () => { if (busy) return; busy = true; resting(false); hush(); $('paths').innerHTML = ''; sfx.unfold(); welcome(false); links.due(); };
+$('rest').onclick = () => { if (busy) return; busy = true; resting(false); hush(); $('paths').innerHTML = ''; sfx.unfold(); welcome(); links.due(); };
 
 /* ---- touch, mouse, keys. The pointer changes the same way over every path ---- */
 const ray = new T.Raycaster();

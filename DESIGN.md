@@ -314,9 +314,9 @@ See `prototype/` and `design/room-sketch.jpg`.
 - **A break picks up in the same maze, room, clue and paths,** with the map as it was. The clue is saved before it's
   shown, so coming back can't get an easier one. **A pick is saved the moment it's tapped,** so closing the page can't take
   back a wrong one. At the center, the finished maze is kept until they leave its card.
-- **Who's playing** is asked on the hill when there's more than one, with a button each in their color (`js/players.js`). It asks when the game
-  opens. The pause button on the map goes back to the hill from any room, still as whoever was playing, and their name there
-  switches players. The button is a sign because "Take a break" was harder to read than the clues. Removing a player asks twice, and is never offered for whoever played last.
+- **Who's playing:** the game opens as whoever played last, without asking. Their name is on the hill, and tapping it switches
+  players, with a button each in their color (`js/players.js`). The pause button on the map goes back to the hill from any room,
+  still as whoever was playing. The button is a sign because "Take a break" was harder to read than the clues. Removing a player asks twice, and is never offered for whoever played last.
 - **How the reading is going** is kept as counts (`js/tally.js`), once for each room, when they pick. A second try after giving
   up a treasure isn't counted, since they've heard the answer. It never keeps which clues they had.
   - **The Stats page** (`js/stats.js`), for grown-ups, opens from each name on the Players page: right picks beside what a guesser
