@@ -248,7 +248,8 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
   just ahead. Her room is a slice of the top of the tower, its floor well clear of their heads, and they step in at its door, toward her
   table of gifts, which are always the same plain ones. About 10 seconds, at a steady pace. A tap goes straight to the top. It's built and
   drawn once while the finish card is up, so it starts smoothly. With reduced motion they go straight to her.
-  - **The first tower:** creaky wooden steps round a big post, shelves of books and potions, round windows, lanterns.
+  - **The first tower:** creaky wooden steps round a big post, shelves of books and potions, round windows, lanterns, and a painting of a
+    dragon with its egg in a nest (`js/painting.js`), the only hint of the egg's secret.
   - **The stone keep:** a parapet, torches, red banners, barred windows, a ring of candles.
   - **The onion dome:** coral and gold tiles, a curling gold railing, lanterns hung down the middle.
   - **The castle of spires:** purple steps with nothing under them, stained glass, and stars drifting down.
