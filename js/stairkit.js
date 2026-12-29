@@ -70,14 +70,19 @@ export function hang(to, x, y, z, long, cloth, rod) {
   const s = new T.Shape(); s.moveTo(-.6, 0); s.lineTo(.6, 0); s.lineTo(.6, -long); s.lineTo(0, -long + .5); s.lineTo(-.6, -long); s.closePath();
   mesh(new T.ExtrudeGeometry(s, { depth: .05, bevelEnabled: false }), [cloth, cream], to, x, y, z); mesh(new T.CylinderGeometry(.06, .06, 1.6, 8), rod, to, x, y + .02, z + .04).rotation.z = PI / 2; mesh(star(.36), gold, to, x, y - long * .42, z + .05);
 }
-/** A picture in a gold frame, with a name under it. svg: a drawing w wide and h high. */
+/** A picture in a gold frame. svg: w wide and h high. wide, high: how big it hangs. */
+export function framed(to, svg, w, h, wide, high) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), k = 640 / Math.max(wide, high); c.width = wide * k; c.height = high * k; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+  g.fillStyle = '#4a2140'; g.fillRect(0, 0, c.width, c.height);
+  const i = new Image(), ready = new Promise(done => { i.onload = () => { g.drawImage(i, 0, 0, c.width, c.height); done(g); t.needsUpdate = true; }; });
+  i.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${c.width}" height="${c.height}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${svg}</svg>`);
+  mesh(new T.BoxGeometry(wide + .36, high + .38, .14), gold, to, 0, high / 2 + .09, .07); mesh(new T.BoxGeometry(wide + .14, high + .16, .08), plain('#6b4326'), to, 0, high / 2 + .09, .13); mesh(new T.PlaneGeometry(wide, high), mat({ map: t }), to, 0, high / 2 + .09, .18).castShadow = false;
+  return { ready, width: c.width, height: c.height };
+}
+/** Someone's portrait, with their name on it. */
 export function portrait(to, svg, w, h, name) {
-  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 512; c.height = 640; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
-  const back = g.createRadialGradient(256, 280, 40, 256, 300, 420); back.addColorStop(0, '#a8506a'); back.addColorStop(1, '#4a2140'); g.fillStyle = back; g.fillRect(0, 0, 512, 640);
-  g.fillStyle = '#f0b63c'; g.beginPath(); g.roundRect(56, 540, 400, 76, 14); g.fill(); g.fillStyle = '#2b1a2e'; g.font = `800 50px ${getComputedStyle(document.body).fontFamily}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, 256, 580, 376);
-  const i = new Image(); i.onload = () => { const k = 430 / w; g.drawImage(i, 41, 525 - h * k, w * k, h * k); t.needsUpdate = true; };
-  i.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w * 3}" height="${h * 3}" viewBox="0 0 ${w} ${h}">${svg}</svg>`);
-  mesh(new T.BoxGeometry(2.3, 2.8, .14), gold, to, 0, 1.3, .07); mesh(new T.BoxGeometry(2.08, 2.58, .08), plain('#6b4326'), to, 0, 1.3, .13); mesh(new T.PlaneGeometry(1.94, 2.42), mat({ map: t }), to, 0, 1.3, .18).castShadow = false;
+  const k = 84 / w, p = framed(to, `<defs><radialGradient id="b" cy=".44" r=".7"><stop stop-color="#a8506a"/><stop offset="1" stop-color="#4a2140"/></radialGradient></defs><path d="M0 0H100V125H0Z" fill="url(#b)"/><g transform="translate(8 ${102.5 - h * k}) scale(${k})">${svg}</g><rect x="11" y="105.5" width="78" height="15" rx="3" fill="#f0b63c"/>`, 100, 125, 1.94, 2.42);
+  p.ready.then(g => { g.fillStyle = '#2b1a2e'; g.font = `800 ${p.width * .098}px ${getComputedStyle(document.body).fontFamily}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, p.width / 2, p.height * .906, p.width * .73); });
 }
 
 /** The beams under her floor. */
