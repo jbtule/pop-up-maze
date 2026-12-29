@@ -4,6 +4,7 @@ import { COLORS, NAME } from './store.js';
 import { offlineNote } from './keep.js';
 import { linkPage, arrived } from './linkpage.js';
 import { suggestHome } from './install.js';
+import { noUndo } from './typing.js';
 
 const $ = id => document.getElementById(id);
 const make = (tag, set) => Object.assign(document.createElement(tag), set);
@@ -37,7 +38,7 @@ export function startScreen(store, pick, play) {
   function list(focus) {
     const all = store.profiles();
     $('list').replaceChildren(...all.map((p, i) => {
-      const li = make('li'), name = make('input', { value: p.name, placeholder: `Player ${i + 1}`, maxLength: NAME, autocomplete: 'off', spellcheck: false });
+      const li = make('li'), name = noUndo(make('input', { value: p.name, placeholder: `Player ${i + 1}`, maxLength: NAME, autocomplete: 'off', spellcheck: false }));
       name.setAttribute('aria-label', `Name of player ${i + 1}`);
       name.oninput = () => store.rename(p.id, name.value);
       name.onkeydown = e => { if (e.key === 'Enter') name.blur(); };

@@ -1,6 +1,7 @@
 // Linking a player with another device, for grown-ups, from the Players page, and sharing the game itself with other families, from
 // the start screen. To link, one device shows a code, and the other scans it. How
 // syncing is going is said only here, never where a kid plays.
+import { noUndo } from './typing.js';
 import { linkFor, keyFromLink } from './seal.js';
 import { linkQR } from './linkqr.js';
 
@@ -65,7 +66,7 @@ export function linkPage(store, links, nameOf, done) {
   /** The device that gets the player. key: from a link that opened the game. */
   function get(key = null) {
     if (key) return apart() && !links.holder(key) ? where(key) : who(key);
-    const note = p('', 'how'), video = make('video', { muted: true, playsInline: true }), view = make('div', { className: 'qr', hidden: true }, video), link = make('input', { type: 'text', autocomplete: 'off', spellcheck: false });
+    const note = p('', 'how'), video = make('video', { muted: true, playsInline: true }), view = make('div', { className: 'qr', hidden: true }, video), link = noUndo(make('input', { type: 'text', autocomplete: 'off', spellcheck: false }));
     const camera = button('Use the camera', look), take = text => { const k = keyFromLink(text); if (k) who(k); return !!k; };
     note.setAttribute('role', 'status'); video.setAttribute('aria-label', 'Camera'); link.setAttribute('aria-label', 'The link');
     link.oninput = () => { if (!take(link.value) && link.value.length > 20) note.textContent = 'That isn\'t a link code.'; };
@@ -102,7 +103,7 @@ export function linkPage(store, links, nameOf, done) {
     if (at !== turn) return;                             // they closed it
     const to = id ?? store.add(''); links.join(to, key); await links.sync(true);
     if (at !== turn) return;
-    const { why } = links.how(to), name = make('input', { type: 'text', maxLength: 24, autocomplete: 'off', spellcheck: false, oninput: () => store.rename(to, name.value) });
+    const { why } = links.how(to), name = noUndo(make('input', { type: 'text', maxLength: 24, autocomplete: 'off', spellcheck: false, oninput: () => store.rename(to, name.value) }));
     page(why ? 'Almost there' : 'They\'re here!', p(why ? `${TROUBLE[why] ?? TROUBLE.offline} It will keep trying whenever the game opens.` : 'Everything they\'ve earned is on both devices now, and it stays that way when they play on either one.'),
       ...(id && store.profiles().find(o => o.id === id)?.name ? [] : [make('label', {}, 'Their name, only on this device', name)]));
   }
