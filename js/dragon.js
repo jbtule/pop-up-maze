@@ -51,12 +51,12 @@ const BODY = svg(220, 140, `<path d="M56 40L68 38L64 52L78 54L73 67L88 70L84 80Z
 <path d="M48 60Q58 66 62 80Q68 98 86 104Q104 110 122 107Q100 98 88 92Q74 86 70 72Q64 60 48 60Z" fill="${LIME}"/><path d="M34 43L44 42L38 48Z" fill="#ffd95e"/>`);
 const WING = svg(130, 116, `<path d="M12 110Q2 62 26 10L34 4L40 14Q84 14 124 42Q102 44 96 64Q78 58 70 80Q52 76 44 100Q28 96 12 110Z" fill="#2f8557" ${line}/><path d="M12 110L36 12L96 64M36 12L70 80M36 12L44 100" fill="none" stroke="#6cc08d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`);
 
-/** The paper dragon on its string, for the hill: its middle is at 0, 0. */
-export async function dragon(d, size) {
+/** The paper dragon, d away: its middle is at 0, 0. It's on its string, unless it's hung in the maze's sky, which has its own. */
+export async function dragon(d, size, tied = true) {
   const g = new T.Group(), k = d / F, part = async (name, svg, w, h, x, y, z, off = 0) => { const o = await picture(name, svg, w, h, d, { x: 0, y: 0, off }); o.scale.setScalar(1 / k); o.position.set(x, y, z); return o; };
   const string = new T.Mesh(new T.PlaneGeometry(1.4, 900).translate(0, 450, 0), flat({ color: '#a9a6cf' })); string.position.set(0, 0, 0);
   const far = await part('dragon wing', WING, 130, 116, -14, -8, .5, 53), body = await part('dragon', BODY, 220, 140, 0, -70, 1), near = await part('dragon wing', WING, 130, 116, -2, -16, 1.5, 53);
-  g.add(string, far, body, near); g.scale.setScalar(k * size); string.scale.set(1 / size, 1 / size, 1);
+  if (tied) g.add(string); g.add(far, body, near); g.scale.setScalar(k * size); string.scale.set(1 / size, 1 / size, 1);
   /** Its wings, at some moment: fast from 1 to 0 after it's been tapped. */
   g.userData.flap = (clock, fast) => { const a = Math.sin(clock * 2.1) * .12 + Math.sin(clock * 15) * .45 * fast; near.rotation.z = a - .08; far.rotation.z = a * .8 + .3; };
   g.userData.flap(0, 0);

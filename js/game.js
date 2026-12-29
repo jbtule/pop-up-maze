@@ -1,7 +1,7 @@
 // Walks the player through a planned maze.
 import * as T from 'three';
 import { CAM, ENTRY, SLIDE, slideAt, hallLine, entranceLine, placeRoom, gemSpot, wrongLine } from './lines.js';
-import { EYE, V, dirOf, view, scene, cam, gl, sky, swingSky, moon, lamp, swing, pieces, clock, tick, pop, lean, movePieces, newSet, drop, passage } from './paper.js';
+import { EYE, V, dirOf, view, scene, cam, gl, sky, swingSky, hangGuest, showGuest, moon, lamp, swing, pieces, clock, tick, pop, lean, movePieces, newSet, drop, passage } from './paper.js';
 import { room, court, leftover, change } from './room.js';
 import { book, floatOver, sideOf } from './page.js';
 import { track, drawFolded, drawMap, wipe, solved, fade, addTreasure, spendTreasure, treasures, retrace, wrongTurn } from './map.js';
@@ -12,6 +12,7 @@ import './about.js';
 import { check, watch } from './update.js';
 import { leaning } from './tilt.js';
 import * as hill from './hill.js';
+import { dragon } from './dragon.js';
 import * as tower from './tower.js';
 import * as cottage from './cottage.js';
 import * as hoard from './hoard.js';
@@ -367,6 +368,7 @@ $('harder').onclick = () => home(true);
 addEventListener('resize', () => { if (!$('card').hidden) drawCard($('whole'), { maze, went: me.run.went, wrong: me.run.wrong, gems: treasures() }); });
 
 /* ---- the hill they start from ---- */
+let flyer = null; dragon(58, .5, false).then(d => { hangGuest(flyer = d); showGuest(!place && me.egg === 3); });   // the dragon hangs in the maze's sky too, once it has hatched
 let place = hill;                                         // the scene outside the maze that's showing, or null in the maze
 let moving = false;                                       // the cottage is new
 const showStart = startScreen(store, id => {
@@ -408,7 +410,7 @@ async function leave() {                                  // down the hill and i
   if (!place || $('start').hidden) return;
   $('start').hidden = true;
   if (!calm) await during(1.1, k => { hill.approach(k); gl.domElement.style.opacity = Math.min(1, (1 - k) * 3); });
-  outside(null); play();
+  showGuest(me.egg === 3); outside(null); play();
   if (!calm) during(.4, k => { gl.domElement.style.opacity = k; });
 }
 // In at the cottage door, and out again
@@ -498,7 +500,7 @@ function frame(t) {
   lamp.position.copy(cam.position).addScaledVector(look, 3.2).add(V(0, 1, 0));
   if (!calm) swing.forEach((g, i) => { g.rotation.z = Math.sin(clock * 1.3 + i) * .07; });
   if (place) { if (warming) gl.render(scene, cam); place.tick(dt, calm); if (place === tower && tower.sliding()) labels(); gl.render(place.scene, place.cam); requestAnimationFrame(frame); return; } // underneath, the maze gets ready
-  if (!calm) swingSky(dt, leaning());
+  if (!calm) { swingSky(dt, leaning()); flyer?.userData.flap(clock, 0); }
   gl.render(scene, cam); drawMap(grounded ?? cam.position, whole); requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
