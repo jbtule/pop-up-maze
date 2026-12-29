@@ -7,7 +7,7 @@
 # Only lines that aren't live yet are recorded. The first time, that's all of them, which can take an hour.
 #
 # One-time setup: Settings -> Pages -> Source: GitHub Actions. Repo secrets CLOUDFLARE_API_TOKEN (needs
-# Cloudflare Pages: Edit, and Workers Scripts: Edit for the sync service) and CLOUDFLARE_ACCOUNT_ID. The sync service's address
+# Cloudflare Pages: Edit, and Workers: Admin for the sync service, as sumgeon's does) and CLOUDFLARE_ACCOUNT_ID. The sync service's address
 # is attached by hand once (sync/wrangler.jsonc). Without the secrets the game is published with the lines
 # that are already live, and is silent for the rest.
 name: CI
