@@ -44,6 +44,7 @@ def mp3(audio):
 JOINED = {
     ("for", "the"): r"fɚ(ð[əɪi])", ("for", "a"): r"fɚ(ɹə)", ("in", "the"): r"ɪn(ð[əɪi])", ("with", "the"): r"wɪð(ð[əɪi])",
     ("do", "not"): r"duː(n.*t)", ("not", "a"): r"n[ˈˌ]?ɑːɾ(ə)",
+    ("i", "shall"): r"aɪ(ʃ[ˈˌ]?al)",                     # the cat's, who is British
 }
 
 
