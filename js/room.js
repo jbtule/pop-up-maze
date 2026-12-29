@@ -6,7 +6,7 @@ import { FANS, ENTRY, W, riseOf, ahead, placeRoom, exitLine } from './lines.js';
 import { AW, AH, H, V, dirOf, mat, cream, cap, ivyM, beast, mesh, archPath, wall, floor, sides, passage, stoneAt, pieces, clock, lantern, hinge, newSet, noSwing } from './paper.js';
 
 const PI = Math.PI;
-export const DOOR={red:'#d6453f',blue:'#3f7fd0',green:'#3f9a5b',yellow:'#eab63a'};
+export const DOOR={red:'#d6453f',blue:'#3f7fd0',green:'#3f9a5b',yellow:'#eab63a',black:'#26242c',pink:'#f283b6',brown:'#7d4a24'};
 
 // Every branch is built by the same steps whether it's right or wrong. Keep it that way.
 export function room(maze,k,y,items){
@@ -29,7 +29,7 @@ export function room(maze,k,y,items){
     if(!rise){const g=new T.Group();g.position.copy(mid).addScaledVector(d,.75);g.rotation.y=-h;set.add(g);const p=hinge(set,.4+i*.11,-1);g.add(p);
       if(name.includes('door')){const col=DOOR[name.split(' ')[0]],paint=mat({color:col,emissive:col,emissiveIntensity:.35,side:T.DoubleSide}),q=new T.Shape(),r=AW/2+.19;q.moveTo(-r,0);q.lineTo(-r,AH-AW/2);q.absarc(0,AH-AW/2,r,PI,0,true);q.lineTo(r,0);q.lineTo(AW/2,0);q.lineTo(AW/2,AH-AW/2);q.absarc(0,AH-AW/2,AW/2,0,PI,false);q.lineTo(-AW/2,0);q.closePath();mesh(new T.ExtrudeGeometry(q,{depth:.3,bevelEnabled:false,curveSegments:20}),cream,p,0,0,-.15);
         const hg=new T.Group();hg.position.set(-AW/2,0,0);hg.rotation.y=.6;p.add(hg);const l=archPath(new T.Shape(),AW/2,AW-.06,AH-.04);l.closePath();mesh(new T.ExtrudeGeometry(l,{depth:.12,bevelEnabled:false,curveSegments:16}),[paint,cream],hg,0,0,-.06);
-        for(const k of[.65,1.25,1.85])mesh(new T.BoxGeometry(.045,2.3,.15),mat({color:'#101030',transparent:true,opacity:.3}),hg,k,1.2,0);for(const y of[.6,2.05])mesh(new T.BoxGeometry(.9,.13,.18),cream,hg,.5,y,0);mesh(new T.SphereGeometry(.12,14,10),mat({color:'#ffd45e',emissive:'#7a5a10'}),hg,AW-.35,1.35,.14);b.door=hg;b.open=1.5}
+        for(const k of[.65,1.25,1.85])mesh(new T.BoxGeometry(.045,2.3,.15),mat({color:name==='black door'?'#a5a2b8':'#101030',transparent:true,opacity:.3}),hg,k,1.2,0);for(const y of[.6,2.05])mesh(new T.BoxGeometry(.9,.13,.18),cream,hg,.5,y,0);mesh(new T.SphereGeometry(.12,14,10),mat({color:'#ffd45e',emissive:'#7a5a10'}),hg,AW-.35,1.35,.14);b.door=hg;b.open=1.5}
       else if(name==='cave')cave(p);
       else{
         const big=name.startsWith('big ')?1.32:name.startsWith('little ')?.6:1,boxed=name.endsWith(' in the box'),who=Object.keys(beast).find(k=>name.split(' ').includes(k));
