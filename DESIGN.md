@@ -83,7 +83,8 @@ their place **(proposed)**.
   show up as a trap too, including "Do not go down." Being a slide must never hint at right or wrong.
 
 **Words by level** (`js/words.js`). Each level keeps the earlier words, and **at the center they choose: the
-same kind of maze again, or a harder one**, the next level. She asks out loud. It's offered at every center until the
+same kind of maze again, or a harder one**, the next level. She asks out loud, and each button shows **the tower that kind of
+maze has**, with one word, so choosing doesn't take reading. It's offered at every center until the
 last level, and nowhere else. There's no list of levels to pick from: it's one kindergarten mode that grows.
 - **Only if they gave up no treasure on the way.** Giving one up buys them past a clue, so it isn't reading their way there.
   She says so instead of asking, so they know what to try for.
