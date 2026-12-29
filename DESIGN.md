@@ -125,7 +125,9 @@ choices looked good on a map, but too small for a small screen without zoom).
   room**. That's decided, and it's the one way on without reading.
 - **When a run ends, any way it ends,** what's left goes home to its place for good. It can't be taken
   back out to spend. A spent one doesn't go home, but can be found again.
-- Treasure words come in **by type, in order**, so they get harder. Found ones keep coming up:
+- Treasure words come in **by type, in order**, so they get harder. Found ones keep coming up,
+  but the last six that came up rest first (`js/treasure.js`), so a maze doesn't have the same one twice. The next new
+  one is an exception: passed by, it's back in the next maze. Only someone's first few can repeat sooner:
 
 | Set | Treasures | Its place at home |
 | --- | --- | --- |

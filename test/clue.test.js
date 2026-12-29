@@ -117,6 +117,23 @@ test('treasure words come in one at a time, in order, and stay in rotation', () 
   assert.equal(again.size, TREASURES.length);
 });
 
+test('the same treasure does not come twice in a maze, once there are a few', () => {
+  for (const found of [6, 10, TREASURES.length]) {
+    const random = seeded(found), met = [], count = {}; let known = found;
+    for (let i = 0; i < 3000; i++) {
+      const t = pickTreasure(known, random, met);
+      assert.ok(!met.slice(-4).includes(t), `${t} again after ${met.slice(-4)}`);
+      met.push(t); count[t] = (count[t] ?? 0) + 1;
+    }
+    assert.equal(Object.keys(count).length, Math.min(found + 1, TREASURES.length), 'they all come round');
+  }
+  // From the very start, taking every one: each is new, so nothing repeats in a maze then either
+  const random = seeded(3), met = []; let known = 0;
+  for (let i = 0; i < 400; i++) { const t = pickTreasure(known, random, met); assert.ok(!met.slice(-4).includes(t), `${t} at ${i}`); met.push(t); known = nowFound(known, t); }
+  // Passing by the only one there is: it's all there is to offer
+  assert.equal(pickTreasure(0, random, ['red gem']), 'red gem');
+});
+
 test('a path is only liked when the clue says we like that very thing, so it is never a right one', () => {
   assert.ok(onlyLiked('We like the cat. Go to the dog.', 'cat')); assert.ok(onlyLiked('Go to the dog. We like the red door.', 'red door'));
   for (const item of ['dog', 'red door', 'big cat']) assert.ok(!onlyLiked('We like the cat. Go to the dog.', item));
