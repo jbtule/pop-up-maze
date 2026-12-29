@@ -101,8 +101,8 @@ export async function dress({ home, gifts, stickers, level }) {
     next.add(c); if (own) list.push({ o: c, sign, x, y, t, size: s, what: 'place', kind });
     if (own) TREASURES.filter(n => kindOf(n) === kind).forEach((name, i) => {  // each treasure has its own spot, found or not
       if (!kept.includes(name)) return;
-      const [px, py] = SPOTS[t.what][i], g = trinket(name), tall = { gem: 24, egg: 26, cup: 26, coin: 34, ring: 4, wand: 18, crown: 16 }[kind], k = .8;
-      g.scale.multiplyScalar(k * s * d / 20); g.position.copy(place(x + (px - t.w / 2) * s, y + (py - t.h - tall) * s, d - .4)); next.add(g);
+      const [px, py] = SPOTS[t.what][i], g = trinket(name), tall = { gem: 24, egg: 26, cup: 26, coin: 34, ring: 4, wand: 18, crown: 16 }[kind], big = name === 'dragon egg' ? 1.9 : 1, k = .8 * big;   // a dragon's egg is the biggest in the nest
+      g.scale.multiplyScalar(k * s * d / 20); g.position.copy(place(x + (px - t.w / 2) * s, y + (py - t.h - tall * big) * s, d - .4)); next.add(g);
     });
   }
   next.add(await picture('view' + level, `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="148" viewBox="0 -1 30 49.3">${towerArt(level, '#efe8f4', 1.3)}</svg>`, 90, 148, 29.9, { x: 548, y: 346 }));  // the tower, out of the window
