@@ -7,6 +7,7 @@ import { planMaze, seeded } from '../js/maze.js';
 import { LEVELS } from '../js/words.js';
 import { TREASURES } from '../js/treasure.js';
 import { riseOf } from '../js/lines.js';
+import { unpackMap } from '../js/atlas.js';
 
 const maze = seed => planMaze({ choices: 15, random: seeded(seed) });
 const right = me => me.run.maze.rooms[me.run.k].exits.findIndex(e => e.right), wrong = me => me.run.maze.rooms[me.run.k].exits.findIndex(e => !e.right && !e.treasure);
@@ -137,7 +138,7 @@ test('a wrong turn they paid to come back from is kept for the map, once each', 
   assert.deepEqual(me.run.wrong, []);
   for (let n = 0; n < Math.min(2, bag); n++) { open(ls).pick(i); assert.deepEqual(open(ls).run.wrong, n ? [[k, i]] : []); me = open(ls); me.spend(me.bag[0].room); }
   me = open(ls); assert.deepEqual(me.run.wrong, [[k, i]]);
-  walk(me, 15 - k); me.finish(); assert.deepEqual(open(ls).maps[0].wrong, [[k, i]]);
+  walk(me, 15 - k); me.finish(); assert.deepEqual(unpackMap(open(ls).maps[0]).wrong, [[k, i]]);
   const old = memoryStorage(), key = DEVICE + '@first:run'; walk(open(old), 5);   // from before they were kept, or spoiled
   for (const w of [undefined, 'x', [[99, 0]], [[0, right({ run: { ...open(old).run, k: 0 } })]], [null]]) { const run = JSON.parse(old.getItem(key)); run.wrong = w; old.setItem(key, JSON.stringify(run)); assert.deepEqual(open(old).run.wrong, []); }
 });

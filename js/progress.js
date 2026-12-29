@@ -4,7 +4,7 @@ import { TREASURES, pickTreasure, nowFound } from './treasure.js';
 import { chooseClue, newMemory, rest } from './clue.js';
 import { riseOf } from './lines.js';
 import { OLD, SIGNS, offer } from './gifts.js';
-import { packMap, starred, wrongTurns } from './atlas.js';
+import { starred, wrongTurns, mapsOf, shrinkMaps, addMap } from './atlas.js';
 import { earned, isSticker } from './stickers.js';
 import { note, openTally } from './tally.js';
 
@@ -49,8 +49,7 @@ export function openProgress(own) {
   const setLevel = n => { level = n; own.set('level', level); lately = []; own.set('lately', lately); };
   let gifts = own.get('gifts', []);
   gifts = Array.isArray(gifts) ? gifts.filter(g => SIGNS.includes(g?.sign)) : [];
-  let maps = own.get('maps', []);
-  maps = Array.isArray(maps) ? maps.filter(m => m && m.id) : [];
+  shrinkMaps(own); let maps = mapsOf(own);
   let stickers = own.get('stickers', []), traps = whole(own.get('traps'), 0, 1e6);
   stickers = Array.isArray(stickers) ? stickers.filter(s => isSticker(s?.id)) : [];
   const tally = openTally(own.get('tally'));
@@ -155,7 +154,8 @@ export function openProgress(own) {
     finish(harder = false) {
       if (run.k !== run.maze.rooms.length) throw new Error('not at the center');
       this.arrive();                                     // before its map is saved, so it isn't counted twice
-      maps = [...maps, { ...packMap(run, level, Math.random().toString(36).slice(2, 10)), at: Date.now() }]; own.set('maps', maps);
+      try { addMap(own, run, level, Date.now()); } catch (e) { console.error(e); }  // they can always leave the center
+      maps = mapsOf(own);
       traps = 0; own.set('traps', traps);
       if (harder && this.canGoOn) setLevel(level + 1);
       over(run);

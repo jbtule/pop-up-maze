@@ -9,6 +9,7 @@
 //   named   wrong paths that were to something else the clue named: "We like the pig. Go to the cat."
 //   other   the rest of the wrong ones
 //   days    how many clues on each day they played
+import { starred } from './atlas.js';
 import { wordsOf } from './words.js';
 
 const LAST = 50, WAYS = ['up', 'down'];
@@ -77,4 +78,4 @@ export function calendar(tally, maps, now = Date.now()) {
   return { cells, lately: cells.filter(c => c.played && !c.later).length, ever: played.size };
 }
 /** Finished mazes at each level they've finished one at: [{ level, done, clean }]. clean: without giving up a treasure. */
-export const mazes = maps => [...new Set(maps.map(m => m.level))].sort().map(level => { const at = maps.filter(m => m.level === level); return { level, done: at.length, clean: at.filter(m => !m.spent?.length).length }; });
+export const mazes = maps => [...new Set(maps.map(m => m.level))].sort().map(level => { const at = maps.filter(m => m.level === level); return { level, done: at.length, clean: at.filter(m => starred(m)).length }; });
