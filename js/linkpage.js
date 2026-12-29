@@ -37,21 +37,26 @@ export function linkPage(store, links, nameOf, done) {
   const cancel = () => { $('linked').textContent = 'Cancel'; };   // before anything has changed
   const button = (text, onclick) => make('button', { textContent: text, className: 'act', onclick });
 
-  /** The device that has the player: explains first, since showing the code is what starts syncing. */
-  function send(id) {
+  /** The device that has the player: explains first, since showing the code is what starts syncing. along: they're only going from
+      Safari to the Home Screen, so there's a link to paste and nothing to scan. */
+  function send(id, along = false) {
     const how = links.how(id), name = nameOf(id);
-    page(`${name} on another device`, p(`${name} can play on more than one device. Treasure, maps, gifts and stickers from all of them add up.`),
+    page(along ? `Bring ${name} along` : `${name} on another device`, p(along ? 'The game on the Home Screen keeps its own progress. A link brings theirs over, and nothing here is lost.' : `${name} can play on more than one device. Treasure, maps, gifts and stickers from all of them add up.`),
       p('To do that, a sealed copy goes through a small server on the internet. Only devices with the code can open it. Names are never sent.'),
-      p(howItGoes(how), 'how'), button('Show the code', () => code(id)));
+      ...(along ? [] : [p(howItGoes(how), 'how')]), button(along ? 'Get the link' : 'Show the code', () => code(id, along)));
   }
-  async function code(id) {
-    const note = p('Getting the code ready…', 'how'), box = make('div', {}), at = page('Scan this on the other device', note, box); note.setAttribute('role', 'status');
+  async function code(id, along = false) {
+    const note = p(`Getting the ${along ? 'link' : 'code'} ready…`, 'how'), box = make('div', {}), at = page(along ? `Bring ${nameOf(id)} along` : 'Scan this on the other device', note, box); note.setAttribute('role', 'status');
     const key = links.link(id); await links.sync(true);  // saved there first, or the code would bring nothing
     if (at !== turn) return;
     const { why } = links.how(id);
-    if (why) { note.textContent = TROUBLE[why] ?? TROUBLE.offline; box.append(button('Try again', () => code(id))); return; }
+    if (why) { note.textContent = TROUBLE[why] ?? TROUBLE.offline; box.append(button('Try again', () => code(id, along))); return; }
     const link = linkFor(site(), key), qr = make('div', { className: 'qr' }); qr.setAttribute('role', 'img'); qr.setAttribute('aria-label', 'Link code');
     const copy = button('Copy the link', () => navigator.clipboard.writeText(link).then(() => { copy.textContent = 'Copied!'; }, () => { copy.textContent = 'Couldn\'t copy'; }));
+    if (along) {
+      note.textContent = 'Copy the link. Open the game from its new icon, tap Players, then "Get a player from another device", and paste it.';
+      box.append(copy, p('Anyone with this link can change what this player has, so keep it to yourself.', 'small')); return;
+    }
     note.textContent = 'There: open the game, tap Players, then "Get a player from another device".';
     box.append(qr, copy, p('Anyone with this code can change what this player has. Only show it to your own devices.', 'small'));
     try { qr.innerHTML = linkQR(await import('../vendor/qrcode-1.5.4.js'), link); } catch { qr.remove(); }
@@ -114,7 +119,9 @@ export function linkPage(store, links, nameOf, done) {
   function close() { turn++; stop?.(); stop = null; $('linking').hidden = true; $('link').replaceChildren(); done(); from?.isConnected && from.focus({ preventScroll: true }); }
   $('linked').onclick = close;
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('linking').hidden) close(); });
-  return { send, get, invite };
+  /** A button for everyone who has played here, to bring them to the Home Screen. */
+  const along = () => store.profiles().filter(o => !links.unused(o.id) || links.linkOf(o.id)).map(o => button(`Bring ${nameOf(o.id)} along`, () => send(o.id, true)));
+  return { send, get, invite, page, along };
 }
 /** The key in the link that opened the game, if one did. It's taken out of the address at once. */
 export function arrived() {

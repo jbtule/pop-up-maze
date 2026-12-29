@@ -3,7 +3,7 @@
 // full (private browsing) and the game must still run.
 //
 //   pop-up-maze:         the device's own: profiles [{ id, name, color }], profile (who's playing), device (its id for syncing),
-//                        syncHold (when syncing may start again)
+//                        syncHold (when syncing may start again), homeHint ('later': they don't want the Home Screen suggestion)
 //   pop-up-maze:@<id>:   one player's own: OWN_KEYS
 //
 // Names belong to the device and are never sent anywhere.
