@@ -8,7 +8,9 @@ export const LEVELS = [
   'in box frog green yellow'.split(' '),
   'a trap do not run bad owl'.split(' '),
   'left right cave'.split(' '),
+  [],                                                    // the infinity tower: everything so far, and a new tower for every maze
 ];
+export const INFINITY = LEVELS.length;
 
 const at = new Map(LEVELS.flatMap((words, i) => words.map(w => [w, i + 1])));
 export const wordsOf = text => text.toLowerCase().match(/[a-z]+/g);

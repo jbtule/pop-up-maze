@@ -18,6 +18,7 @@ import * as cottage from './cottage.js';
 import * as hoard from './hoard.js';
 import { PLACES } from './gifts.js';
 import { towerButton, towers } from './towers.js';
+import { insideOf } from './infinity.js';
 import { offerShare, pictureOfMap } from './share.js';
 import { openBook, fly, stickersFor } from './book.js';
 import { openProgress } from './progress.js';
@@ -126,7 +127,7 @@ function writeClue(r) {
   $('clue').className = r.clue.text.split(' ').length > 14 ? 'long' : ''; // a little smaller on a phone, so it fits
   $('clue').innerHTML = r.clue.text.split(' ').map(w => `<span>${w}</span>`).join(' ');
 }
-const resting = on => { $('rest').hidden = !on; $('hard').innerHTML = towers(me.level); };
+const resting = on => { $('rest').hidden = !on; $('hard').innerHTML = towers(me.level, me.look); };
 async function readAloud(text) {
   const words = [...$('clue').children];
   await read(text, i => words.forEach((w, j) => { w.className = i === j ? 'on' : ''; }));   // only the word being said
@@ -268,7 +269,7 @@ function walk(dt) {
   if (w.done < 2 && w.d >= w.away) {
     w.done = 2;
     if (w.from) { drop(w.from.set); drop(b.old); drop(hall); }
-    if (w.last) w.to = court(lineEnd(w), w.next.heading, w.y, me.level);
+    if (w.last) w.to = court(lineEnd(w), w.next.heading, w.y, me.level, me.look);
     else { const clue = me.ask(random); w.to = room(maze, w.k, w.y, clue.items); w.to.clue = clue; }
     pieces.forEach(p => { if (p.set !== w.h) p.o.visible = false; });
     hall = w.h;
@@ -299,15 +300,16 @@ function walk(dt) {
 const lineEnd = w => { const p = w.pts.at(-1).clone().addScaledVector(dirOf(w.next.heading), -.9); return p; };
 
 /* ---- the card for finishing: the whole maze inks in around the way they walked ---- */
+const inside = () => (me.look ? insideOf(me.look) : me.level);   // which of the enchantress's rooms
 async function finish() {
-  tower.prepare(me.level);
+  tower.prepare(inside());
   await wait(calm ? 600 : 2600);                          // time to look up at the tower
   const fresh = me.arrive(), pop = stickersFor(fresh);
-  $('level').innerHTML = towers(me.level); $('card').hidden = false;
+  $('level').innerHTML = towers(me.level, me.look); $('card').hidden = false;
   $('again').focus({ preventScroll: true });
   const found = { maze, went: me.run.went, wrong: me.run.wrong, gems: [...treasures()] }, draw = k => drawCard($('whole'), found, k), t0 = performance.now();
   if (fresh.length) wait(calm ? 300 : 2600).then(async () => { await quiet(); if ($('card').hidden || $('again').disabled) return; speak(lineFor('sticker')); pop(calm); });
-  const share = () => offerShare($('tell'), pictureOfMap({ ...found, star: !me.run.spent.length, number: me.maps.length + 1, level: me.level, at: Date.now() }, fresh));
+  const share = () => offerShare($('tell'), pictureOfMap({ ...found, star: !me.run.spent.length, number: me.maps.length + 1, level: me.level, look: me.look, at: Date.now() }, fresh));
   $('tell').style.visibility = 'hidden';
   if (calm) { draw(1); share(); return; }
   const step = t => { const k = Math.min(1, Math.max(0, (t - t0 - 700) / 1800)); draw(k); if ($('card').hidden) return; if (k < 1) requestAnimationFrame(step); else share(); };
@@ -320,7 +322,7 @@ $('again').onclick = async () => { $('again').disabled = $('tell').disabled = tr
 async function visit() {
   const signs = me.offer(random), had = me.run.gift;
   $('signs').className = 'down'; $('signs').replaceChildren(); $('next').hidden = true; $('next').style.top = ''; $('next').className = ''; $('tower').hidden = false;
-  outside(tower); await tower.open(had ? 0 : signs.length, calm, me.level); size();
+  outside(tower); await tower.open(had ? 0 : signs.length, calm, inside()); size();
   if (had || !signs.length) return onward();
   if (!calm) sfx.unfold();
   signs.forEach((sign, i) => {

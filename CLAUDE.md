@@ -39,7 +39,7 @@ If a feature would let a player get through without reading, don't add it.
 
 ## Other rules
 - **No timers, and no story to explain.** The goal is "Read the map. Find the center!"
-- **One look throughout** (moonlit stone, paper pop-up book). The environment doesn't change by level, except for the tower: each level has its own, with its own room inside, on the hill, at the center and on its maps.
+- **One look throughout** (moonlit stone, paper pop-up book). The environment doesn't change by level, except for the tower: each level has its own, with its own room inside, on the hill, at the center and on its maps. After the last level, the infinity tower's looks are mixed anew for every maze (`js/infinity.js`).
 - **The map uncovers the maze's real walls only around where they walk, and only from rooms already solved.** The
   room they're choosing in, its paths and everything beyond stay blank. It also marks treasure they found.
 - **Achievements, treasure at home, decorations and saved maps are never taken away.**

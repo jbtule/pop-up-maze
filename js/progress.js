@@ -1,5 +1,6 @@
 // What one player has done, and the maze they're in, saved as it happens. No DOM and no drawing.
-import { LEVELS } from './words.js';
+import { INFINITY, LEVELS } from './words.js';
+import { lookFor } from './infinity.js';
 import { APART, TREASURES, pickTreasure, nowFound } from './treasure.js';
 import { chooseClue, newMemory, rest } from './clue.js';
 import { riseOf } from './lines.js';
@@ -46,6 +47,8 @@ export function openProgress(own) {
   let lately = own.get('lately', []);
   lately = Array.isArray(lately) ? lately.filter(t => t === 0 || t === 1).slice(-LATELY) : [];
   const went = trap => { lately = [...lately, trap].slice(-LATELY); own.set('lately', lately); };
+  /* The infinity tower they're going to, or null. It goes by their maps, so linked devices have the same one, and a trap doesn't change it. */
+  const lookNow = () => (level === INFINITY ? lookFor(maps[0]?.id ?? '', maps.length, maps.findLast(m => m.look)?.look) : null);
   const setLevel = n => { level = n; own.set('level', level); lately = []; own.set('lately', lately); };
   let gifts = own.get('gifts', []);
   gifts = Array.isArray(gifts) ? gifts.filter(g => SIGNS.includes(g?.sign)) : [];
@@ -68,7 +71,7 @@ export function openProgress(own) {
      book left no map, but each one brought a gift, and a level was only reached by finishing the one before it. */
   function award(at = false, when = Date.now()) {
     const before = Math.max(gifts.length - (run?.gift ? 1 : 0), maps.length), done = {
-      wins: before + (at ? 1 : 0), best: Math.max(level - 1, at ? level : 0, ...maps.map(m => m.level || 0)),
+      wins: before + (at ? 1 : 0), best: Math.max(level - 1, at ? level : 0, ...maps.map(m => m.level || 0)), forever: maps.filter(m => m.level === INFINITY).length + (at && level === INFINITY ? 1 : 0),
       clean: maps.some(starred) || (at && !run.spent.length), traps: at ? traps : 0, home: at ? [...home, ...treasuresOf(run)] : home,
     }, fresh = earned(done, stickers.map(s => s.id));
     if (fresh.length) { stickers = [...stickers, ...fresh.map(id => ({ id, seen: false, ...(when && { at: when }) }))]; own.set('stickers', stickers); }
@@ -83,6 +86,8 @@ export function openProgress(own) {
 
   return {
     get level() { return level; },
+    /** How their tower looks, if it's the infinity tower (js/infinity.js). */
+    get look() { return lookNow(); },
     get words() { return words; },
     get home() { return home; },
     get run() { return run; },
@@ -172,7 +177,7 @@ export function openProgress(own) {
     finish(harder = false) {
       if (run.k !== run.maze.rooms.length) throw new Error('not at the center');
       this.arrive();                                     // before its map is saved, so it isn't counted twice
-      try { addMap(own, run, level, Date.now()); } catch (e) { console.error(e); }  // they can always leave the center
+      try { addMap(own, run, level, Date.now(), lookNow()); } catch (e) { console.error(e); }  // they can always leave the center
       maps = mapsOf(own);
       if (egg && egg < 3) own.set('hatches', true);
       traps = 0; own.set('traps', traps);

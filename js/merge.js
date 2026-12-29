@@ -28,7 +28,7 @@ import { openTally } from './tally.js';
 
 /** A record's format. A device that meets a newer one than it knows leaves it alone until it has the new version of the game,
     since saving it back would drop what it doesn't know. So a new kind of thing in a record needs a new number. */
-export const RECORD_VERSION = 2;                           // 2: egg
+export const RECORD_VERSION = 3;                           // 2: egg. 3: the infinity tower, a level and maps that older ones don't know
 export const SYNCED_KEYS = ['home', 'atlas', 'gifts', 'stickers', 'words', 'level', 'memory', 'tally', 'egg'];
 //   hatches              whether a maze has been finished here since they last looked at the egg
 //   run, traps, lately   the maze this device is in, and how it's going

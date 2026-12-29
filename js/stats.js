@@ -3,6 +3,7 @@
 import { openTally, reading, byKind, mixUps, calendar, mazes } from './tally.js';
 import { towers } from './towers.js';
 import { mapsOf } from './atlas.js';
+import { LEVELS } from './words.js';
 import { howItGoes } from './linkpage.js';
 
 const $ = id => document.getElementById(id), many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
@@ -48,11 +49,11 @@ export function openStats(own, name, link) {
   link.sync().then(again, again); again();
 }
 function draw(own, name, how) {
-  const tally = openTally(own.get('tally')), maps = mapsOf(own).filter(m => m.level >= 1 && m.level <= 4), level = own.get('level');
+  const tally = openTally(own.get('tally')), maps = mapsOf(own).filter(m => m.level >= 1 && m.level <= LEVELS.length), level = own.get('level');
   $('counts').innerHTML = `<h2>${esc(name)}</h2><h3>Reading or guessing?</h3>${readingPart(tally)}
 <h3>Days played</h3>${daysPart(tally, maps)}
 ${tally.all[0] ? `<h3>Kinds of clues</h3>${kindsPart(tally)}<h3>Wrong paths</h3>${wrongPart(tally)}` : ''}
-<h3>Mazes</h3>${mazesPart(maps, level >= 1 && level <= 4 ? level : 1)}
+<h3>Mazes</h3>${mazesPart(maps, level >= 1 && level <= LEVELS.length ? level : 1)}
 <p class="small">${tally.since ? `Clues are counted from ${date(tally.since, { ...short, year: 'numeric' })}. ` : ''}A second try after giving up a treasure isn't counted. ${how.linked ? 'Clues from a maze they\'re in on another device come once it\'s paused there.' : 'All of this stays on this device.'}</p>${how.linked ? `<p class="small">${howItGoes(how)}</p>` : ''}`;
 }
 $('seen').onclick = () => { $('stats').hidden = true; from?.focus({ preventScroll: true }); };

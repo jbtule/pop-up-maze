@@ -239,6 +239,10 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
   play. Each harder maze's sticker is its own tower: a stone keep, an onion dome, a castle of spires.
   The real tower matches: on the hill (`art/tower*.svg`), out of the cottage window, at the center (`js/spires.js`), and her room
   inside (`js/rooms.js`). So choosing a harder maze puts a grander tower on the hill. The labyrinth itself stays the same.
+- **After the castle comes the infinity tower** (`js/infinity.js`, at the center `js/infinity3.js`): every kind of clue, and a new
+  tower for every maze, mixed from 5 bottoms, 4 top rooms, 7 roofs, 4 tips and 8 sets of colors. It stays the same until that maze
+  is finished, even after a trap, and looks nothing like the one before. A finished map keeps its own tower, with an ∞ beside it. To choose it,
+  and in Stats and on its sticker, it's **a rainbow tower**, which stands for all of them. The enchantress's room is one of the four.
 - **Stickers** (`js/stickers.js`, pictures in `js/stickerart.js`) are on the book's other page: the ones they have in full color, the rest
   as faint outlines with the name underneath, to read. The first map, and 5, 10 and 25; a gold star; all three of a kind
   of treasure, seven of those; finishing at each harder level; and finishing after three or more wrong paths. Never taken away.

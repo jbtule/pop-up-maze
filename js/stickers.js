@@ -8,6 +8,7 @@ const NAMES = { gem: 'All the gems', egg: 'All the eggs', cup: 'All the cups', c
 /* Each is earned from what they've done so far:
      wins    how many mazes they've finished
      best    the hardest level they've finished a maze on
+     forever how many they've finished at the infinity tower
      clean   they've finished one without giving up a treasure
      traps   the most wrong paths before a maze they finished
      home    all the treasure they have, by name */
@@ -22,6 +23,10 @@ export const STICKERS = [
   { id: 'hard2', name: 'Hard maze', what: 'Finished a harder maze', when: d => d.best >= 2 },
   { id: 'hard3', name: 'Harder maze', what: 'Finished an even harder maze', when: d => d.best >= 3 },
   { id: 'hard4', name: 'Hardest maze', what: 'Finished the hardest maze', when: d => d.best >= 4 },
+  { id: 'forever1', name: 'Infinity tower', what: 'Finished a maze at the infinity tower', when: d => d.forever >= 1 },
+  { id: 'forever5', name: '5 infinity towers', what: 'Finished 5 mazes at infinity towers', when: d => d.forever >= 5 },
+  { id: 'forever10', name: '10 infinity towers', what: 'Finished 10 mazes at infinity towers', when: d => d.forever >= 10 },
+  { id: 'forever25', name: '25 infinity towers', what: 'Finished 25 mazes at infinity towers', when: d => d.forever >= 25 },
 ];
 const IDS = STICKERS.map(s => s.id);
 export const isSticker = id => IDS.includes(id);

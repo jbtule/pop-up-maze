@@ -1,5 +1,6 @@
 // Builds a choice room and its passages from the planned maze.
 import { SPIRES } from './spires.js';
+import { build } from './infinity3.js';
 import * as T from 'three';
 import { FANS, ENTRY, W, riseOf, ahead, placeRoom, exitLine } from './lines.js';
 import { AW, AH, H, V, dirOf, mat, cream, cap, ivyM, beast, mesh, archPath, wall, floor, sides, passage, stoneAt, pieces, clock, lantern, hinge, newSet, noSwing } from './paper.js';
@@ -66,12 +67,12 @@ function cave(p){                                         // a mouth of rock, da
   mesh(new T.ExtrudeGeometry(ring(1),{depth:.7,bevelEnabled:false}),[rock,cream],p,0,0,-.45);mesh(new T.ExtrudeGeometry(ring(.94),{depth:.08,bevelEnabled:false}),cream,p,0,0,-.52);
   const s=new T.Shape();hole.forEach(([x,y],i)=>s[i?'lineTo':'moveTo'](x*1.05,y*1.05));const o=mesh(new T.ShapeGeometry(s),dark,p,0,0,-.55);o.castShadow=o.receiveShadow=false}
 
-/** The court at the center, with the level's tower. at: the edge the player comes in by; heading: the way they face. */
-export function court(at,heading,y,level=1){
+/** The court at the center, with the level's tower. look: the infinity tower's (js/infinity.js). at: the edge the player comes in by; heading: the way they face. */
+export function court(at,heading,y,level=1,look=null){
   const set=newSet(),f=dirOf(heading),s=V(-f.z,0,f.x),C=V(at.x,y,at.z).addScaledVector(f,6),q=(a,b)=>C.clone().addScaledVector(f,a).addScaledVector(s,b);
   const pts=[q(-6,-W/2),q(-5.8,-5.8),q(5.8,-5.8),q(5.8,5.8),q(-5.8,5.8),q(-6,W/2)];floor(set,pts,y);
   for(let i=0;i<5;i++){const a=pts[i],b=pts[i+1],m=a.clone().add(b).multiplyScalar(.5);wall(set,a,b,y,H,m.multiplyScalar(2).sub(C),.1+i*.1)}
   const g=new T.Group();g.position.copy(q(1.6,0));g.rotation.y=-heading;set.add(g);const p=hinge(set,.45,-1);g.add(p);
-  SPIRES[level-1](p);
-  for(const x of[-1,1]){const l=new T.Group();l.position.set(x*(level===4?1.45:1.75),0,level===2?2.75:2.1+(level===4?.5:0));p.add(l);lantern(l,0,2.3,0)}
+  const[side,front]=look?build(p,look):[level===4?1.45:1.75,level===2?2.75:level===4?2.6:2.1];if(!look)SPIRES[level-1](p);
+  for(const x of[-1,1]){const l=new T.Group();l.position.set(x*side,0,front);p.add(l);lantern(l,0,2.3,0)}
   return{set,C,heading}}
