@@ -43,8 +43,11 @@ const hang=(m,az,y,d)=>{m.position.set(Math.sin(az)*d,y,-Math.cos(az)*d);m.lookA
   const o=new T.Group();o.position.set(m.position.x,TOP,m.position.z);o.rotation.y=-az;sky.add(o);o.updateWorldMatrix(true,false);o.attach(s);o.attach(m);hung.push({o,at:0,speed:0,pace:y===35?3.4:4.6+(hung.length%5)*.35});return m};
 const st=new T.Shape();for(let i=0;i<10;i++){const r=i%2?.46:1,a=i*PI/5;st[i?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r)}
 const sg=new T.ExtrudeGeometry(st,{depth:.15,bevelEnabled:false});
-for(let i=0;i<30;i++){const m=hang(new T.Mesh(sg,[basic({color:'#ffe08a'}),basic({color:'#fffaf0'})]),i*PI/15+rnd(-.08,.08),rnd(23,40),62);m.scale.setScalar(rnd(.8,1.6));m.userData.spin=rnd(.2,.6);}
-for(const az of[.35,2.4,4.5]){const mt=tex(256,256,g=>{g.fillStyle='#fffaf0';g.beginPath();g.arc(128,128,126,0,7);g.fill();g.fillStyle='#fff1c4';g.beginPath();g.arc(128,128,118,0,7);g.fill();g.fillStyle='#f0dca0';for(const[x,y,r]of[[86,92,22],[170,160,32],[156,70,14],[90,178,12]]){g.beginPath();g.arc(x,y,r,0,7);g.fill()}});hang(new T.Mesh(new T.CircleGeometry(5.5,48),basic({map:mt,transparent:true,side:T.DoubleSide})),az,35,60)}
+for(let i=1;i<30;i++){const m=hang(new T.Mesh(sg,[basic({color:'#ffe08a'}),basic({color:'#fffaf0'})]),i*PI/15+rnd(-.08,.08),rnd(23,40),62);m.scale.setScalar(rnd(.8,1.6));m.userData.spin=rnd(.2,.6);}
+// One moon, always over the top of the map: straight ahead as they come in at the gate, as it is from the hill. Passages only run four
+// ways, and they walk that way the most. Off to the side of it, the walls would hide it. No star hangs there,
+// and any bigger, the far layers would cut its bottom off
+{const az=0,mt=tex(256,256,g=>{g.fillStyle='#fffaf0';g.beginPath();g.arc(128,128,126,0,7);g.fill();g.fillStyle='#fff1c4';g.beginPath();g.arc(128,128,118,0,7);g.fill();g.fillStyle='#f0dca0';for(const[x,y,r]of[[86,92,22],[170,160,32],[156,70,14],[90,178,12]]){g.beginPath();g.arc(x,y,r,0,7);g.fill()}});hang(new T.Mesh(new T.CircleGeometry(6.5,48),basic({map:mt,transparent:true,side:T.DoubleSide})),az,35,60)}
 for(const[c,r,y,s]of[['#3c4189',54,25,3],['#4d53a0',46,18.5,8]]){const n=40,m=tex(4096,256,(g,w,h)=>{let x=0;const q=[];for(let i=0;i<n;i++)q.push(h*(.12+((i*s*7919)%13)/13*.55));g.beginPath();g.moveTo(0,h);q.forEach((v,i)=>{g.lineTo(i*w/n,v);g.lineTo((i+1)*w/n,v)});g.lineTo(w,h);g.fillStyle=c;g.fill();g.strokeStyle='#a9a6d4';g.lineWidth=5;g.stroke();g.fillStyle='#ffdc80';q.forEach((v,i)=>{if((i*s)%5<2){g.beginPath();g.roundRect((i+.4)*w/n,v+22,20,32,10);g.fill()}})});
 const cy=new T.Mesh(new T.CylinderGeometry(r,r,y,64,1,true),basic({map:m,transparent:true,side:T.BackSide}));cy.position.y=y/2;cy.renderOrder=-1;sky.add(cy)}}
 
