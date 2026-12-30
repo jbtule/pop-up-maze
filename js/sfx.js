@@ -171,8 +171,13 @@ const HOME = {
   pig: t => [0, .2, .36].forEach(d => { tone('sawtooth', 150, 110, t + d, .1, .2); noise(t + d, .1, .2, 'bandpass', 700); }),
   frog: t => [0, .3].forEach(d => slide(t + d, [140, 300, 180], .07, .3, 'square')), owl: t => [0, .32].forEach((d, i) => tone('sine', 400, 350, t + d, i ? .5 : .2, .4)),
   crack: t => { [0, .09, .3, .36, .62].forEach((d, i) => { noise(t + d, .035, .3 + i * .03, 'bandpass', 2400 - i * 260); tone('sine', 420, 180, t + d, .04, .14); }); },
-  dragon: t => { slide(t, [120, 210, 185, 150, 85], .2, .07, 'sawtooth'); noise(t, 1.1, .2, 'bandpass', 420, .25, 220); noise(t + .5, 1.3, .07, 'lowpass', 300, .3, 160); },
-  witch: t => { noise(t, .9, .3, 'bandpass', 500, .45, 1900); [0, .15, .3, .46].forEach((d, i) => slide(t + .5 + d, [720 - i * 60, 900 - i * 70, 610 - i * 55], .06, .13)); },   // a whoosh and a small laugh
+  dragon: t => { noise(t, 1.15, .42, 'lowpass', 420, .22, 1500); noise(t + .04, 1, .16, 'bandpass', 900, .3, 2200); [.12, .3, .41, .58, .7, .86, .98].forEach(d => noise(t + d, .03, .2, 'bandpass', 1500 + (d * 7919) % 1400)); },   // a breath of fire: only air and crackles
+  witch: t => {                                            // her firework goes up, bursts, and crackles away (js/witches.js)
+    tone('sine', 480, 1750, t, .5, .1); noise(t, .5, .1, 'highpass', 2600, .3);
+    tone('sine', 130, 38, t + .55, .4, .55); noise(t + .55, .5, .4, 'lowpass', 1500, .004, 260);
+    for (let i = 0; i < 18; i++) noise(t + .72 + i * .062 + (i * 37 % 11) * .004, .022, .2 * (1 - i / 20), 'highpass', 2800 + (i * 613) % 1900);
+    [84, 88, 91, 96].forEach((m, i) => bell(m, t + .6 + i * .09, .09, 1));
+  },
   book: t => { flap(t, .25, .4); snap(t + .2, .2); },
   bubble: t => { tone('sine', 420, 1500, t, .06, .4); noise(t + .03, .04, .25, 'highpass', 3000); },
   // the treasure places, as they open: each kind of treasure has its own
