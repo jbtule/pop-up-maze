@@ -7,7 +7,7 @@ import { svgOf } from './infinity.js';
 import { INFINITY } from './words.js';
 import { heap } from './heap.js';
 import { dragon } from './dragon.js';
-import { witch } from './witches.js';
+import { firework, witch } from './witches.js';
 import { ask, leaning, ownSwing } from './tilt.js';
 
 const EYE = 18, SIDE = 20, NEAR = 25.4, N = 21, CELL = SIDE / N, TALL = .62;  // the labyrinth: how far down it is, its size, and its walls'
@@ -18,7 +18,7 @@ export const scene = new T.Scene(), cam = new T.Camera();
 const grow = [], sway = [], hung = [], near = new T.Group();       // what pops up, what drifts, what hangs, and their own hill
 let clock = 0, shown = -9, frame = WIDE, tall = false, zoom = 0, pile = null, walls = null, mat = null, settled = false, target = [705, 700];
 const house = [], puffs = [], spires = [];              // the towers, one for each level
-let level = 1;
+let level = 1, shots = [];                              // the witch's fireworks: { f, at }
 // Who hangs over the labyrinth, once they've come: o, whether they're here, when they came, and when they were last tapped
 const guests = { dragon: { o: null, here: false, came: -9, flapped: -9 }, witch: { o: null, here: false, came: -9, flapped: -9 } };
 
@@ -44,7 +44,7 @@ export function nudge(u, v) {
   const x = frame[0] + u * (frame[2] - frame[0]), y = frame[1] + v * (frame[3] - frame[1]);
   const hit = hung.find(h => { if (!h.o.visible) return false; const l = h.y - Math.min(frame[1], h.y - 60) + 10; return Math.hypot(x - h.x - Math.sin(h.at) * l, y - h.y + (1 - Math.cos(h.at)) * l) < h.r; });
   if (!hit) return null;
-  hit.speed += (x < hit.x + Math.sin(hit.at) * 60 ? 1 : -1) * hit.pace * .3; ask(); for (const [who, g] of Object.entries(guests)) if (hit.o === g.o) { g.flapped = clock; return who; }
+  hit.speed += (x < hit.x + Math.sin(hit.at) * 60 ? 1 : -1) * hit.pace * .3; ask(); for (const [who, g] of Object.entries(guests)) if (hit.o === g.o) { g.flapped = clock; if (who === 'witch') cast(clock); return who; }
   return hit.x === 716 ? 'moon' : 'star';
 }
 const star = new T.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? .42 : 1, a = i * Math.PI / 5; star[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); }
@@ -135,8 +135,10 @@ export function dress({ home, gifts, level: now, look, egg, witch: called }, fre
   pile = heap(settled ? [] : home, 205, 690, 20); near.add(pile);
   ready.then(() => { for (const o of house) o.visible = settled; mat.visible = !settled; house[0].userData.delay = fresh ? 1.5 : .3; });
 }
-/** The dragon has just hatched, or the witch has been for her wand: down they come on a string. */
-export function arrive(who) { guests[who].came = clock; guests[who].flapped = clock + 1; }
+/** Her firework goes up from the end of her wand, wherever she's swung to. */
+function cast(at) { if (shots.length < 4) shots.push({ f: null, at }); }
+/** The dragon has just hatched, or the witch has been for her wand: down they come on a string, and show what they can do, after secs. */
+export function arrive(who, secs) { guests[who].came = clock; guests[who].flapped = clock + secs; if (who === 'witch') cast(clock + secs); }
 export const isSettled = () => settled;
 /** Pops up from the page. */
 export function open(calm) { shown = calm ? -9 : clock; zoom = 0; }
@@ -162,6 +164,12 @@ export function tick(dt, calm) {
   if (!calm) for (const [o, by, i] of sway) if (by) o.rotation.z = Math.sin(clock * .7 + i) * by; else o.material.opacity = .65 + Math.sin(clock * 1.6 + i * 2) * .3;
   swing(dt, calm);
   if (!calm) for (const { o, came, flapped } of Object.values(guests)) if (o?.visible) { o.position.y += (1 - spring((clock - came - .7) / 1.1)) * 16; o.userData.flap(clock, clock > flapped ? Math.max(0, 1 - (clock - flapped) / 1.6) : 0); }
+  const { o: fiery, flapped } = guests.dragon; if (fiery?.visible) fiery.userData.act(clock - flapped, calm);
+  shots = shots.filter(s => {
+    if (clock < s.at) return true;
+    if (!s.f) { const { x, y, z } = guests.witch.o.position, px = 705 + x * F / -z, py = MY - y * F / -z; s.f = firework(scene, 51, [px + 24, py - 21], tall ? [px + 50 + Math.random() * 36, py - 118 - Math.random() * 22] : [640 + Math.random() * 60, 72 + Math.random() * 16]); }
+    return s.f.tick(calm ? (clock - s.at < 1.2 ? 1.1 : 9) : clock - s.at);          // with reduced motion, it's just there for a moment
+  });
   puffs.forEach((p, i) => { const k = calm ? (i + 1) / 4 : (clock * .11 + i / 3) % 1; p.position.copy(place(108 + Math.sin(k * 5 + i) * 10 + k * 26, 292 - k * 110, 20.1)); p.scale.setScalar((8 + k * 14) * 20 / F); p.material.opacity = t > 2 ? Math.sin(k * Math.PI) * .5 : 0; });
   cam.position.set(calm ? 0 : Math.sin(clock * .23) * .3, calm ? 0 : Math.sin(clock * .17) * .1, 0);
   const e = zoom * zoom * (3 - 2 * zoom), g = target, k = 1 - e * .9;

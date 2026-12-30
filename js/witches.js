@@ -3,7 +3,7 @@
 // once all three wands are on their rack, the one in black comes for hers and leaves her umbrella there. Then she flies
 // over the labyrinth, for good. The wand still counts as theirs. js/progress.js keeps how far it's got (witch: 0 to 2).
 import * as T from 'three';
-import { F, flat, picture } from './diorama.js';
+import { F, flat, glowAt, picture, place } from './diorama.js';
 
 const E = '#fffaf0', NIGHT = '#2c2546', PLUM = '#9a5fd0', LOST = '#c46bea', STAR = '#ffd45e';
 const starAt = (x, y, r, c = STAR, line = 2.5) => `<path d="${Array.from({ length: 10 }, (_, i) => { const q = i % 2 ? r * .45 : r, a = i * Math.PI / 5; return `${i ? 'L' : 'M'}${(x + Math.sin(a) * q).toFixed(1)} ${(y - Math.cos(a) * q).toFixed(1)}`; }).join('')}Z" fill="${c}" stroke="${E}" stroke-width="${line}" stroke-linejoin="round"/>`;
@@ -57,6 +57,30 @@ const ARM = svg(80, 70, `<path d="M10 60L38 36" stroke="${E}" stroke-width="15" 
 /** Only her shape, all one color, for in front of the moon. */
 const only = s => s.replace(/<svg[^>]*>|<\/svg>/g, '').replace(/(fill|stroke)="(?!none)[^"]*"/g, '$1="#1d1a45"').replace(/ stroke-dasharray="[^"]*"/g, '');
 export const SHAPE = { w: 230, h: 160, svg: svg(230, 160, `<g transform="translate(8 58)">${only(CAPE)}</g>${only(BODY)}<g transform="translate(118 14)">${only(ARM)}</g>`) };
+
+/* Her firework: a spark goes up from her wand and bursts. */
+const RISE = .55, LAST = 2.1, HUES = [['#ff5f8f', '#ffd6e2'], ['#5fc8ff', '#dff4ff'], ['#ffd23f', '#fff6cf'], ['#8dff7a', '#e6ffdf'], ['#c08bff', '#eddfff'], ['#ff9a3d', '#ffe6c7']];
+const twinkle = (() => { const s = new T.Shape(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? .32 : 1; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } return new T.ShapeGeometry(s); })();
+let hue = 0;
+/** One firework, d away, from one spot on the page to another. tick(secs since it began) returns false once it's over. */
+export function firework(to, d, [x0, y0], [x1, y1]) {
+  const g = new T.Group(), k = d / F, colors = [HUES[hue++ % HUES.length], HUES[(hue + 1) % HUES.length]], paint = colors.flat().map(c => flat({ color: c, transparent: true, depthWrite: false })), bits = [];
+  const one = (m, o) => { const q = new T.Mesh(twinkle, paint[m]); q.renderOrder = -d + .6; q.visible = false; g.add(q); bits.push({ q, spin: Math.random() * 6, ...o }); };
+  for (let i = 0; i < 9; i++) one(1, { tail: i * .03, size: i ? 5.5 - i * .5 : 9 });
+  for (const [n, v, m] of [[20, 1, 0], [14, .62, 2], [8, .3, 1]]) for (let i = 0; i < n; i++) { const a = (i + (m ? .5 : 0)) / n * Math.PI * 2; for (let j = 0; j < 3; j++) one(m + (j ? 1 : 0) * (m === 1 ? 0 : 1), { a, v, late: j * .07, size: (m ? 8.5 : 10.5) - j * 2.4 }); }
+  const flash = glowAt(x1, y1, d + .1, 120, 0, g); flash.renderOrder = -d + .5; to.add(g);
+  return { tick(secs) {
+    for (const b of bits) {
+      let x, y, s;
+      if (b.a === undefined) { const p = (secs - b.tail) / RISE; if (p <= 0 || p >= 1) { b.q.visible = false; continue; } const e = 1 - (1 - p) ** 2; x = x0 + (x1 - x0) * e + Math.sin(p * 14) * 2.5; y = y0 + (y1 - y0) * e; s = b.size; }
+      else { const p = (secs - RISE - b.late) / (LAST - RISE - .15); if (p <= 0 || p >= 1) { b.q.visible = false; continue; } const e = 1 - (1 - p) ** 3; x = x1 + Math.cos(b.a) * 92 * b.v * e; y = y1 + Math.sin(b.a) * 92 * b.v * e + p * p * 34; s = b.size * Math.min(1, (1 - p) * 1.7) * (p > .45 ? .75 + Math.sin(secs * 24 + b.spin) * .25 : 1); }
+      b.q.visible = true; b.q.position.copy(place(x, y, d)); b.q.scale.setScalar(s * k); b.q.rotation.z = b.spin + secs * 2;
+    }
+    flash.material.opacity = secs < RISE ? 0 : Math.max(0, .75 - (secs - RISE) * 1.3);
+    if (secs < LAST) return true;
+    to.remove(g); paint.forEach(m => m.dispose()); flash.material.dispose(); return false;
+  } };
+}
 
 /** The witch on her broom, d away, made like the paper dragon (js/dragon.js): on a string, unless she's hung in the maze's sky. */
 export async function witch(d, size, tied = true) {

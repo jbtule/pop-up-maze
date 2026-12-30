@@ -58,14 +58,26 @@ const BODY = svg(220, 140, `<path d="M56 40L68 38L64 52L78 54L73 67L88 70L84 80Z
 <path d="M48 60Q58 66 62 80Q68 98 86 104Q104 110 122 107Q100 98 88 92Q74 86 70 72Q64 60 48 60Z" fill="${LIME}"/><path d="M34 43L44 42L38 48Z" fill="#ffd95e"/>`);
 const WING = svg(130, 116, `<path d="M12 110Q2 62 26 10L34 4L40 14Q84 14 124 42Q102 44 96 64Q78 58 70 80Q52 76 44 100Q28 96 12 110Z" fill="#2f8557" ${line}/><path d="M12 110L36 12L96 64M36 12L70 80M36 12L44 100" fill="none" stroke="#6cc08d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`);
 
+/* Its fire, from the mouth at the right edge: paper too, one flame inside another. */
+const FLAME = svg(190, 96, `<path d="M186 48Q150 14 112 20Q120 8 108 2Q88 22 62 20Q66 8 54 8Q44 30 4 42Q34 46 40 56Q24 62 20 76Q48 66 66 74Q62 86 72 92Q88 74 116 78Q152 80 186 48Z" fill="#e8472e" ${line}/><path d="M184 48Q150 26 116 32Q92 36 74 32Q64 42 40 46Q62 52 64 60Q92 60 108 66Q150 70 184 48Z" fill="#ff9a2e"/><path d="M182 48Q150 36 122 41Q104 44 88 44Q100 50 112 55Q150 60 182 48Z" fill="#ffe27a"/>`);
+/** How long it breathes fire, in seconds. */
+const BREATH = 1.15;
+
 /** The paper dragon, d away: its middle is at 0, 0. It's on its string, unless it's hung in the maze's sky, which has its own. */
 export async function dragon(d, size, tied = true) {
-  const g = new T.Group(), k = d / F, part = async (name, svg, w, h, x, y, z, off = 0) => { const o = await picture(name, svg, w, h, d, { x: 0, y: 0, off }); o.scale.setScalar(1 / k); o.position.set(x, y, z); return o; };
+  const g = new T.Group(), k = d / F, part = async (name, svg, w, h, x, y, z, off = 0, foot = 0) => { const o = await picture(name, svg, w, h, d, { x: 0, y: 0, off, foot }); o.scale.setScalar(1 / k); o.position.set(x, y, z); return o; };
   const string = new T.Mesh(new T.PlaneGeometry(1.4, 900).translate(0, 450, 0), flat({ color: '#a9a6cf' })); string.position.set(0, 0, 0);
   const far = await part('dragon wing', WING, 130, 116, -14, -8, .5, 53), body = await part('dragon', BODY, 220, 140, 0, -70, 1), near = await part('dragon wing', WING, 130, 116, -2, -16, 1.5, 53);
-  if (tied) g.add(string); g.add(far, body, near); g.scale.setScalar(k * size); string.scale.set(1 / size, 1 / size, 1);
+  const fire = await part('dragon fire', FLAME, 190, 96, -100, 9, 1.2, -91, 48); fire.visible = false;
+  if (tied) g.add(string); g.add(far, body, near, fire); g.scale.setScalar(k * size); string.scale.set(1 / size, 1 / size, 1);
   /** Its wings, at some moment: fast from 1 to 0 after it's been tapped. */
   g.userData.flap = (clock, fast) => { const a = Math.sin(clock * 2.1) * .12 + Math.sin(clock * 15) * .45 * fast; near.rotation.z = a - .08; far.rotation.z = a * .8 + .3; };
+  /** Its fire, secs after it was tapped. calm: it's just there, and then not. */
+  g.userData.act = (secs, calm) => {
+    const k = secs / BREATH, on = k > 0 && k < 1; fire.visible = on; if (!on) return;
+    const out = calm ? 1 : Math.min(1, k * 5) * Math.min(1, (1 - k) * 4);
+    fire.children[0].scale.set(out * (calm ? 1 : 1 + Math.sin(secs * 47) * .09), out * (calm ? 1 : 1 + Math.sin(secs * 61) * .14), 1); fire.children[0].rotation.z = .16 + (calm ? 0 : Math.sin(secs * 23) * .05);
+  };
   g.userData.flap(0, 0);
   return g;
 }

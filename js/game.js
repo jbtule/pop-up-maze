@@ -464,7 +464,7 @@ async function enter() {
   if (!calm) during(.3, k => { gl.domElement.style.opacity = k; });
 }
 $('in').onclick = enter;
-$('out').onclick = () => { $('inside').hidden = true; if (!calm) sfx.unfold(); welcome(); born.splice(0).forEach((who, i) => { hill.arrive(who); setTimeout(() => { if (place === hill) sfx.tapped(who); }, 1300 + i * 1500); }); };
+$('out').onclick = () => { $('inside').hidden = true; if (!calm) sfx.unfold(); welcome(); born.splice(0).forEach((who, i) => { const ms = 1300 + i * 1500; hill.arrive(who, ms / 1000); setTimeout(() => { if (place === hill) sfx.tapped(who); }, ms); }); };
 const born = [];                                          // who comes down over the maze as they leave: the dragon hatched on this visit, or the witch had been
 // A finger moves a decoration, or slides the room along. A tap makes something do its trick.
 let held = null;
