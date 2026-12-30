@@ -127,8 +127,8 @@ choices looked good on a map, but too small for a small screen without zoom).
   room**. That's decided, and it's the one way on without reading.
 - **When a run ends, any way it ends,** what's left goes home to its place for good. It can't be taken
   back out to spend. A spent one doesn't go home, but can be found again.
-- **Which one is random** (`js/treasure.js`), from the first maze on. One they don't have is three times as likely as one they do,
-  so the last few don't take forever. The last six that came up rest first, so a maze doesn't have the same one twice:
+- **Which one is random** (`js/treasure.js`), from the first maze on. One they don't have is at least three times as likely as one they do,
+  and two times in three it's one they don't have, however few are left, so the last few don't take forever. The last six that came up rest first, so a maze doesn't have the same one twice:
 
 | Set | Treasures | Its place at home |
 | --- | --- | --- |
