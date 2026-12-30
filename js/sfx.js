@@ -179,6 +179,11 @@ const HOME = {
     [84, 88, 91, 96].forEach((m, i) => bell(m, t + .6 + i * .09, .09, 1));
   },
   book: t => { flap(t, .25, .4); snap(t + .2, .2); },
+  // the cottage goes for a walk: its old beams creak, its feet pad and scratch, and down it sits (js/walk.js)
+  'house up': t => { slide(t, [82, 118, 96, 150, 128], .16, .13, 'sawtooth'); noise(t + .1, .6, .14, 'bandpass', 480, .3, 900); [.42, .56, .74].forEach(d => tone('triangle', 620, 380, t + d, .05, .12)); },
+  'house step': t => { const k = .9 + Math.random() * .25; tone('sine', 120 * k, 52, t, .13, .42); noise(t, .07, .2, 'lowpass', 800 * k); noise(t + .05, .05, .07, 'bandpass', 2600 * k); tone('sawtooth', 105 * k, 128 * k, t + .1, .12, .035); },
+  'house turn': t => { flap(t, .34, .32); flap(t + .36, .34, .28, false); },
+  'house down': t => { tone('sine', 95, 38, t, .32, .6); noise(t, .35, .4, 'lowpass', 520); [.05, .13, .24].forEach(d => noise(t + d, .04, .16, 'bandpass', 1300 + d * 3000)); slide(t + .3, [140, 96, 116], .13, .08, 'sawtooth'); [79, 84].forEach((m, i) => bell(m, t + .5 + i * .1, .12, .7)); },
   bubble: t => { tone('sine', 420, 1500, t, .06, .4); noise(t + .03, .04, .25, 'highpass', 3000); },
   // the treasure places, as they open: each kind of treasure has its own
   case: t => [84, 88, 91, 96, 100].forEach((m, i) => bell(m, t + i * .09, .16, .8)), nest: t => [0, .16, .32, .5].forEach((d, i) => { tone('sine', 330 + i * 40, 250 + i * 40, t + d, .1, .3); }),

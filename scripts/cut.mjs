@@ -19,7 +19,8 @@ const PIECES = {
   her: ['enchantress', to(48, 86), [354, 150, 466, 530]],
   bird: ['enchantress', to(88, 92), [762, 236, 150, 134]],
   table: ['enchantress', [93], [50, 596, 1084, 230]],
-  cottage: ['hill-with-cottage', [531, ...to(535, 578)], [0, 290, 420, 446]],
+  cottage: ['hill-with-cottage', [531, ...to(535, 577)], [0, 290, 420, 446]],
+  doorstep: ['hill-with-cottage', [578], [190, 698, 130, 66]],
   flower: ['hill-before-first-win', [525], [14, 728, 34, 46]],
 };
 
