@@ -7,7 +7,7 @@ import { PLACES, kindOf } from './gifts.js';
 import { brokenEgg } from './dragon.js';
 import { SHAPE, umbrella } from './witches.js';
 import { CATS, catsAt } from './cat.js';
-import { BOOK, BOUQUET, SPOTS, STRINGS, thing } from './things.js';
+import { BOOK, BOUQUET, LENGTHS, SPOTS, STRINGS, thing } from './things.js';
 import * as bits from './bits.js';
 import { BEAT, PARTY, TUNE } from './tune.js';
 import { halo } from './halo.js';
@@ -92,7 +92,7 @@ async function fit(it, far = 24) {
   for (const [name, x, y, w, h, [px, py], inside] of t.parts) {
     const { map } = (await picture(`${it.sign} ${name}`, `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><g stroke="#fffaf4" stroke-width="3" stroke-linejoin="round">${inside}</g></svg>`, w, h, 24, { x: 0, y: 0 })).children[0].material;
     const m = new T.Mesh(new T.PlaneGeometry(w * k, h * k).translate((x + w / 2 - px) * k, (py - y - h / 2) * k, 0), flat({ map, transparent: true, depthWrite: false }));
-    const to = (qx, qy) => m.position.set((qx - t.w / 2) * k, (t.h + 4 - qy) * k, .002); to(px, py); m.visible = false; o.children[0].add(m); it.parts[name] = { m, to, px, py, under: /flower/.test(name) ? -.01 - name.at(-1) * .001 : /face|hole/.test(name) ? .01 : .02 };
+    const to = (qx, qy) => m.position.set((qx - t.w / 2) * k, (t.h + 4 - qy) * k, .002); to(px, py); m.visible = false; o.children[0].add(m); it.parts[name] = { m, to, px, py, under: /stalk/.test(name) ? -.01 : /flower/.test(name) ? -.01 - name.at(-1) * .001 : /face|hole|awake/.test(name) ? .01 : .02 };
   }
 }
 /* How they move: p the pieces, k from 0 to 1, n how many times it's been tapped. */
@@ -102,9 +102,38 @@ const PIECES = {
   desk: (p, k, n) => { const i = n % 4, a = p['drawer' + i], s = Math.min(1, Math.min(k, 1 - k) * 5); show(p['hole' + i], a); a.to(a.px, a.py + s * 13); a.m.scale.setScalar(1 + s * .13); },
   harp: (p, k, n) => { const t = k * TRICKS.harp[0], line = TUNE[n % TUNE.length], i = Math.min(line.length - 1, Math.floor(t / BEAT)), since = t - i * BEAT, [x, y0, y1] = STRINGS[line[i]]; if (since > .9) return; show(p.string); p.string.m.scale.y = (y1 - y0) / 160; p.string.to(x + Math.sin(since * 75) * 5 * Math.max(0, 1 - since * 1.6), y0); },
   talker: (p, k, n, who) => { if (talking === who && Math.sin(clock * 17) > -.2) show(p.mouth); if (clock % 4.7 < .15) show(p.shut); },
-  vase: (p, k, n, who, grown) => { for (let i = 0; i < grown; i++) { const q = p['flower' + i]; show(q); q.m.scale.setScalar(i === grown - 1 ? Math.max(.001, spring(Math.min(1, k * 1.5))) : 1); q.m.rotation.z = k < 1 ? Math.sin(k * Math.PI * 4 + i) * .05 * (1 - k) : 0; } },
+  vase: (p, k, n, who, it) => { const grown = it.grown ?? 0; for (let i = 0; i < grown; i++) { const q = p['flower' + i]; show(q); q.m.scale.setScalar(i === grown - 1 ? Math.max(.001, spring(Math.min(1, k * 1.5))) : 1); q.m.rotation.z = k < 1 ? Math.sin(k * Math.PI * 4 + i) * .05 * (1 - k) : 0; } },
   table: (p, k) => { show(p.cake); p.cake.m.scale.setScalar(Math.max(.001, spring(Math.min(1, k * 7)) * Math.min(1, (1 - k) * 9))); },
 };
+/* A beanstalk, a length at a time up to the ceiling, with a castle on a cloud at the top, and then back down. */
+PIECES.plant = (p, k, n, who, it) => {
+  const long = (it.y - CLOUDS) / it.size - 60, s = long / LENGTHS / 110, sway = i => Math.sin(clock * 1.6 + i * .45) * i * 1.6 * s;
+  for (let i = 0; i < LENGTHS; i++) {
+    const g = Math.min(1, Math.max(0, (k - i * .045) / .06), Math.max(0, (.99 - i * .018 - k) / .03)); if (!g) return;
+    const q = p['stalk' + i]; show(q); q.to(75 + sway(i), 140 - i * 110 * s); q.m.scale.set(s * (.4 + .6 * g), s * g, 1); q.m.rotation.z = Math.atan2(sway(i) - sway(i + 1), 110 * s);
+  }
+  const g = spring((k - .36) / .09) * Math.min(1, Math.max(0, (.87 - k) / .04)); if (k < .36 || !g) return;
+  show(p.cloud); p.cloud.to(75 + sway(LENGTHS), 140 - long + 24 / it.size); p.cloud.m.scale.setScalar(g * .85 / it.size);
+};
+const CLOUDS = 176;                                       // how high the beanstalk goes
+/* The bench is a swing: ropes come down, it's lifted, it swings, and it's put back. Everything in page pixels. */
+const within = (k, a, b) => { const v = Math.min(1, Math.max(0, (k - a) / (b - a))); return v * v * (3 - 2 * v); };
+const swinging = (it, k) => {
+  const up = 56 * (within(k, .14, .22) - within(k, .84, .91)), hung = it.y - 44 - up, go = Math.min(1, Math.max(0, (k - .2) / .65));
+  const long = hung - (it.t.h + 2) * it.size;              // the ropes, down to its arms
+  return { up, long, a: Math.sin(go * Math.PI * 6) * Math.sin(go * Math.PI) * Math.min(.36, 240 / long), rope: within(k, 0, .13) - within(k, .92, 1) };
+};
+PIECES.bench = (p, k, n, who, it) => {
+  const { long, a, rope } = swinging(it, k), l = long / it.size;          // they turn about the ceiling, and the bench stays level
+  for (const q of [p.rope0, p.rope1]) { show(q); q.to(q.px - Math.sin(a) * l, 2 - Math.cos(a) * l); q.m.rotation.z = a; q.m.scale.y = Math.max(.001, rope * l / 702); }
+};
+/* The chair wakes up and gallops: one way as far as it can go, then the other, and home. */
+const galloping = (it, k) => {
+  const r = Math.max(it.x, Math.min(1110, it.x + 400)), l = Math.min(it.x, Math.max(70, it.x - 400)), all = 2 * (r - l), go = Math.min(1, Math.max(0, (k - .13) / .77)), s = go * all;
+  const [x, dir] = s < r - it.x ? [it.x + s, 1] : s < r - it.x + r - l ? [r - (s - r + it.x), -1] : [l + (s - r + it.x - r + l), 1];
+  return { x, dir, go, face: go > 0 && go < 1 ? dir * Math.min(1, .15 + Math.min(Math.abs(x - r), Math.abs(x - l)) / 45) : 1, beat: Math.sin(go * Math.PI * GALLOPS) };
+};
+PIECES.chair = (p, k) => { if (k > .97) return; show(p.awake); if (k > .05 && clock % 1.9 > .12) { show(p.eyes); p.eyes.to(p.eyes.px + (k < .13 ? Math.sin(k * 90) * 4 : 4), p.eyes.py); } };
 let turn = 0;
 /** Whose cottage it is. */
 export async function dress({ home, gifts, stickers, level, look, egg, witch }) {
@@ -215,19 +244,24 @@ export function tap(u, v, calm) {
   if (what === 'place') { it.trick = clock; return { what: t.what, kind: it.kind }; }
   if (what === 'talker') { it.trick = clock; return { what, who: it.who }; }
   if (what === 'harp' && clock - it.trick < TRICKS.harp[0] - .3) return null;  // let it finish its line
+  if (['chair', 'bench', 'plant'].includes(what) && !calm && clock - it.trick < TRICKS[what][0]) return null;     // and these, what they're doing
   if (what === 'lamp' && it.lit && spell('lamp')) return null;             // the party's still on
   it.trick = clock; it.n = (it.n ?? -1) + 1; if (LIGHTS.includes(what)) it.lit = !it.lit;
   if (what === 'vase') { it.grown = ((it.grown ?? 0) + 1) % (BOUQUET + 1); it.grew = clock; }     // another flower, or it's full and starts again
-  const party = what === 'lamp' && it.lit && !spell('lamp'); if (party) SPELL.lamp = clock;           // with reduced motion, the lights only stand still
+  let drunk = false; const party = what === 'lamp' && it.lit && !spell('lamp'); if (party) SPELL.lamp = clock;           // with reduced motion, the lights only stand still
   if (what === 'fan') { bits.blow(); for (const o of things) if (o.what === 'candle' && o.lit) { o.lit = false; if (!calm) later(.5, () => bits.burst('candle', spotOn(o), depthOf(o), o.size, o.t, 0, false)); } }
   if (!calm) {
-    if (what === 'jug') for (const o of things) if (o.what === 'plant' || o.what === 'vase') later(.9, () => { o.trick = clock; });     // a drink for the flowers
+    if (what === 'jug') for (const o of things) if (o.what === 'vase' || (o.what === 'plant' && !(clock + .9 - o.trick < TRICKS.plant[0]))) { if (o.what === 'plant') drunk = true; later(.9, () => { o.trick = clock; if (o.what === 'plant') sprout(o); }); }     // a drink for the flowers
     if (what === 'bell') for (const o of things) if (o.free && o !== it) o.hop = clock + .1 + Math.hypot(o.x - it.x, o.y - it.y) / 900;       // everything jumps as it hears it
     if (what in SPELL && what !== 'lamp') SPELL[what] = clock;
-    if (what !== 'book') bits.burst(what, spotOn(it), depthOf(it), it.size, t, it.n, it.lit);
+    if (what === 'plant') sprout(it);
+    if (what === 'chair') for (let i = 1; i < GALLOPS; i++) later(TRICKS.chair[0] * (.13 + .77 * i / GALLOPS), () => { const { x } = galloping(it, (clock - it.trick) / TRICKS.chair[0]); bits.burst('chair', (a, b) => [x + (a - t.w / 2) * it.size, it.y + (b - t.h) * it.size], depthOf(it), it.size, t); });     // dust from its feet
+    else if (what !== 'book') bits.burst(what, spotOn(it), depthOf(it), it.size, t, it.n, it.lit);
   }
-  return { what, n: what === 'lamp' ? +party : it.n };
+  return { what, n: what === 'lamp' ? +party : what === 'jug' ? +drunk : it.n };
 }
+/** Sparks as its castle arrives. */
+const sprout = it => later(TRICKS.plant[0] * .4, () => bits.sparks(it.x, CLOUDS - 60, 13, 14));
 /* What changes the whole room for a while: the clock brings the day and takes it away again, the bed brings the dark,
    the moon makes everything float, and a lamp starts a dance party. When each began. */
 const SPELL = { clock: -99, bed: -99, moon: -99, lamp: -99 }, LASTS = { clock: 6, bed: 5, moon: 5, lamp: PARTY.beats * PARTY.beat };
@@ -247,17 +281,22 @@ let soon = [];
 const later = (secs, f) => { const list = things; soon.push([clock + secs, () => { if (list === things) f(); }]); };
 
 const hop = k => Math.abs(Math.sin(k * Math.PI)) * (1 - k * .3);
+const GALLOPS = 13;                                       // how many bounds the chair takes
 /* Each trick moves a card for a while: p its picture, k from 0 to 1, u a page pixel there. */
 const TRICKS = {
   clock: [6, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 24) * .03; }], bell: [1.6, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 7) * .3 * (1 - k); }],
   ball: [1.1, (p, k, u) => { p.position.y = Math.abs(Math.sin(k ** .7 * Math.PI * 4)) * (1 - k) * 170 * u; }], drum: [.75, (p, k) => { p.scale.y = 1 - Math.abs(Math.sin(k * Math.PI * 4)) * .13; }],
   kite: [2.2, (p, k, u) => { p.position.set(Math.sin(k * Math.PI * 2) * 130 * u, Math.sin(k * Math.PI) * 150 * u, 0); p.rotation.z = -Math.cos(k * Math.PI * 2) * .35 * Math.sin(k * Math.PI); }],
-  bed: [5, (p, k) => { p.scale.y = 1 + Math.sin(k * Math.PI * 8) * .035 * Math.min(1, (1 - k) * 4); }], plant: [2.4, (p, k) => { const s = Math.sin(Math.min(1, k * 1.6) * Math.PI / 2) * Math.min(1, (1 - k) * 5); p.scale.set(1 + s * .3, 1 + s * .7, 1); p.rotation.z = Math.sin(k * Math.PI * 6) * .05 * s; }],
+  bed: [5, (p, k) => { p.scale.y = 1 + Math.sin(k * Math.PI * 8) * .035 * Math.min(1, (1 - k) * 4); }], plant: [7.5, (p, k) => { const q = Math.min(1, k * 8); p.scale.set(1 + Math.sin(q * Math.PI) * .12, 1 - Math.sin(q * Math.PI) * .1, 1); }],
   rug: [5, (p, k, u) => { const a = k * Math.PI * 2, s = Math.sin(k * Math.PI); p.position.set(Math.sin(a) * 330 * u, Math.min(1, s * 1.5) * 330 * u + Math.sin(a * 3) * 34 * u, 0); p.rotation.z = -Math.cos(a) * .22 * s; }], lamp: [.3, (p, k) => { p.scale.y = 1 - Math.sin(k * Math.PI) * .05; }],
   talker: [.4, (p, k) => { p.scale.y = 1 + Math.sin(k * Math.PI * 2) * .05; }], book: [.35, (p, k) => { p.scale.setScalar(1 + Math.sin(k * Math.PI) * .05); }],
   place: [.7, (p, k) => { p.scale.setScalar(1 + Math.sin(k * Math.PI) * .05); }],
-  chair: [1.2, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 4) * .12 * (1 - k); }], table: [4, (p, k) => { const q = Math.min(1, k * 5); p.scale.y = 1 - Math.sin(q * Math.PI) * .08; }],
-  bench: [.8, (p, k) => { p.scale.y = 1 + Math.sin(k * Math.PI * 5) * .1 * (1 - k); }], vase: [1.3, (p, k) => { const s = Math.sin(k * Math.PI); p.scale.set(1 + s * .06, 1 + s * .2, 1); p.rotation.z = Math.sin(k * Math.PI * 4) * .06 * (1 - k); }],
+  chair: [6.6, (p, k, u, it) => {
+    const { x, face, beat, dir, go } = galloping(it, k), run = go > 0 && go < 1;
+    p.position.set((x - it.x) * u, run ? Math.abs(beat) * 34 * u : 0, 0); p.scale.x = face; p.rotation.z = run ? beat * .13 - dir * .07 : Math.sin(clock * 34) * .035 * (k < .13 ? 1 : (1 - k) * 8);
+    if (run) for (const o of things) if (o.free && o !== it && o.what !== 'rug' && Math.abs(o.x - x) < 40 && !(clock - o.hop < .8)) o.hop = clock;      // it makes them jump as it goes by
+  }], table: [4, (p, k) => { const q = Math.min(1, k * 5); p.scale.y = 1 - Math.sin(q * Math.PI) * .08; }],
+  bench: [8, (p, k, u, it) => { const { up, long, a } = swinging(it, k); p.position.set(Math.sin(a) * long * u, (up + long * (1 - Math.cos(a))) * u, 0); }], vase: [1.3, (p, k) => { const s = Math.sin(k * Math.PI); p.scale.set(1 + s * .06, 1 + s * .2, 1); p.rotation.z = Math.sin(k * Math.PI * 4) * .06 * (1 - k); }],
   candle: [.3, (p, k) => { p.scale.y = 1 - Math.sin(k * Math.PI) * .05; }], star: [1.6, (p, k) => { p.scale.x = Math.cos(k * k * Math.PI * 4); }], moon: [5, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 5) * .16 * (1 - k); }],
   flag: [1.6, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 5) * .12 * (1 - k); p.scale.x = 1 - Math.abs(Math.sin(k * Math.PI * 3)) * .12 * (1 - k); }], desk: [.8, (p, k) => { p.rotation.z = Math.sin(k * Math.PI * 6) * .03 * (1 - k); p.scale.y = 1 - Math.sin(k * Math.PI) * .06; }],
   jug: [1.3, (p, k, u) => { const s = Math.sin(k * Math.PI); p.rotation.z = s * .5; p.position.y = s * 26 * u; }],
@@ -268,15 +307,15 @@ const TRICKS = {
 function perform(it, calm) {
   const [p] = it.o.children, [secs, move] = TRICKS[it.what] ?? TRICKS.pet, k = it.trick === undefined ? 1 : Math.min(1, Math.max(0, clock - it.trick) / secs), u = it.o.userData.d / F;
   p.position.set(0, 0, 0); p.rotation.z = 0; p.scale.set(1, 1, 1);
-  if (k < 1 && !calm) move(p, k, u);
-  if (it.free) p.renderOrder = it.what === 'rug' && k < 1 && !calm ? 1 : -it.o.userData.now;                      // a flying one goes over everything
+  if (k < 1 && !calm) move(p, k, u, it);
+  if (it.free) p.renderOrder = ['rug', 'chair', 'bench'].includes(it.what) && k < 1 && !calm ? 1 : -it.o.userData.now;                      // a flying one goes over everything
   if (it.free && !calm) {
     const f = spell('moon'), h = (clock - it.hop) / .55; if (h > 0 && h < 1) p.position.y += Math.sin(h * Math.PI) * 54 * u;
     if (f && it.what !== 'moon') { p.position.y += f * (46 + (it.x * 7 % 60) + Math.sin(clock * 2 + it.x) * 14) * u; p.rotation.z += Math.sin(clock * 1.3 + it.y) * .14 * f; }
   }
   const party = spell('lamp');
   if (party && !calm && (it.free || it.what === 'talker')) { const b = (clock - SPELL.lamp) / PARTY.beat * Math.PI, side = Math.round(it.x) % 2 ? 1 : -1; p.position.y += Math.abs(Math.sin(b)) * 24 * party * u; p.rotation.z += Math.sin(b) * side * .1 * party; p.scale.y *= 1 - (1 - Math.abs(Math.sin(b))) * .07 * party; }
-  if (it.parts) { for (const q of Object.values(it.parts)) { q.m.visible = false; q.m.renderOrder = p.renderOrder + q.under; } if (it.what === 'vase') PIECES.vase(it.parts, calm || it.grew === undefined ? 1 : Math.min(1, (clock - it.grew) / TRICKS.vase[0]), it.n, null, it.grown ?? 0); else if ((k < 1 || it.what === 'talker') && !calm) PIECES[it.what](it.parts, k, it.n, it.who); }
+  if (it.parts) { for (const q of Object.values(it.parts)) { q.m.visible = false; q.m.renderOrder = p.renderOrder + q.under; } if (it.what === 'vase') PIECES.vase(it.parts, calm || it.grew === undefined ? 1 : Math.min(1, (clock - it.grew) / TRICKS.vase[0]), it.n, null, it); else if ((k < 1 || it.what === 'talker') && !calm) PIECES[it.what](it.parts, k, it.n, it.who, it); }
   if (it.drop) { const f = Math.min(1, (clock - it.drop.at) / .35); p.position.y += (it.y - it.drop.from) * (1 - f * f) * u; if (f === 1) it.drop = null; }
   if (lift?.it === it && lift.moved) p.scale.multiplyScalar(1.07);
   if (LIGHTS.includes(it.what)) { it.shine ??= glowAt(705, -169, 1, 1, 0, it.o); it.shine.position.set(0, (it.t.h - (it.what === 'lamp' ? 60 : 36)) * it.size * u, .02); it.shine.scale.setScalar((it.what === 'lamp' ? 420 : 260) * it.size * u); if (it.what === 'lamp') it.shine.material.color.setHSL(calm ? .12 : (clock * .22) % 1, party * .9, 1 - party * .35); it.shine.renderOrder = spell('bed') || party ? 2.5 : p.renderOrder + .5; it.shine.material.opacity += ((it.lit ? .85 : 0) - it.shine.material.opacity) * .2; }
