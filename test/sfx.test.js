@@ -11,6 +11,7 @@ class Fake {
   get currentTime() { return this.how === 'frozen' || this.state !== 'running' ? 1 : (now - this.born) / 1000; }
   resume() { if (this.how === 'stuck') return new Promise(() => {}); this.state = 'running'; return Promise.resolve(); }
   close() { this.state = 'closed'; return Promise.resolve(); }
+  suspend() { this.state = 'suspended'; return Promise.resolve(); }
   createGain() { return node(); } createBufferSource() { const n = node(); n.start = () => { if (n.loop) this.going = (this.going ?? 0) + 1; }; n.stop = () => { if (n.loop) this.going--; }; return n; } createOscillator() { return node(); } createBiquadFilter() { return node(); }
   createBuffer(_, n) { return { getChannelData: () => new Float32Array(n) }; }
 }
@@ -19,7 +20,7 @@ const asked = [];                                       // what the page asks iO
 Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { audioSession: { get type() { return asked.at(-1) ?? 'auto'; }, set type(t) { asked.push(t); } } } });
 performance.now = () => now;
 mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
-const { status, engine, hold, around } = await import('../js/sfx.js');
+const { status, engine, hold, around, restart } = await import('../js/sfx.js');
 const fire = type => heard[type].forEach(f => f()), pass = ms => { now += ms; mock.timers.tick(ms); };
 const tap = () => { for (const e of ['pointerup', 'touchend', 'click']) fire(e); };   // what one tap sends
 const leave = () => { document.hidden = true; fire('visibilitychange'); pass(5000); document.hidden = false; fire('visibilitychange'); };
@@ -31,15 +32,15 @@ test('taps keep the same one while it works', () => {
 });
 test('coming back really changes how iOS treats the sound, since Safari ignores being told the same again (WebKit bug 323104)', () => {
   assert.deepEqual(asked, ['playback']);
-  leave(); tap(); assert.deepEqual(asked, ['playback', 'ambient']);
-  pass(1); assert.deepEqual(asked, ['playback', 'ambient', 'playback']);
+  leave(); assert.deepEqual(asked, ['playback', 'ambient']);                          // while it's away
+  tap(); assert.deepEqual(asked, ['playback', 'ambient', 'playback']);                  // before the new one starts
   pass(1500); tap(); pass(1500);
   assert.equal(asked.at(-1), 'playback'); assert.equal(status().made, 3);
 });
 test('after coming back, a tap makes a new one, and a later tap one more, then no more', () => {
   const from = status().made; leave(); assert.equal(status().made, from);              // only a tap can
   tap(); assert.equal(status().made, from + 1);
-  assert.equal(open().length, 2); pass(1500); assert.equal(open().length, 1);   // the old one goes once the new one is running
+  assert.equal(open().length, 1); pass(1500);                                   // the old one went as they left
   tap(); assert.equal(status().made, from + 2);
   for (let i = 0; i < 5; i++) { pass(3000); tap(); }
   assert.deepEqual([status().made, open().length], [from + 2, 1]);
@@ -70,4 +71,14 @@ test("a place's sound moves to the new engine after a break, is silent while awa
   assert.ok(engine() !== c); assert.deepEqual([going(), engine().going], [[2], 2]);
   around('fire'); pass(400); assert.deepEqual(going(), [1]);
   around(null); pass(400); assert.deepEqual(going(), []);
+});
+test('leaving lets go of sound: nothing is left open, and nothing is made until a tap', () => {
+  tap(); pass(1500); tap(); pass(1500); const from = status().made; leave(); assert.deepEqual([open().length, status().made, asked.at(-1)], [0, from, 'ambient']);
+  tap(); assert.deepEqual([open().length, status().made, asked.at(-1)], [1, from + 1, 'playback']); pass(1500); tap(); pass(1500);
+});
+test('each press of Test sound tries another way, and all of them leave it working', () => {
+  let rung = 0; const seen = [];
+  globalThis.Audio = class { constructor(src) { assert.match(src, /^data:audio\/wav/); } play() { rung++; return Promise.resolve(); } };
+  for (let i = 0; i < 5; i++) { tap(); restart(() => { rung++; }); seen.push(status().way); for (let n = 0; n < 15; n++) pass(200); assert.equal(status().state, 'running'); }
+  assert.deepEqual([seen, rung, open().length, asked.at(-1)], [[1, 2, 3, 4, 1], 5, 1, 'playback']);
 });
