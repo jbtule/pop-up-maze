@@ -201,9 +201,9 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
   maze's sky as well, always in the same place whichever path is right, and doesn't take taps there. Nothing tells them any of this. The egg still counts as theirs.
 - **The witch comes for her wand (a secret)** (`js/witches.js`). Each wand is somebody's: a painting beside the onion tower's stairs has the
   enchantress with the star wand, a witch in black with the black one, and a witch in purple with the magic one. Once all three are on
-  their rack and they've seen them there, the first visit after another maze finds an umbrella where the black wand was. As they go out,
+  their rack and they've seen them there, the first visit after another maze finds an umbrella where the black wand was. The enchantress asks about it once, in a bubble over the rack, without saying what's gone, since a clue may be waiting. On that visit only, a witch's shape is in front of the moon in the window. As they go out,
   the witch in black comes down on a string, far off on the other side of the moon from the dragon, and stays for good, in the
-  maze's sky as well. She has her wand. Tapped, she swings and laughs. Nothing tells them any of this. The black wand still counts as theirs, and is still in the pile of wands.
+  maze's sky as well. She has her wand. Tapped, she swings and laughs. The black wand still counts as theirs, and is still in the pile of wands.
 - **A cat, Sir Beninard, comes to stay (a secret)** (`js/cat.js`). His portrait hangs beside the stone keep's stairs, with his name. Once all three fish are in its bowl, a cat is sitting beside it. Tapped, it talks, in a
   serious British voice (Kokoro's `bm_lewis`, picked by ear), in a bubble whose words light up as it says them, and it only ever talks about fish. It
   never eats them, since treasure is never taken away. It says all its lines before any comes round again. A maze may be waiting with its clue
@@ -211,7 +211,7 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
 - **Princess Bagel comes for the lost crown (a secret)** (`js/cat.js`). Once it's on its pillow, it turns out to be hers: a fluffy cream cat with pearls sits in the window wearing it. She talks about bagels and being royal (Kokoro's `bf_isabella`,
   picked by ear), by the same rules as Sir Beninard. She says the crown is still theirs, and it's still in the pile of crowns. Her portrait hangs beside the castle's stairs, with her name.
 - **Tapping a treasure place opens a screen of its own** (`js/hoard.js`) with all the treasure of that kind they ever brought home in one
-  pile, one for each found (up to 140), and how many of each. They can drag it, throw it, tap one to make it jump, and tip the device to
+  pile, one for each found (up to 140), and how many of each. Once the egg has hatched, one of the dragon eggs is the empty shell, and once the witch has been, one umbrella is in with the wands. They can drag it, throw it, tap one to make it jump, and tip the device to
   slide it about. It's only for looking at and playing with: nothing there can be spent or lost. With reduced motion the pile is already
   settled and doesn't tip.
 - **Gifts are things for a house:** rugs, lamps, chairs, vases, a harp. No toys, and nobody from the labyrinth, where the animals live. One

@@ -54,6 +54,10 @@ const BODY = svg(230, 160, `<path d="M52 118L214 96" stroke="${E}" stroke-width=
 const CAPE = svg(110, 80, `<path d="M104 8Q70 4 48 20Q26 30 6 24Q18 40 10 54Q30 52 40 66Q58 58 72 70Q90 62 100 40Z" fill="#4a3c78" ${line}/><path d="M96 16Q66 22 24 40M98 24Q74 40 50 58" fill="none" stroke="#7a68b0" stroke-width="3" stroke-linecap="round"/>`);
 const ARM = svg(80, 70, `<path d="M10 60L38 36" stroke="${E}" stroke-width="15" stroke-linecap="round"/><path d="M10 60L38 36" stroke="${NIGHT}" stroke-width="9" stroke-linecap="round"/><path d="M36 44L62 10" stroke="${E}" stroke-width="9" stroke-linecap="round"/><path d="M36 44L62 10" stroke="#37314f" stroke-width="5" stroke-linecap="round"/><circle cx="42" cy="35" r="6" fill="#f6d3b4"/><path d="M55 20L62 10" stroke="#fff6de" stroke-width="7" stroke-linecap="round"/>`);
 
+/** Only her shape, all one color, for in front of the moon. */
+const only = s => s.replace(/<svg[^>]*>|<\/svg>/g, '').replace(/(fill|stroke)="(?!none)[^"]*"/g, '$1="#1d1a45"').replace(/ stroke-dasharray="[^"]*"/g, '');
+export const SHAPE = { w: 230, h: 160, svg: svg(230, 160, `<g transform="translate(8 58)">${only(CAPE)}</g>${only(BODY)}<g transform="translate(118 14)">${only(ARM)}</g>`) };
+
 /** The witch on her broom, d away, made like the paper dragon (js/dragon.js): on a string, unless she's hung in the maze's sky. */
 export async function witch(d, size, tied = true) {
   const g = new T.Group(), k = d / F, part = async (name, art, w, h, x, y, z, off = 0, foot = 0) => { const o = await picture(name, art, w, h, d, { x: 0, y: 0, off, foot }); o.scale.setScalar(1 / k); o.position.set(x, y, z); return o; };   // it turns about x, y

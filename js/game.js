@@ -20,7 +20,7 @@ import * as stairs from './climb.js';
 import * as cottage from './cottage.js';
 import * as hoard from './hoard.js';
 import { nextTalk } from './cat.js';
-import { PLACES, many } from './gifts.js';
+import { PLACES, many, pileOf } from './gifts.js';
 import { towerButton, towers } from './towers.js';
 import { insideOf } from './infinity.js';
 import { offerShare, pictureOfMap } from './share.js';
@@ -446,10 +446,10 @@ async function enter() {
   const news = me.visit(), ready = news && cottage.dress(me);  // js/dragon.js and js/witches.js
   if (!calm) await during(.8, k => { hill.approach(k, true); gl.domElement.style.opacity = Math.min(1, (1 - k) * 3); });
   await ready;
-  outside(cottage); cottage.open(calm); $('inside').hidden = false; if (!calm) sfx.unfold();
+  cottage.passBy(!!news?.witch && me.witch === 2); outside(cottage); cottage.open(calm); $('inside').hidden = false; if (!calm) sfx.unfold();
   if (news?.egg && me.egg > 1) setTimeout(() => { if (place === cottage) sfx.tapped('crack'); }, 900);
   if (news?.egg && me.egg === 3) born.push('dragon');
-  if (news?.witch && me.witch === 2) born.push('witch');
+  if (news?.witch && me.witch === 2) { born.push('witch'); const slid = cottage.showRack(calm); setTimeout(() => { if (place === cottage) catTalks('rack', LINES.missing[0]); }, 900 + slid); }
   if (!calm) during(.3, k => { gl.domElement.style.opacity = k; });
 }
 $('in').onclick = enter;
@@ -470,12 +470,12 @@ for (const end of ['pointerup', 'pointercancel']) gl.domElement.addEventListener
   if (moved) { for (const m of moved.put) me.put(m.sign, m.x, m.y); if (moved.fell) setTimeout(sfx.thud, 300); else sfx.thud(); }
   else if (!far && end === 'pointerup') { const hit = cottage.tap(...at(e), calm); if (hit?.what === 'talker') catTalks(hit.who); else if (hit) sfx.tapped(hit.what, hit.n); if (hit?.kind) lookIn(hit.kind); if (hit?.what === 'book') setTimeout(() => { if (place === cottage) quietCat(), openBook(me, calm, cottage.looked); }, calm ? 0 : 250); }
 });
-// A cat says something (js/cat.js), in a bubble over its head. Tapped again before it's done, it carries on.
+// A cat says something (js/cat.js), in a bubble over its head, or the enchantress does, in one over the rack. Tapped again before it's done, it carries on.
 let chats = 0, chatting = false, talker = 'sir';
-async function catTalks(who) {
+async function catTalks(who, line = nextTalk(who)) {
   if (chatting) return;
   talker = who;
-  const my = ++chats, line = nextTalk(who), words = line.split(' ').map(w => { const s = document.createElement('span'); s.textContent = w; return s; });
+  const my = ++chats, words = line.split(' ').map(w => { const s = document.createElement('span'); s.textContent = w; return s; });
   chatting = true; $('talk').replaceChildren(...words.flatMap(s => [s, ' '])); $('talk').hidden = false; bubble();
   await tell(line, i => { if (my !== chats) return; cottage.chat(i >= 0 ? who : null); words.forEach((s, j) => s.classList.toggle('on', i === j)); });
   if (my !== chats) return;
@@ -484,7 +484,7 @@ async function catTalks(who) {
 }
 function quietCat() { if ($('talk').hidden) return; chats++; chatting = false; hush(); cottage.chat(null); $('talk').hidden = true; }
 function bubble() {                                       // over its head, and all of it on the screen
-  const [u, v] = cottage.overCat(talker), t = $('talk'), w = t.offsetWidth, x = Math.max(10, Math.min(innerWidth - w - 10, u * innerWidth - w / 2));
+  const [u, v] = cottage.over(talker), t = $('talk'), w = t.offsetWidth, x = Math.max(10, Math.min(innerWidth - w - 10, u * innerWidth - w / 2));
   t.style.transform = `translate(${x}px,${Math.max(10, v * innerHeight - t.offsetHeight - 16)}px)`; t.style.setProperty('--tip', `${Math.max(26, Math.min(w - 34, u * innerWidth - x))}px`);
 }
 // Into a treasure place, to see everything they have of that kind, and back to the room
@@ -492,8 +492,8 @@ async function lookIn(kind) {
   if (place !== cottage || !me.home.some(t => t.endsWith(' ' + kind))) return;
   const fade = (f, secs) => calm || during(secs, k => { gl.domElement.style.opacity = f(k); });
   $('inside').hidden = true; await fade(k => 1 - k, .25);
-  $('kind').textContent = PLACES[kind]; $('tally').replaceChildren(...hoard.countOf(me.home, kind).map(({ name, n }) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = n; li.append(b, ' ' + (n > 1 ? many(name) : name)); return li; }));
-  outside(hoard); hoard.open(me.home, kind, calm, v => sfx.clink(kind, Math.min(1, v / 20))); $('hoard').hidden = false; fade(k => k, .25);
+  $('kind').textContent = PLACES[kind]; $('tally').replaceChildren(...pileOf(me, kind).map(({ name, n }) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = n; li.append(b, ' ' + (n > 1 ? many(name) : name)); return li; }));
+  outside(hoard); hoard.open(me, kind, calm, v => sfx.clink(kind, Math.min(1, v / 20))); $('hoard').hidden = false; fade(k => k, .25);
 }
 $('back').onclick = async () => { $('hoard').hidden = true; sfx.unfold(); outside(cottage); $('inside').hidden = false; if (!calm) during(.25, k => { gl.domElement.style.opacity = k; }); };
 let finger = null;
