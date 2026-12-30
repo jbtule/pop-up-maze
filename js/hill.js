@@ -171,7 +171,6 @@ export function tick(dt, calm) {
     return s.f.tick(calm ? (clock - s.at < 1.2 ? 1.1 : 9) : clock - s.at);          // with reduced motion, it's just there for a moment
   });
   puffs.forEach((p, i) => { const k = calm ? (i + 1) / 4 : (clock * .11 + i / 3) % 1; p.position.copy(place(108 + Math.sin(k * 5 + i) * 10 + k * 26, 292 - k * 110, 20.1)); p.scale.setScalar((8 + k * 14) * 20 / F); p.material.opacity = t > 2 ? Math.sin(k * Math.PI) * .5 : 0; });
-  cam.position.set(calm ? 0 : Math.sin(clock * .23) * .3, calm ? 0 : Math.sin(clock * .17) * .1, 0);
   const e = zoom * zoom * (3 - 2 * zoom), g = target, k = 1 - e * .9;
   aim(cam, frame.map((v, i) => g[i % 2] + (v - g[i % 2]) * k));
 }
