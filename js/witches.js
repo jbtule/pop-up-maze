@@ -4,6 +4,7 @@
 // over the labyrinth, for good. The wand still counts as theirs. js/progress.js keeps how far it's got (witch: 0 to 2).
 import * as T from 'three';
 import { F, flat, glowAt, picture, place } from './diorama.js';
+import { heldWand } from './wands.js';
 
 const E = '#fffaf0', NIGHT = '#2c2546', PLUM = '#9a5fd0', LOST = '#c46bea', STAR = '#ffd45e';
 const starAt = (x, y, r, c = STAR, line = 2.5) => `<path d="${Array.from({ length: 10 }, (_, i) => { const q = i % 2 ? r * .45 : r, a = i * Math.PI / 5; return `${i ? 'L' : 'M'}${(x + Math.sin(a) * q).toFixed(1)} ${(y - Math.cos(a) * q).toFixed(1)}`; }).join('')}Z" fill="${c}" stroke="${E}" stroke-width="${line}" stroke-linejoin="round"/>`;
@@ -28,7 +29,7 @@ const curls = [[530, 236], [512, 270], [510, 308], [522, 342], [650, 236], [668,
 const LILAC = `${curls}<path d="M526 362Q590 334 654 362L690 440L664 490L640 460L664 680H516L540 460L516 490L490 440Z" fill="#7a48ad" stroke="${E}" stroke-width="4"/><path d="M516 372Q590 330 664 372L684 424Q590 470 496 424Z" fill="${LOST}" stroke="${E}" stroke-width="4"/><path d="M508 412Q590 452 672 412" fill="none" stroke="#f3d4ff" stroke-width="5" stroke-dasharray="3 13"/><path d="M590 392L604 410L590 430L576 410Z" fill="${STAR}" stroke="${E}" stroke-width="3"/>
 ${face('#8d5a3a', '#74462b', smile('#6d2a3a'), 'M557 236Q569 228 581 235M599 235Q611 228 623 236" stroke="#8a3518')}<g fill="none" stroke="${STAR}" stroke-width="4.5"><circle cx="567" cy="262" r="19"/><circle cx="613" cy="262" r="19"/><path d="M586 260Q590 256 594 260"/></g><path d="M544 232Q560 212 590 218Q620 212 636 232Q640 206 590 200Q540 206 544 232Z" fill="#c9542f"/>
 <path d="M470 236Q484 188 540 184Q548 118 612 108Q668 100 690 136Q700 158 680 164Q668 142 646 152Q636 164 640 184Q696 188 710 236Q590 186 470 236Z" fill="#a874dd" stroke="${E}" stroke-width="5"/><path d="M541 178Q590 164 640 178L642 197Q590 182 537 197Z" fill="#f3d4ff"/>${starAt(562, 180, 17, STAR, 3)}<circle cx="684" cy="166" r="9" fill="${STAR}"/>
-<path d="M690 540L656 400" stroke="${E}" stroke-width="16"/><path d="M690 540L656 400" stroke="${LOST}" stroke-width="9"/>${starAt(652, 386, 26, STAR, 5)}${[[616, 372], [690, 364], [688, 410]].map(([x, y]) => `<path d="M${x} ${y - 9}L${x + 7} ${y}L${x} ${y + 9}L${x - 7} ${y}Z" fill="#ffe6ff"/>`).join('')}${hand(680, 494, '#8d5a3a')}`;
+<g transform="rotate(-13.6 656 400)">${heldWand(656, 402, 84, E, 5)}</g>${hand(680, 494, '#8d5a3a')}`;
 const stand = (x, y, k, s) => `<g transform="translate(${x} ${y}) scale(${k}) translate(-590 -150)" stroke-linejoin="round" stroke-linecap="round">${s}</g>`;
 export const THREE = { w: 320, h: 240, svg: `<defs><radialGradient id="w" cy=".4" r=".75"><stop stop-color="#6a62b4"/><stop offset="1" stop-color="#1d2158"/></radialGradient></defs><path d="M0 0H320V240H0Z" fill="url(#w)"/><circle cx="160" cy="66" r="64" fill="#fff1c4"/>${[[24, 26, 6], [92, 18, 5], [232, 20, 5], [300, 34, 6], [14, 92, 4], [308, 96, 4]].map(([x, y, r]) => starAt(x, y, r, '#ffe9a6', 0)).join('')}
 ${stand(160, 16, .5, HER)}${stand(62, 56, .47, DARK)}${stand(258, 56, .47, LILAC)}` };
