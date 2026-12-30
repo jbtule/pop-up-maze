@@ -16,5 +16,7 @@ export const CROWNS = {
   lost: [['M-.8 .72L-.96 -.36Q-.6 -.26 -.38 .1Q-.28 -.42 0 -.68Q.28 -.42 .38 .1Q.6 -.26 .96 -.36L.8 .72Q0 .56 -.8 .72Z' + dot(-.63, .12, .12) + dot(0, -.06, .15) + dot(.63, .12, .12), lost.body, 1], ['M-.82 .5Q0 .32 .82 .5L.8 .8Q0 .62 -.8 .8Z', lost.band, 1],
     [dot(-.92, -.46, .13), lost.gem, 1], [dot(0, -.76, .13), lost.gem, 1], [dot(.92, -.46, .13), lost.gem, 1]],
 };
-/** One as part of an SVG picture. size: how far it goes each way. edge, width: its outline, in the picture's own units. */
-export const crownSvg = (how, x, y, size, edge, width) => `<g transform="translate(${x} ${y}) scale(${size})" stroke-linejoin="round">${CROWNS[how].map(([d, fill, line]) => `<path d="${d}" fill="${fill}" fill-rule="evenodd" ${line ? `stroke="${edge}" stroke-width="${(width / size).toFixed(3)}"` : 'stroke="none"'}/>`).join('')}</g>`;
+/** A list like those as part of an SVG picture. size: how far it goes each way. edge, width: its outline, in the picture's own units.
+    --thin: how thin a line has to be to look one unit wide, for the stickers still to earn (index.html). */
+export const svgOf = (list, x, y, size, edge, width) => `<g transform="translate(${x} ${y}) scale(${size})" style="--thin:${(1 / size).toFixed(4)}" stroke-linejoin="round">${list.map(([d, fill, line]) => `<path d="${d}" fill="${fill}" fill-rule="evenodd" ${line ? `stroke="${edge}" stroke-width="${(width / size).toFixed(3)}"` : 'stroke="none"'}/>`).join('')}</g>`;
+export const crownSvg = (how, x, y, size, edge, width) => svgOf(CROWNS[how], x, y, size, edge, width);

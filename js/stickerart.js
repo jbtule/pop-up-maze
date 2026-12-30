@@ -4,6 +4,7 @@ import { kindOf } from './gifts.js';
 import { colorOf } from './trinket.js';
 import { crownSvg } from './crowns.js';
 import { gemSvg } from './gem.js';
+import { ringSvg } from './rings.js';
 import { TOWERS, towerArt } from './towers.js';
 import { INFINITY } from './words.js';
 
@@ -17,7 +18,7 @@ const GEM = {
   egg: c => shape('M0 -17C8 -17 13 -4 13 3A13 13 0 0 1 -13 3C-13 -4 -8 -17 0 -17Z', c),
   cup: c => shape('M-13 -14H13Q12 4 3 6V11H9V16H-9V11H-3V6Q-12 4 -13 -14Z', c),
   coin: c => dot(0, 0, 15, c) + `<circle r="8" fill="none" stroke="${INK}" stroke-width="2.4"/>`,
-  ring: c => `<circle cy="5" r="10" fill="none" stroke="${INK}" stroke-width="9"/><circle cy="5" r="10" fill="none" stroke="${GOLD}" stroke-width="4"/>` + shape('M-6 -11L0 -18L6 -11L0 -4Z', c),
+  ring: (c, how) => ringSvg(how, 0, 0, 17.5, INK, 2.4),
   wand: c => shape('M-13 13L-9 17L8 -3L4 -7Z', c) + starAt(7, -8, 10, '#fff1b8'),
   fish: c => shape('M6 0L17 -10V10Z', c) + shape('M-17 0Q-5 -15 9 0Q-5 15 -17 0Z', c) + `<circle cx="-8" cy="-2" r="2" fill="${INK}"/>`,
   crown: (c, how) => crownSvg(how, 0, 0, 18, INK, 2.6),
