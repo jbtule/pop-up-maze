@@ -14,6 +14,7 @@ import { check, watch } from './update.js';
 import { leaning } from './tilt.js';
 import * as hill from './hill.js';
 import { dragon } from './dragon.js';
+import { witch } from './witches.js';
 import * as tower from './tower.js';
 import * as stairs from './climb.js';
 import * as cottage from './cottage.js';
@@ -388,7 +389,9 @@ $('harder').onclick = () => home(true);
 addEventListener('resize', () => { if (!$('card').hidden) drawCard($('whole'), { maze, went: me.run.went, wrong: me.run.wrong, gems: treasures() }); });
 
 /* ---- the hill they start from ---- */
-let flyer = null; dragon(58, .5, false).then(d => { hangGuest(flyer = d); showGuest(!place && me.egg === 3); });   // the dragon hangs in the maze's sky too, once it has hatched
+// The dragon hangs in the maze's sky too, once it has hatched, and so does the witch, once she's been for her wand
+const flyers = []; [dragon, witch].forEach((make, i) => make(58, .5, false).then(o => { hangGuest(i, flyers[i] = o); guests(!place); }));
+const guests = on => { showGuest(0, on && me.egg === 3); showGuest(1, on && me.witch === 2); };
 let place = hill;                                         // the scene outside the maze that's showing, or null in the maze
 let moving = false;                                       // the cottage is new
 const showStart = startScreen(store, id => {
@@ -433,24 +436,25 @@ async function leave() {                                  // down the hill and i
   if (!place || $('start').hidden) return;
   $('start').hidden = true;
   if (!calm) await during(1.1, k => { hill.approach(k); gl.domElement.style.opacity = Math.min(1, (1 - k) * 3); });
-  showGuest(me.egg === 3); outside(null); play();
+  guests(true); outside(null); play();
   if (!calm) during(.4, k => { gl.domElement.style.opacity = k; });
 }
 // In at the cottage door, and out again
 async function enter() {
   if (place !== hill || $('in').hidden || $('start').hidden) return;
   $('start').hidden = true; hush();
-  const cracked = me.visit(), ready = cracked && cottage.dress(me);  // js/dragon.js
+  const news = me.visit(), ready = news && cottage.dress(me);  // js/dragon.js and js/witches.js
   if (!calm) await during(.8, k => { hill.approach(k, true); gl.domElement.style.opacity = Math.min(1, (1 - k) * 3); });
   await ready;
   outside(cottage); cottage.open(calm); $('inside').hidden = false; if (!calm) sfx.unfold();
-  if (cracked && me.egg > 1) setTimeout(() => { if (place === cottage) sfx.tapped('crack'); }, 900);
-  if (cracked && me.egg === 3) born = true;
+  if (news?.egg && me.egg > 1) setTimeout(() => { if (place === cottage) sfx.tapped('crack'); }, 900);
+  if (news?.egg && me.egg === 3) born.push('dragon');
+  if (news?.witch && me.witch === 2) born.push('witch');
   if (!calm) during(.3, k => { gl.domElement.style.opacity = k; });
 }
 $('in').onclick = enter;
-$('out').onclick = () => { $('inside').hidden = true; if (!calm) sfx.unfold(); welcome(); if (born) { born = false; hill.arrive(); setTimeout(() => { if (place === hill) sfx.tapped('dragon'); }, 1300); } };
-let born = false;                                         // the dragon hatched on this visit, so it comes down over the maze as they leave
+$('out').onclick = () => { $('inside').hidden = true; if (!calm) sfx.unfold(); welcome(); born.splice(0).forEach((who, i) => { hill.arrive(who); setTimeout(() => { if (place === hill) sfx.tapped(who); }, 1300 + i * 1500); }); };
+const born = [];                                          // who comes down over the maze as they leave: the dragon hatched on this visit, or the witch had been
 // A finger moves a decoration, or slides the room along. A tap makes something do its trick.
 let held = null;
 const at = e => [e.clientX / innerWidth, e.clientY / innerHeight];
@@ -541,7 +545,7 @@ function frame(t) {
   lamp.position.copy(cam.position).addScaledVector(look, 3.2).add(V(0, 1, 0));
   if (!calm) swing.forEach((g, i) => { g.rotation.z = Math.sin(clock * 1.3 + i) * .07; });
   if (place) { if (warming) gl.render(scene, cam); place.tick(dt, calm); if (place === stairs) gl.domElement.style.opacity = stairs.shade(); if (!$('talk').hidden) bubble(); if (place === tower && tower.sliding()) labels(); gl.render(place.scene, place.cam); requestAnimationFrame(frame); return; } // underneath, the maze gets ready
-  if (!calm) { swingSky(dt, leaning()); flyer?.userData.flap(clock, 0); }
+  if (!calm) { swingSky(dt, leaning()); for (const f of flyers) f?.userData.flap(clock, 0); }
   gl.render(scene, cam); drawMap(grounded ?? cam.position, whole); requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

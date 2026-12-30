@@ -9,6 +9,8 @@ import { starred, wrongTurns, mapsOf, shrinkMaps, addMap } from './atlas.js';
 import { earned, isSticker } from './stickers.js';
 import { note, openTally } from './tally.js';
 
+const WANDS = TREASURES.filter(t => t.endsWith(' wand'));
+
 const LATELY = 8, TRAPS = 3;                             // this many traps in this many clues, and an easier maze is offered
 const RUN = 1;                                           // a saved maze's version: one from another version is let go
 const whole = (v, low, high) => Math.min(high, Math.max(low, Math.floor(v) || low));
@@ -56,7 +58,7 @@ export function openProgress(own) {
   shrinkMaps(own); let maps = mapsOf(own);
   let stickers = own.get('stickers', []), traps = whole(own.get('traps'), 0, 1e6);
   stickers = Array.isArray(stickers) ? stickers.filter(s => isSticker(s?.id)) : [];
-  let egg = whole(own.get('egg'), 0, 3);
+  let egg = whole(own.get('egg'), 0, 3), witch = whole(own.get('witch'), 0, 2);
   const tally = openTally(own.get('tally'));
   const kept = own.get('memory', {}), memory = newMemory();
   if (Array.isArray(kept.rested)) memory.rested = kept.rested.filter(t => typeof t === 'string');
@@ -83,6 +85,16 @@ export function openProgress(own) {
     home = [...home, ...treasuresOf(ended)]; own.set('home', home);
     run = null; own.clear('run'); award();
   }
+  function hatch() {
+    if (egg === 3 || !home.includes('dragon egg') || !gifts.some(g => g.sign === PLACES.egg) || (egg && !own.get('hatches'))) return false;
+    own.set('egg', ++egg); own.set('hatches', false);
+    return true;
+  }
+  function call() {
+    if (witch === 2 || !WANDS.every(t => home.includes(t)) || !gifts.some(g => g.sign === PLACES.wand) || (witch && !own.get('calls'))) return false;
+    own.set('witch', ++witch); own.set('calls', false);
+    return true;
+  }
   award(false, 0);                                       // for what they did before there were stickers, whenever that was
 
   return {
@@ -98,11 +110,12 @@ export function openProgress(own) {
     get stickers() { return stickers; },
     /** The dragon egg in its nest: 0 not seen there yet, 1 whole, 2 cracked, 3 hatched. */
     get egg() { return egg; },
-    /** They're going into the cottage. The egg gets one step further, if they've finished a maze since they last saw it. True if it did. */
+    /** The wands on their rack: 0 not all seen there yet, 1 all three, 2 the witch has been for hers (js/witches.js). */
+    get witch() { return witch; },
+    /** They're going into the cottage. The egg and the wands each get one step further, if they've finished a maze since they last saw
+        them. Which of them did: { egg, witch }, or null. */
     visit() {
-      if (egg === 3 || !home.includes('dragon egg') || !gifts.some(g => g.sign === PLACES.egg) || (egg && !own.get('hatches'))) return false;
-      own.set('egg', ++egg); own.set('hatches', false);
-      return true;
+      const is = { egg: hatch(), witch: call() }; return is.egg || is.witch ? is : null;
     },
     /** They've opened the book and looked. */
     sawStickers() { if (stickers.some(s => !s.seen)) { stickers = stickers.map(s => ({ ...s, seen: true })); own.set('stickers', stickers); } },
@@ -179,6 +192,7 @@ export function openProgress(own) {
       try { addMap(own, run, level, Date.now(), lookNow()); } catch (e) { console.error(e); }  // they can always leave the center
       maps = mapsOf(own);
       if (egg && egg < 3) own.set('hatches', true);
+      if (witch === 1) own.set('calls', true);
       traps = 0; own.set('traps', traps);
       if (harder && this.canGoOn) setLevel(level + 1);
       over(run);

@@ -3,7 +3,7 @@
 A reading game: read the clue on a magic map, pick a path through a pop-up-book labyrinth, reach the
 center. Built so far: walking a planned maze to its center (`index.html`, `js/`). It has the sight-word
 clues, traps, resets, the recorded voice, players and saving, the hill they start from, and the
-enchantress's gifts and the cottage they fill, the staircase up to her room (`js/climb.js`), giving up a treasure to stay after a wrong path, the talking cats who come for the fish and the lost crown (`js/cat.js`), the book of finished maps and stickers, pictures of them to share, and playing without internet (`sw.js` saves the game, `js/keep.js` the voice, `js/update.js` picks up a new version, only on the start screen), and linking a player with another device (`js/linkpage.js`, `js/linked.js`, `sync/`). Run the checks with `node --test 'test/*.test.js'`. GitHub runs
+enchantress's gifts and the cottage they fill, the staircase up to her room (`js/climb.js`), giving up a treasure to stay after a wrong path, the dragon that hatches (`js/dragon.js`), the witch who comes for her wand (`js/witches.js`), the talking cats who come for the fish and the lost crown (`js/cat.js`), the book of finished maps and stickers, pictures of them to share, and playing without internet (`sw.js` saves the game, `js/keep.js` the voice, `js/update.js` picks up a new version, only on the start screen), and linking a player with another device (`js/linkpage.js`, `js/linked.js`, `sync/`). Run the checks with `node --test 'test/*.test.js'`. GitHub runs
 them on every PR, with zizmor over the workflows (`zizmor --offline .`). Read `DESIGN.md` before starting; it has the build
 order.
 

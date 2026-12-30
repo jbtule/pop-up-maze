@@ -5,6 +5,7 @@ import { F, aim, backdrop, flat, frameOf, glowAt, picture, place, spring } from 
 import { heap } from './heap.js';
 import { PLACES, kindOf } from './gifts.js';
 import { brokenEgg } from './dragon.js';
+import { umbrella } from './witches.js';
 import { CATS, catsAt } from './cat.js';
 import { BOOK, SPOTS, STRINGS, thing } from './things.js';
 import * as bits from './bits.js';
@@ -97,7 +98,7 @@ const PIECES = {
 };
 let turn = 0;
 /** Whose cottage it is. */
-export async function dress({ home, gifts, stickers, level, look, egg }) {
+export async function dress({ home, gifts, stickers, level, look, egg, witch }) {
   const my = ++turn, next = new T.Group(), list = [];
   await ready;
   const have = new Set(gifts.map(g => g.sign)), kept = home.filter(t => have.has(PLACES[kindOf(t)])), cats = catsAt(home, gifts);
@@ -107,7 +108,7 @@ export async function dress({ home, gifts, stickers, level, look, egg }) {
     next.add(c); if (own) list.push({ o: c, sign, x, y, t, size: s, what: 'place', kind });
     if (own) TREASURES.filter(n => kindOf(n) === kind).forEach((name, i) => {  // each treasure has its own spot, found or not
       if (!kept.includes(name) || (name === 'lost crown' && cats.includes('princess'))) return;   // she's wearing it
-      const [px, py] = SPOTS[t.what][i], g = name === 'dragon egg' && egg > 1 ? brokenEgg(egg) : trinket(name), tall = { gem: 24, egg: 26, cup: 26, coin: 34, ring: 4, wand: 18, fish: 15, crown: 16 }[kind], big = name === 'dragon egg' ? 1.9 : 1, k = .8 * big;   // a dragon's egg is the biggest in the nest
+      const [px, py] = SPOTS[t.what][i], g = name === 'dragon egg' && egg > 1 ? brokenEgg(egg) : name === 'black wand' && witch === 2 ? umbrella() : trinket(name), tall = { gem: 24, egg: 26, cup: 26, coin: 34, ring: 4, wand: 18, fish: 15, crown: 16 }[kind], big = name === 'dragon egg' ? 1.9 : 1, k = .8 * big;   // a dragon's egg is the biggest in the nest
       g.scale.multiplyScalar(k * s * d / 20); g.position.copy(place(x + (px - t.w / 2) * s, y + (py - t.h - tall * big) * s, d - .4)); next.add(g);
     });
   }

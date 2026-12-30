@@ -285,13 +285,27 @@ test('the dragon egg cracks, then hatches, one step for each visit with a finish
     for (let k = 0; k < 15; k++) { const m = me(); m.ask(); m.pick(m.run.maze.rooms[k].exits.findIndex(e => e.right)); }
     me().finish();
   };
-  own().set('home', ['dragon egg']); assert.equal(me().visit(), false); assert.equal(me().egg, 0);   // no nest yet, so it's in the pile
+  own().set('home', ['dragon egg']); assert.equal(me().visit(), null); assert.equal(me().egg, 0);   // no nest yet, so it's in the pile
   win(1); own().set('gifts', [{ sign: 'a nest for eggs' }]);
-  assert.equal(me().visit(), true); assert.equal(me().egg, 1);           // the first time they see it, it's whole
-  assert.equal(me().visit(), false); assert.equal(me().egg, 1);
+  assert.deepEqual(me().visit(), { egg: true, witch: false }); assert.equal(me().egg, 1);           // the first time they see it, it's whole
+  assert.equal(me().visit(), null); assert.equal(me().egg, 1);
   win(2); win(3); assert.equal(me().egg, 1);                             // nothing happens until they look, however many they finish
-  assert.equal(me().visit(), true); assert.equal(me().egg, 2); assert.equal(me().visit(), false);
-  win(4); assert.equal(me().visit(), true); assert.equal(me().egg, 3);
-  win(5); assert.equal(me().visit(), false); assert.equal(me().egg, 3);
+  assert.deepEqual(me().visit(), { egg: true, witch: false }); assert.equal(me().egg, 2); assert.equal(me().visit(), null);
+  win(4); assert.deepEqual(me().visit(), { egg: true, witch: false }); assert.equal(me().egg, 3);
+  win(5); assert.equal(me().visit(), null); assert.equal(me().egg, 3);
   assert.deepEqual(me().home, ['dragon egg']);                           // it's still theirs
+});
+
+test('the witch comes for her wand the visit after another maze, once they have seen all three on the rack', () => {
+  const ls = memoryStorage(), own = () => { const s = openStore(ls); return s.player(s.active()); }, me = () => openProgress(own()), rack = { sign: 'a rack for wands' }, wands = ['black wand', 'star wand', 'magic wand'];
+  const maze = planMaze({ choices: 15, random: seeded(1) }), win = () => {
+    me().start(maze);
+    for (let k = 0; k < 15; k++) { const m = me(); m.ask(); m.pick(m.run.maze.rooms[k].exits.findIndex(e => e.right)); }
+    me().finish();
+  };
+  own().set('home', wands); assert.equal(me().visit(), null);              // no rack yet
+  own().set('gifts', [rack]); own().set('home', wands.slice(1)); assert.equal(me().visit(), null);
+  own().set('home', wands); assert.deepEqual(me().visit(), { egg: false, witch: true }); assert.equal(me().witch, 1); assert.equal(me().visit(), null);
+  win(); assert.equal(me().witch, 1); assert.deepEqual(me().visit(), { egg: false, witch: true }); assert.equal(me().witch, 2);
+  win(); assert.equal(me().visit(), null); assert.equal(me().witch, 2); for (const w of wands) assert.ok(me().home.includes(w));   // it's still theirs
 });

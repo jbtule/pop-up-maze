@@ -129,4 +129,5 @@ test('a dragon that hatched on one device has hatched on both, and a record from
   assert.equal(egg, 1); assert.equal(merge(a, b).egg, 3); assert.equal(merge(b, a).egg, 3);
   assert.equal(merge({ ...old, v: 1 }, a).egg, 3); assert.equal(fromRecord({ ...old, v: 1 }, empty()).egg, 0);
   assert.equal(toRecord({ ...empty(), egg: 1 }, a, 'b').egg, 3);
+  const c = toRecord({ ...empty(), witch: 2 }, null, 'c'); assert.equal(merge(c, b).witch, 2); assert.equal(merge(old, c).witch, 2); assert.equal(fromRecord({ ...old, v: 1 }, empty()).witch, 0); assert.equal(toRecord({ ...empty(), witch: 1 }, c, 'b').witch, 2);
 });
