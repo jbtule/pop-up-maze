@@ -5,7 +5,7 @@ import { F, aim, backdrop, flat, frameOf, glowAt, picture, place, spring } from 
 import { heap } from './heap.js';
 import { PLACES, kindOf } from './gifts.js';
 import { brokenEgg } from './dragon.js';
-import { umbrella } from './witches.js';
+import { SHAPE, umbrella } from './witches.js';
 import { CATS, catsAt } from './cat.js';
 import { BOOK, SPOTS, STRINGS, thing } from './things.js';
 import * as bits from './bits.js';
@@ -18,6 +18,8 @@ const ROOM = [0, 0, 1180, 820], FLOOR = 588;            // the page is the room;
 /** Where each place stands: the middle of its foot, and its size. The crowns have the middle of the step, under the window. The
     cups and eggs are up on the left wall, and the wands over the fire. The bowl is by the fire. */
 const STAND = { gem: [128, 638, .82], ring: [294, 638, .82], crown: [590, 640, .9], coin: [796, 638, .8], cup: [200, 282, .84], egg: [200, 412, .78], wand: [1006, 440, .72], fish: [1096, 640, .64] };
+const MOON = [655, 172];                                 // in the window
+let passes = false;
 /** Where the cats sit (js/cat.js): he's by the fire, looking at the bowl, and she's in the window. */
 const SEAT = { sir: [954, 642, .82], princess: [642, 385, .8] };
 /** Where the first of each kind of decoration goes until it's moved, and then the rest. */
@@ -58,12 +60,13 @@ const STANDING = on(`<g stroke="${edge}" stroke-width="3" stroke-linejoin="round
 export const scene = new T.Scene(), cam = new T.Camera();
 backdrop(scene, ['#241f4d', '#2d2759', '#241f4d']);
 scene.add(new T.HemisphereLight('#ffffff', '#9a88b0', 1.7)); { const l = new T.DirectionalLight('#fff0cf', 1.5); l.position.set(3, 6, 8); scene.add(l); }
-let clock = 0, shown = -9, frame = ROOM, pan = 0, reach = 0, things = [], here = new T.Group(), flames = [], fire = null, day = null, dark = null, glints = [], fresh = false;
+let clock = 0, shown = -9, frame = ROOM, pan = 0, reach = 0, things = [], here = new T.Group(), flames = [], fire = null, day = null, dark = null, passer = null, glints = [], fresh = false;
 scene.add(here);
 const ready = (async () => {
   await bits.ready;
   scene.add(await picture('back', BACK, 1180, 620, 30, { x: 590, y: 620 }), await picture('boards', BOARDS, 1180, 240, 29, { x: 590, y: 824 }), await picture('step', STEP, 1180, 76, 28.5, { x: 590, y: 664 }));
   day = await picture('day', DAY, 260, 300, 29.95, { x: 590, y: 390 }); day.visible = false; scene.add(day);
+  passer = await picture('passer', SHAPE.svg, SHAPE.w, SHAPE.h, 29.97, { x: MOON[0] - 3, y: MOON[1] + 20, scale: .245 }); passer.visible = passes; scene.add(passer);
   dark = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshBasicMaterial({ color: '#0d0b2e', transparent: true, opacity: 0, depthTest: false, depthWrite: false })); dark.position.z = -11; dark.renderOrder = 2; dark.visible = false; scene.add(dark);
   fire = await picture('fire', FLAME, 100, 90, 28.4, { x: 1020, y: 588, scale: .8 }); scene.add(fire);
   for (const [x, y, r, o] of [[395, 92, 110, .5], [812, 92, 110, .5], [1020, 560, 170, .6]]) flames.push([glowAt(x, y, 28.2, r, o, scene), o]);
@@ -145,6 +148,8 @@ export function resize(w, h) {
   reach = Math.max(0, (1180 - wide) / 2); pan = Math.max(-reach, Math.min(reach, pan));
   const cx = 590 + pan; frame = [cx - wide / 2, 410 - h / k / 2, cx + wide / 2, 410 + h / k / 2];
 }
+/** The witch is out there, in front of the moon, on the visit she's just been (js/witches.js). */
+export function passBy(on) { passes = on; if (passer) passer.visible = on; }
 let glide = null;                                         // the room is sliding to the rack by itself: { by, at, done }
 /** Slides the room along until the rack shows, if it doesn't all fit. How long that takes, in ms. */
 export function showRack(calm) {
@@ -268,6 +273,7 @@ function perform(it, calm) {
 
 export function tick(dt, calm) {
   clock += dt;
+  if (passer && passes && !calm) passer.children[0].position.set(Math.sin(clock * .5) * .06, Math.sin(clock * 1.3) * .035, 0);
   if (glide) { const k = Math.min(1, Math.max(0, clock - glide.at)), e = k * k * (3 - 2 * k), g = glide; move(g.by * (e - g.done) / (frame[2] - frame[0])); g.done = e; if (k === 1) glide = null; }
   const t = clock - shown;
   things.forEach(({ o }, i) => { o.rotation.x = -Math.PI / 2 * (1 - spring((t - .1 - Math.min(i, 12) * .06) / .55)); });

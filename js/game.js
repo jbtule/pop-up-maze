@@ -446,7 +446,7 @@ async function enter() {
   const news = me.visit(), ready = news && cottage.dress(me);  // js/dragon.js and js/witches.js
   if (!calm) await during(.8, k => { hill.approach(k, true); gl.domElement.style.opacity = Math.min(1, (1 - k) * 3); });
   await ready;
-  outside(cottage); cottage.open(calm); $('inside').hidden = false; if (!calm) sfx.unfold();
+  cottage.passBy(!!news?.witch && me.witch === 2); outside(cottage); cottage.open(calm); $('inside').hidden = false; if (!calm) sfx.unfold();
   if (news?.egg && me.egg > 1) setTimeout(() => { if (place === cottage) sfx.tapped('crack'); }, 900);
   if (news?.egg && me.egg === 3) born.push('dragon');
   if (news?.witch && me.witch === 2) { born.push('witch'); const slid = cottage.showRack(calm); setTimeout(() => { if (place === cottage) catTalks('rack', LINES.missing[0]); }, 900 + slid); }
