@@ -42,9 +42,9 @@ tower, where they read.
 **One sound engine:** her voice plays on the same Web Audio engine as the effects, because Safari looks after one far
 better than two, and two is how the effects went silent after leaving the game while the voice carried on. Sumgeon found
 this first. If the engine isn't running, a line plays on its own audio element instead, so a clue never goes unread. The
-About page has **Test sound**, which starts a new engine and plays a chime, and a line saying how the sound is doing.
+About page has **Test sound**, which plays a chime after trying to bring sound back a different way on each press, since it isn't known what always works, and a line saying how the sound is doing.
 iOS can also lose track of how loud the game is meant to be, and then mute every new engine while each one says it's running
-(WebKit bug 323104). So each new engine after the first switches the sound to another type and back, which gets through.
+(WebKit bug 323104). So while the game is away it lets go of sound altogether (no engine left open, and the sound's type switched to another), and the first tap back switches the type back before it makes a new engine.
 
 A clue never comes up while she's talking, and no line of hers names a thing, a color or a way.
 

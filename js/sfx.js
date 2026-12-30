@@ -11,8 +11,9 @@ const LATER = 1200;
 function wake() {
   const now = performance.now(), again = fresh && now >= fresh.from;
   if (ctx && ctx.state !== 'closed' && !bad && !again) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return watch(); }
+  const second = again && fresh.left === 1 && !bad;
   if (again) fresh = fresh.left > 1 ? { left: 1, from: now + LATER } : 0;
-  make();
+  make(second);
 }
 /** Whether its clock is moving, a moment after a tap. If not, the next tap makes a new one. */
 function watch() {
@@ -29,23 +30,25 @@ export const engine = () => ctx;
 export function hold(c) { talking.set(c, (talking.get(c) ?? 0) + 1); let on = true; return () => { if (!on) return; on = false; if (talking.get(c) > 1) talking.set(c, talking.get(c) - 1); else talking.delete(c); }; }
 /* 'playback', or iOS mutes it when the phone is on silent. iOS can forget that in the background while Safari still thinks it's
    set, so setting it again does nothing, and every new engine is as silent as the last (WebKit bug 323104). Only a real change
-   gets through, so from the second engine on it's something else for a moment first. */
-let turned = 0;
-function loud() {
+   gets through, so it's something else while the game is away, and 'playback' again before the next engine starts. For one more made
+   while they're here, it's something else for a moment. */
+let turned = 0, low = false, resting = false;
+function loud(again) {
   const s = navigator.audioSession; if (!s) return;       // older Safari
   const on = () => { try { s.type = 'playback'; } catch { /* not allowed */ } };
-  if (!made) return on();
+  if (!made || low || again) { low = false; return on(); }
   try { s.type = 'ambient'; turned++; } catch { /* not allowed */ }
   setTimeout(on, 0);
 }
-function make() {
+/** again: the second one after a break, when the first may have been fine, so nothing's turned over under it. */
+function make(again) {
   const AC = window.AudioContext || window.webkitAudioContext, old = ctx;
   if (!AC) return;
-  loud();
+  loud(again);
   try {
     const c = ctx = new AC(); bad = false; made++;
     c.resume().catch(() => {});
-    c.onstatechange = () => { if (c === ctx && c.state !== 'running' && c.state !== 'closed' && !document.hidden) { bad = true; c.resume().then(() => { if (c === ctx) bad = false; }, () => {}); } };  // a call, or Siri
+    c.onstatechange = () => { if (c === ctx && !resting && c.state !== 'running' && c.state !== 'closed' && !document.hidden) { bad = true; c.resume().then(() => { if (c === ctx) bad = false; }, () => {}); } };  // a call, or Siri
     const kick = c.createBufferSource();                  // a moment of silence: Safari starts its output on it
     kick.buffer = c.createBuffer(1, 1, c.sampleRate); kick.connect(c.destination); kick.start(0);
     out = c.createGain(); out.gain.value = .7; out.connect(c.destination);
@@ -59,7 +62,12 @@ function make() {
 }
 // Not pointerdown: to iOS a finger going down isn't a tap yet, so a sound made then may never start.
 for (const e of ['pointerup', 'click', 'touchend', 'keydown']) addEventListener(e, wake, true);
-const left = () => { if (ctx) fresh = { left: 2, from: 0 }; };
+/* Away, the game lets go of sound altogether: an engine left open over a break can come back silent, and keep the next one silent too. */
+const left = () => {
+  if (!ctx) return;
+  fresh = { left: 2, from: 0 }; if (ctx.state !== 'closed') close(ctx);
+  if (!low && navigator.audioSession) try { navigator.audioSession.type = 'ambient'; low = true; turned++; } catch { /* not allowed */ }
+};
 document.addEventListener('visibilitychange', () => { if (document.hidden) left(); });
 addEventListener('pagehide', left);
 
@@ -70,9 +78,26 @@ export function play(fn) {
   if (ctx.state === 'running') go(); else { const c = ctx, asked = performance.now(); c.resume().then(() => { if (c === ctx && performance.now() - asked < 1000) go(); }, e => { problem = e.message; }); }
 }
 /** For design/sounds/, to see why a device is silent. */
-export const status = () => ({ state: ctx?.state ?? 'not started', clock: ctx?.currentTime ?? 0, played, made, turned, as: navigator.audioSession?.type ?? '', problem });
-/** Starts over. Call it in a tap. */
-export function restart() { make(); }
+export const status = () => ({ way, state: ctx?.state ?? 'not started', clock: ctx?.currentTime ?? 0, played, made, turned, as: navigator.audioSession?.type ?? '', problem });
+/* When it's silent though everything here says it's fine, nobody knows for sure what brings it back. So each press of Test sound tries
+   another way, and the About page says which, to find out from a device it happens on. */
+let way = 0;
+export const WAYS = 4;
+/** Call it in a tap, with a sound to play once it's ready. */
+export function restart(ring) {
+  way = ctx && ctx.state !== 'closed' ? way % WAYS + 1 : 1; const c = ctx;
+  if (way === 1) { make(); setTimeout(ring, 250); }                                  // a new engine
+  if (way === 2) { resting = true; c.suspend().catch(() => {}); setTimeout(() => { resting = false; c.resume().catch(() => {}); setTimeout(ring, 250); }, 300); }  // the same one, stopped and started
+  if (way === 3) { left(); fresh = 0; setTimeout(() => { make(); setTimeout(ring, 300); }, 600); }   // everything let go of first, as after a break
+  if (way === 4) { const a = new Audio(beep()); a.play().catch(e => { problem = e.message; }); }     // no engine at all: a plain recording
+}
+/** Two notes, as a recording. */
+function beep() {
+  const rate = 8000, n = rate * .7, b = new Uint8Array(44 + n), v = new DataView(b.buffer), put = (at, s) => { for (let i = 0; i < s.length; i++) b[at + i] = s.charCodeAt(i); };
+  put(0, 'RIFF'); v.setUint32(4, 36 + n, true); put(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); put(36, 'data'); v.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) { const t = i / rate, k = t % .35; b[44 + i] = 128 + 70 * Math.sin(2 * Math.PI * (t < .35 ? 523 : 784) * t) * Math.min(1, k * 100) * Math.max(0, 1 - k / .35); }
+  let s = ''; for (const x of b) s += String.fromCharCode(x); return 'data:audio/wav;base64,' + btoa(s);
+}
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 /** A tone that glides from f1 to f2 over dur seconds. */
 export function tone(type, f1, f2, t, dur, level) {

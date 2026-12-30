@@ -92,7 +92,7 @@ SOUNDS['Wind on the hill (tap again to stop)'] = [['A: soft gusts', stay('wind')
 SOUNDS['Fire in the cottage (tap again to stop)'] = [['A: crackles, with little rests', stay('fire')], ['B: crackling all the time, over a low roar', stay('lively')]];
 const list = document.getElementById('list'), says = document.getElementById('status');
 setInterval(() => { const s = sfx.status(); says.textContent = `Sound: ${s.state}, clock ${s.clock.toFixed(1)}, played ${s.played}, started ${s.made}${s.problem ? ', ' + s.problem : ''}`; }, 250);
-document.getElementById('again').onclick = () => { sfx.restart(); setTimeout(sfx.right, 200); };
+document.getElementById('again').onclick = () => { sfx.restart(sfx.right); };
 for (const [name, takes] of Object.entries(SOUNDS)) {
   const a = document.createElement('article'), p = document.createElement('p'), row = document.createElement('div');
   p.className = 'clue'; p.textContent = name; a.append(p, row); list.append(a);
