@@ -5,7 +5,10 @@ import { IN, R, STEPS, glow, heightAt, onWall } from './climb.js';
 
 const PI = Math.PI;
 export const plain = (color, o) => mat({ color, side: T.DoubleSide, ...o }), bright = color => new T.MeshBasicMaterial({ color });
-export const gold = plain('#f0b63c'), purple = plain('#7b4fc0'), night = bright('#262a63'), sky = bright('#ffe9a6'), hot = bright('#ffe58a');
+export const gold = plain('#f0b63c'), purple = plain('#7b4fc0'), night = bright('#262a63'), moon = bright('#ffe9a6'), sky = bright('#ffe9a6'), hot = bright('#ffe58a');
+
+/** What's outside the windows: night, or day with the sun where the moon was, and no stars. */
+export function daylight(on) { night.color.set(on ? '#8ccdf4' : '#262a63'); moon.color.set(on ? '#ffd84d' : '#ffe9a6'); sky.visible = !on; }
 
 export function drawn(w, h, draw, across = 1, up = 1) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -55,7 +58,7 @@ export const star = (r, d = .06) => { const s = new T.Shape(); for (let i = 0; i
 export function pane(to, x, y, z, shape, w, h, frame, glass = night) {
   const o = new T.Group(); o.position.set(x, y, z); to.add(o);
   mesh(cut(shape(w + .4, h + .4), .14), frame, o, 0, -.2, 0); mesh(cut(shape(w, h), .05), glass, o, 0, 0, .12).castShadow = false;
-  if (glass === night) for (const [a, b, r] of [[.13, .62, .17], [-.24, .5, .04], [-.1, .3, .035], [.25, .36, .045]]) mesh(new T.CircleGeometry(r * w / 1.2, 16), sky, o, a * w, b * h, .18).castShadow = false;
+  if (glass === night) for (const [a, b, r] of [[.13, .62, .17], [-.24, .5, .04], [-.1, .3, .035], [.25, .36, .045]]) mesh(new T.CircleGeometry(r * w / 1.2, 16), r > .1 ? moon : sky, o, a * w, b * h, .18).castShadow = false;
   return o;
 }
 

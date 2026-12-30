@@ -199,6 +199,11 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
   brings the day, the bed brings the dark, the moon makes everything float, turning on a lamp starts a short dance party with colored lights, the bell makes everything hop. Some set off others: the jug
   makes every plant grow, the fan blows out the candles and pushes the bubbles. It all goes back where it was. With reduced motion there
   are only the sounds, and lights still go on and off.
+- **The clock brings the day, for one maze (a secret).** Once it's tapped, the window stays bright, the hill is in daylight, the title says
+  Sunlit Maze, and so is the next maze, through any traps, until its center. Then it's night again. A maze they're already in stays as it
+  is. By day there's a paper sun where the moon hangs, clouds for some of the stars, and the lanterns are out (`js/daytime.js`). Everything
+  that differs is in one place for each scene: `daylight` in `js/paper.js` and in `js/hill.js`. The clues, paths and map are the same. It's day in the
+  tower's windows too, on the stairs and behind her. `?day` starts there, for testing.
 - **The dragon egg hatches (a secret)** (`js/dragon.js`). In its nest it's the biggest egg, and whole the first time they see
   it. On the first visit after they've finished another maze it's cracked, and on the first after one more, it's hatched and
   empty. As they go out, a small paper dragon comes down on a string, far off over the back of the labyrinth, and it hangs there for good. It swings

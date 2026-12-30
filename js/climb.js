@@ -7,6 +7,7 @@ import { halo } from './halo.js';
 import { spring } from './diorama.js';
 import { facing, onward, stand } from './admire.js';
 import { STAIRS } from './stairs.js';
+export { daylight } from './stairkit.js';
 
 const PI = Math.PI;
 /** The well: how far out its wall and the steps' open edge are, and how high the wall goes. */

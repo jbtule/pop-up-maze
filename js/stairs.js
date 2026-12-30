@@ -13,7 +13,7 @@ import { IN, R, TALL, glow, heightAt, onWall } from './climb.js';
 import { CATS } from './cat.js';
 import { NEST } from './painting.js';
 import { THREE } from './witches.js';
-import { arched, beams, behind, beside, bright, cut, drawn, edge, framed, gifts, gold, handrail, hang, hot, lancet, night, ogee, pane, papers, plain, planks, portrait, round, sky, star, star2, stones, stripes, tiles, timber } from './stairkit.js';
+import { arched, beams, behind, beside, bright, cut, drawn, edge, framed, gifts, gold, handrail, hang, hot, lancet, moon, night, ogee, pane, papers, plain, planks, portrait, round, sky, star, star2, stones, stripes, tiles, timber } from './stairkit.js';
 
 const PI = Math.PI, arch = (w, h, d) => cut(arched(w, h), d);
 
@@ -49,7 +49,7 @@ function keep() {
         const f = new T.Group(); f.position.set(0, .6, .43); o.add(f); mesh(new T.ConeGeometry(.17, .6, 7), flame, f, 0, .26, 0).castShadow = false; mesh(new T.ConeGeometry(.09, .36, 7), hot, f, 0, .17, .07).castShadow = false; glow(o, 0, .8, .8, 2.6, .55); flames.push(f);
       }, windowAt = (a, y) => {
         const o = onWall(new T.Group(), a, y, .04); g.add(o); mesh(arch(1.75, 2.45, .16), cream, o, 0, -.16, -.06); mesh(arch(1.35, 2.05, .04), night, o, 0, 0, .1);
-        for (const [x, v, r] of [[-.35, 1.35, .05], [.1, .6, .04], [.42, .95, .05], [-.2, .35, .035]]) mesh(new T.CircleGeometry(r, 8), sky, o, x, v, .15); mesh(new T.CircleGeometry(.24, 20), sky, o, .22, 1.45, .15);
+        for (const [x, v, r] of [[-.35, 1.35, .05], [.1, .6, .04], [.42, .95, .05], [-.2, .35, .035]]) mesh(new T.CircleGeometry(r, 8), sky, o, x, v, .15); mesh(new T.CircleGeometry(.24, 20), moon, o, .22, 1.45, .15);
         for (const x of [-.34, 0, .34]) mesh(new T.CylinderGeometry(.035, .035, 1.95, 6), iron, o, x, .98, .2); mesh(new T.BoxGeometry(1.95, .16, .34), cream, o, 0, -.12, .1);
       }, sir = (a, y) => {                                 // the cat who may come to the cottage one day (js/cat.js)
         const o = onWall(new T.Group(), a, y, .02); g.add(o); portrait(o, CATS.sir.svg, CATS.sir.w, CATS.sir.h, 'Sir Beninard');

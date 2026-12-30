@@ -61,6 +61,7 @@ const STANDING = on(`<g stroke="${edge}" stroke-width="3" stroke-linejoin="round
 export const scene = new T.Scene(), cam = new T.Camera();
 backdrop(scene, ['#241f4d', '#2d2759', '#241f4d']);
 scene.add(new T.HemisphereLight('#ffffff', '#9a88b0', 1.7)); { const l = new T.DirectionalLight('#fff0cf', 1.5); l.position.set(3, 6, 8); scene.add(l); }
+let sunny = false, sun = 0;                              // whether it's day outside, and how much of it is in the window yet
 let clock = 0, shown = -9, frame = ROOM, pan = 0, reach = 0, things = [], here = new T.Group(), flames = [], disco = [], fire = null, day = null, dark = null, passer = null, glints = [], fresh = false;
 scene.add(here);
 const ready = (async () => {
@@ -175,7 +176,7 @@ export async function dress({ home, gifts, stickers, level, look, egg, witch }) 
 }
 /** They've looked at their new stickers, so the book stops sparkling. */
 export function looked() { fresh = false; }
-export function open(calm) { SPELL.lamp = -99; shown = calm ? -9 : clock; }
+export function open(calm) { SPELL.lamp = -99; sun = +sunny; shown = calm ? -9 : clock; }
 
 export function resize(w, h) {
   if (w >= h * .95) { frame = frameOf(ROOM, w, h); reach = 0; return; }
@@ -265,6 +266,8 @@ const sprout = it => later(TRICKS.plant[0] * .4, () => bits.sparks(it.x, CLOUDS 
 /* What changes the whole room for a while: the clock brings the day and takes it away again, the bed brings the dark,
    the moon makes everything float, and a lamp starts a dance party. When each began. */
 const SPELL = { clock: -99, bed: -99, moon: -99, lamp: -99 }, LASTS = { clock: 6, bed: 5, moon: 5, lamp: PARTY.beats * PARTY.beat };
+/** Whether it's day outside. If it is, the window stays bright once the clock has brought it. */
+export const daylight = on => { sunny = on; };
 /** How strong it is now, from 0 to 1. */
 const spell = what => { const k = (clock - SPELL[what]) / LASTS[what]; return k > 0 && k < 1 ? Math.min(1, k * 5, (1 - k) * 5) : 0; };
 /** A spot in its picture, as one in the room. */
@@ -325,10 +328,10 @@ export function tick(dt, calm) {
   clock += dt;
   if (passer && passes && !calm) passer.children[0].position.set(Math.sin(clock * .5) * .06, Math.sin(clock * 1.3) * .035, 0);
   if (glide) { const k = Math.min(1, Math.max(0, clock - glide.at)), e = k * k * (3 - 2 * k), g = glide; move(g.by * (e - g.done) / (frame[2] - frame[0])); g.done = e; if (k === 1) glide = null; }
-  const t = clock - shown;
+  const t = clock - shown; if (sunny && spell('clock') === 1) sun = 1; const bright = Math.max(sun, spell('clock'));
   things.forEach(({ o }, i) => { o.rotation.x = -Math.PI / 2 * (1 - spring((t - .1 - Math.min(i, 12) * .06) / .55)); });
-  flames.forEach(([f, o], i) => { f.material.opacity = (calm ? o : o + Math.sin(clock * 2.3 + i * 2) * .06) * (1 - spell('clock') * .7); f.renderOrder = spell('bed') ? 2.4 : -28.2; });
-  if (day) { const a = spell('clock'); day.visible = a > 0; day.children[0].material.opacity = a; const b = spell('bed'); const c = spell('lamp'); dark.visible = b + c > 0; dark.material.opacity = Math.max(b * .66, c * .62);
+  flames.forEach(([f, o], i) => { f.material.opacity = (calm ? o : o + Math.sin(clock * 2.3 + i * 2) * .06) * (1 - bright * .7); f.renderOrder = spell('bed') ? 2.4 : -28.2; });
+  if (day) { const a = bright; day.visible = a > 0; day.children[0].material.opacity = a; const b = spell('bed'); const c = spell('lamp'); dark.visible = b + c > 0; dark.material.opacity = Math.max(b * .66, c * .62);
     disco.forEach((s, i) => { s.visible = c > 0; if (!c) return; const q = calm ? 0 : clock, y = 420 + Math.sin(q * 1.05 + i * 2.4) * 310; s.material.opacity = c * .6; s.position.copy(place(590 + Math.sin(q * .8 + i * 1.9) * 540, y, 14)); s.scale.setScalar((250 + (i % 3) * 50) * 14 / F); }); }
   if (fire && !calm) fire.children[0].scale.set(1 + Math.sin(clock * 7) * .05, 1 + Math.sin(clock * 9.3) * .08 + Math.sin(clock * 5.1) * .06, 1);
   glints.forEach((g, i) => { g.visible = fresh && t > .8; g.scale.setScalar(calm ? 1 : .55 + .45 * Math.sin(clock * 2.6 + i * 2.1)); });  // a new sticker in the book

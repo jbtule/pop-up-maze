@@ -112,6 +112,10 @@ export function openProgress(own) {
     get look() { return lookNow(); },
     get home() { return home; },
     get run() { return run; },
+    /** Whether it's day: in this maze, or in the next one if they aren't in one. */
+    get day() { return run ? !!run.day : own.get('day') === true; },
+    /** The clock was tapped at home: the next maze is a sunlit one, until its center. The one they're in stays as it is. */
+    dawn() { own.set('day', true); },
     get gifts() { return gifts; },
     /** The mazes they've finished, oldest first. */
     get maps() { return maps; },
@@ -136,7 +140,7 @@ export function openProgress(own) {
       return run.won;
     },
     /** A new maze, from its entrance. */
-    start(maze) { run = { v: RUN, maze, k: 0, y: 0, went: [], got: [], clue: null, spent: [], wrong: [], stuck: false }; save(); },
+    start(maze) { run = { v: RUN, maze, k: 0, y: 0, went: [], got: [], clue: null, spent: [], wrong: [], stuck: false, ...(own.get('day') === true && { day: true }) }; save(); },
     /** The treasure they've found in this maze and still have: [{ name, room }]. */
     get bag() { return bagOf(run); },
     /** The clue for the room they're coming to. It's saved before they see it, so coming back can't get them another. */
@@ -204,6 +208,7 @@ export function openProgress(own) {
       if (witch === 1) own.set('calls', true);
       traps = 0; own.set('traps', traps);
       if (harder && this.canGoOn) setLevel(level + 1);
+      if (run.day) own.clear('day');
       over(run);
     },
   };

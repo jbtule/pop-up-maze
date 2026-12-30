@@ -23,20 +23,20 @@ const spot = i => (tall ? [398, 850 + i * 178] : [290 + i * 300, 656]);
     it for what she asks next. */
 const at = i => { const n = gifts.length === 3 ? i : i + (3 - gifts.length) / 2; return spot(tall && taken === i ? n * (1 - slid()) : n); };
 const slid = () => { const k = still ? 1 : Math.min(1, (clock - takenAt) / .5); return k * k * (3 - 2 * k); };
-/* Her room, one for each level. It's put up the first time it's needed, and what isn't hers changes with it. */
+/* Her room, one for each level, by night or by day. It's put up the first time it's needed, and what isn't hers changes with it. */
 const rooms = [];
-async function furnish(level) {
+async function furnish(level, day) {
   const g = new T.Group(), r = ROOMS[level - 1], c = r ?? { floor: '#7a5038', seam: '#5a3826', beam: '#5b3b2a', shelf: '#5b3b2a', under: '#8a5f40' }, edge = '#e6d3bd';
   const hung = [], bench = new T.Group(), rows = new T.Group(), stand = async (name, art, { w, h }, d, x, y) => { const p = await picture(name + level, art, w, h, d, { x, y }); g.add(p); return p; };
   g.add(plank(-1500, 610, 2700, 3000, 32, c.floor, c.floor), plank(-1500, 13, 2700, 47, 28, c.beam, edge));
   for (const y of [652, 706, 770, 850, 950]) g.add(plank(-1500, y, 2700, y + 2, 31.9, c.seam, c.seam));
   if (r) {
     for (let i = -2; i < 4; i++) await stand('wall', r.wall, TILE, 31.5, i * 600 + 300, 612);
-    await stand('pane', r.window, PANE, 30, 591, 600);
+    await stand(day ? 'pane day' : 'pane', r.window(day), PANE, 30, 591, 600);
     await stand('side', r.side, SIDE, 28.5, 140, 612);
     (await stand('side', r.side, SIDE, 28.5, 1040, 612)).scale.x = -1;
     const t = await picture('table' + level, r.table, TABLE.w, TABLE.h, 22, { x: 590, y: 826 }); bench.add(t);
-  } else { g.add(await card('window', 30), await card('posts', 28.5)); bench.add(await card('table', 22)); }
+  } else { g.add(await card(day ? 'window-day' : 'window', 30), await card('posts', 28.5)); bench.add(await card('table', 22)); }
   for (const x of [190, 990]) {
     glowAt(x, 190, 28, 150, .7, g);
     const h = new T.Group(), l = r ? await picture('lamp' + level, r.lamp, LAMP.w, LAMP.h, 27.5, { x, y: 242 }) : await card('lantern', 27.5, { x, y: 242 }), s = new T.Mesh(new T.PlaneGeometry(4 * 27.5 / F, 100 * 27.5 / F).translate(0, -50 * 27.5 / F, 0), flat({ color: '#f7eff5' }));
@@ -55,10 +55,10 @@ export const ready = (async () => {
 })();
 
 /** Gets the room ready ahead of time. */
-export const prepare = level => (rooms[level] ??= furnish(level));
+export const prepare = (level, day) => (rooms[level + (day ? ' day' : '')] ??= furnish(level, day));
 /** Puts out the gifts, in the room at the top of the level's tower. n: how many. */
-export async function open(n, calm, level) {
-  const [r] = await Promise.all([prepare(level), ready]);
+export async function open(n, calm, level, day) {
+  const [r] = await Promise.all([prepare(level, day), ready]);
   if (room) room.g.visible = false;
   room = r; room.g.visible = true; shelves();
   for (const g of gifts) scene.remove(g);
