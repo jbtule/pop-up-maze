@@ -145,8 +145,16 @@ export function resize(w, h) {
   reach = Math.max(0, (1180 - wide) / 2); pan = Math.max(-reach, Math.min(reach, pan));
   const cx = 590 + pan; frame = [cx - wide / 2, 410 - h / k / 2, cx + wide / 2, 410 + h / k / 2];
 }
+let glide = null;                                         // the room is sliding to the rack by itself: { by, at, done }
+/** Slides the room along until the rack shows, if it doesn't all fit. How long that takes, in ms. */
+export function showRack(calm) {
+  const to = Math.min(reach, STAND.wand[0] - 590), by = pan - to; if (Math.abs(by) < 1) return 0;
+  if (calm) { slide(by / (frame[2] - frame[0])); return 0; }
+  glide = { by, at: clock + .7, done: 0 }; return 1300;
+}
 /** Slides the room along, by a part of the screen's width. */
-export function slide(by) { const was = pan; pan = Math.max(-reach, Math.min(reach, pan - by * (frame[2] - frame[0]))); frame[0] += pan - was; frame[2] += pan - was; }
+export function slide(by) { glide = null; move(by); }
+function move(by) { const was = pan; pan = Math.max(-reach, Math.min(reach, pan - by * (frame[2] - frame[0]))); frame[0] += pan - was; frame[2] += pan - was; }
 
 /* ---- moving things and tapping them ---- */
 const HANGS = ['kite', 'clock', 'bell', 'star', 'moon', 'flag', 'fan'], TABLES = ['table', 'desk'];                  // these can hang on the wall; anything else drops to the floor
@@ -216,8 +224,11 @@ const spotOn = it => (x, y) => [it.x + (x - it.t.w / 2) * it.size, it.y + (y - i
 let talking = null;
 /** Which cat is saying something, or null. */
 export function chat(who) { talking = who; }
-/** Just over that cat's head, as a part of the screen's width and height. */
-export function overCat(who) { const [x, y, s] = SEAT[who]; return [(x - frame[0]) / (frame[2] - frame[0]), (y - CATS[who].h * s * .93 - frame[1]) / (frame[3] - frame[1])]; }
+/** Just over that cat's head, or the first wand's spot on the rack ('rack'), as a part of the screen's width and height. */
+export function over(who) {
+  const [x, y, s] = SEAT[who] ?? STAND.wand, rack = !SEAT[who], [left, top] = rack ? [(SPOTS.rack[0][0] - 105) * s, 176 * s] : [0, CATS[who].h * s * .93];
+  return [(x + left - frame[0]) / (frame[2] - frame[0]), (y - top - frame[1]) / (frame[3] - frame[1])];
+}
 let soon = [];
 const later = (secs, f) => { const list = things; soon.push([clock + secs, () => { if (list === things) f(); }]); };
 
@@ -257,6 +268,7 @@ function perform(it, calm) {
 
 export function tick(dt, calm) {
   clock += dt;
+  if (glide) { const k = Math.min(1, Math.max(0, clock - glide.at)), e = k * k * (3 - 2 * k), g = glide; move(g.by * (e - g.done) / (frame[2] - frame[0])); g.done = e; if (k === 1) glide = null; }
   const t = clock - shown;
   things.forEach(({ o }, i) => { o.rotation.x = -Math.PI / 2 * (1 - spring((t - .1 - Math.min(i, 12) * .06) / .55)); });
   flames.forEach(([f, o], i) => { f.material.opacity = (calm ? o : o + Math.sin(clock * 2.3 + i * 2) * .06) * (1 - spell('clock') * .7); f.renderOrder = spell('bed') ? 2.4 : -28.2; });

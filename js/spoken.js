@@ -31,6 +31,8 @@ export const LINES = {
   gift: ['You found me! Pick a gift.', 'You found me! These are for you. Pick one!'],
   cottage: ['Look! I made you a home.'],
   taken: ["It's all yours!", 'Good pick!', 'I made it just for you!'],
+  // the first time they see the umbrella on the rack (js/witches.js), in a bubble over it. It doesn't say what's gone: a clue may be waiting
+  missing: ['Wait! Something is missing from the rack. Whose umbrella is that?'],
   harder: ['Do you want to try a harder maze next?'],
   // instead of that, when they gave up a treasure on the way
   held: ['Get here without giving a treasure, and you can try a harder maze!'],

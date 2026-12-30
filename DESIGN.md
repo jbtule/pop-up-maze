@@ -201,9 +201,9 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
   maze's sky as well, always in the same place whichever path is right, and doesn't take taps there. Nothing tells them any of this. The egg still counts as theirs.
 - **The witch comes for her wand (a secret)** (`js/witches.js`). Each wand is somebody's: a painting beside the onion tower's stairs has the
   enchantress with the star wand, a witch in black with the black one, and a witch in purple with the magic one. Once all three are on
-  their rack and they've seen them there, the first visit after another maze finds an umbrella where the black wand was. As they go out,
+  their rack and they've seen them there, the first visit after another maze finds an umbrella where the black wand was. The enchantress asks about it once, in a bubble over the rack, without saying what's gone, since a clue may be waiting. As they go out,
   the witch in black comes down on a string, far off on the other side of the moon from the dragon, and stays for good, in the
-  maze's sky as well. She has her wand. Tapped, she swings and laughs. Nothing tells them any of this. The black wand still counts as theirs, and is still in the pile of wands.
+  maze's sky as well. She has her wand. Tapped, she swings and laughs. The black wand still counts as theirs, and is still in the pile of wands.
 - **A cat, Sir Beninard, comes to stay (a secret)** (`js/cat.js`). His portrait hangs beside the stone keep's stairs, with his name. Once all three fish are in its bowl, a cat is sitting beside it. Tapped, it talks, in a
   serious British voice (Kokoro's `bm_lewis`, picked by ear), in a bubble whose words light up as it says them, and it only ever talks about fish. It
   never eats them, since treasure is never taken away. It says all its lines before any comes round again. A maze may be waiting with its clue
