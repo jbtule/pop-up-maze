@@ -77,6 +77,7 @@ export function framed(to, svg, w, h, wide, high) {
   const i = new Image(), ready = new Promise(done => { i.onload = () => { g.drawImage(i, 0, 0, c.width, c.height); done(g); t.needsUpdate = true; }; });
   i.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${c.width}" height="${c.height}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${svg}</svg>`);
   mesh(new T.BoxGeometry(wide + .36, high + .38, .14), gold, to, 0, high / 2 + .09, .07); mesh(new T.BoxGeometry(wide + .14, high + .16, .08), plain('#6b4326'), to, 0, high / 2 + .09, .13); mesh(new T.PlaneGeometry(wide, high), mat({ map: t }), to, 0, high / 2 + .09, .18).castShadow = false;
+  to.userData.picture = { wide: wide + .36, high: high + .38, y: high / 2 + .09 };   // they stop to look at it (js/climb.js)
   return { ready, width: c.width, height: c.height };
 }
 /** Someone's portrait, with their name on it. */
