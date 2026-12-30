@@ -11,9 +11,10 @@ const LATER = 1200;
 function wake() {
   const now = performance.now(), again = fresh && now >= fresh.from;
   if (ctx && ctx.state !== 'closed' && !bad && !again) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return watch(); }
-  const second = again && fresh.left === 1 && !bad;
+  const fine = again && !bad;
   if (again) fresh = fresh.left > 1 ? { left: 1, from: now + LATER } : 0;
-  make(second);
+  if (again && ctx && ctx.state !== 'closed') close(ctx);   // gone before the next one starts, unless she's talking on it
+  make(fine);
 }
 /** Whether its clock is moving, a moment after a tap. If not, the next tap makes a new one. */
 function watch() {
@@ -40,13 +41,13 @@ function loud(again) {
   try { s.type = 'ambient'; turned++; } catch { /* not allowed */ }
   setTimeout(on, 0);
 }
-/** again: the second one after a break, when the first may have been fine, so nothing's turned over under it. */
+/** again: one after a break, when sound may be fine already, so nothing's turned over under it. */
 function make(again, rate) {
   const AC = window.AudioContext || window.webkitAudioContext, old = ctx;
   if (!AC) return;
   loud(again);
   try {
-    const c = ctx = rate ? new AC({ sampleRate: rate }) : new AC(); bad = false; made++;
+    resting = false; const c = ctx = rate ? new AC({ sampleRate: rate }) : new AC(); bad = false; made++;
     c.resume().catch(() => {});
     c.onstatechange = () => { if (c === ctx && !resting && c.state !== 'running' && c.state !== 'closed' && !document.hidden) { bad = true; c.resume().then(() => { if (c === ctx) bad = false; }, () => {}); } };  // a call, or Siri
     const kick = c.createBufferSource();                  // a moment of silence: Safari starts its output on it
@@ -62,18 +63,22 @@ function make(again, rate) {
 }
 // Not pointerdown: to iOS a finger going down isn't a tap yet, so a sound made then may never start.
 for (const e of ['pointerup', 'click', 'touchend', 'keydown']) addEventListener(e, wake, true);
-/* Away, the game lets go of sound altogether: an engine left open over a break can come back silent, and keep the next one silent too. */
+/* Away, the engine is paused. Back, it's set loud and goes on, so nobody has to tap to hear the wind, if iOS allows it. The first tap still
+   makes a new one, since one that's been through a break can be silent. */
 const left = () => {
   if (!ctx) return;
-  fresh = { left: 2, from: 0 }; if (ctx.state !== 'closed') close(ctx);
+  fresh = { left: 2, from: 0 }; if (ctx.state !== 'closed') { resting = true; ctx.suspend().catch(() => {}); }
   if (!low && navigator.audioSession) try { navigator.audioSession.type = 'ambient'; low = true; turned++; } catch { /* not allowed */ }
 };
-document.addEventListener('visibilitychange', () => { if (document.hidden) left(); });
-addEventListener('pagehide', left);
+const back = () => { if (!resting || !ctx || document.hidden) return; loud(true); resting = false; if (ctx.state !== 'closed') ctx.resume().catch(() => {}); };
+/** Lets go of sound altogether. */
+const letGo = () => { const c = ctx; left(); fresh = 0; if (c.state !== 'closed') close(c); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) left(); else back(); });
+addEventListener('pagehide', left); addEventListener('pageshow', back);
 
 /** Plays fn(t), where t is when it starts. Does nothing until a tap has let sound start. */
 export function play(fn) {
-  if (!ctx) return;
+  if (!ctx || document.hidden) return;
   const go = () => { fn(ctx.currentTime + .02); played++; };
   if (ctx.state === 'running') go(); else { const c = ctx, asked = performance.now(); c.resume().then(() => { if (c === ctx && performance.now() - asked < 1000) go(); }, e => { problem = e.message; }); }
 }
@@ -90,9 +95,9 @@ export function restart(ring) {
   if (!c || c.state === 'closed') { make(); setTimeout(ring, 250); return; }
   way = way % WAYS + 1;
   if (way === 1) { resting = true; c.suspend().catch(() => {}); setTimeout(() => { resting = false; c.resume().catch(() => {}); setTimeout(ring, 250); }, 300); }  // the same one, stopped and started
-  if (way === 2) { left(); fresh = 0; setTimeout(() => { make(); setTimeout(ring, 300); }, 600); }   // everything let go of first, as after a break
+  if (way === 2) { letGo(); setTimeout(() => { make(); setTimeout(ring, 300); }, 600); }   // everything let go of first, as after a break
   if (way === 3) {                                       // the same, and iOS made to set its sound up differently: as for a call, and at another rate
-    left(); fresh = 0; as('play-and-record');
+    letGo(); as('play-and-record');
     setTimeout(() => { make(false, c.sampleRate === 48000 ? 44100 : 48000); setTimeout(ring, 300); }, 600);
   }
   if (way === 4) { const a = new Audio(beep()); a.play().catch(e => { problem = e.message; }); }     // no engine at all: a plain recording
