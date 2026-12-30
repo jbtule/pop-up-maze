@@ -10,6 +10,15 @@ export function leanOf(beta, gamma, turned = 0) {
   const right = x * Math.cos(a) - y * Math.sin(a), up = x * Math.sin(a) + y * Math.cos(a);
   return Math.max(-MOST, Math.min(MOST, Math.atan2(right, Math.max(.5, -up))));
 }
+/** How far the page is turned on the device, in the sensors' terms: 0 upright, 90 with the top at the left. says:
+    window.orientation, which counts from upright like the sensors do. angle: screen.orientation's, only for where there's no
+    other: an iPad counts it from its side, and an iPhone the other way round. A game just opened on an iPhone or iPad held
+    sideways can be told 0 (WebKit bug 315120), so there, on a wide page, the side that's down decides. */
+export function turnedOf({ says, angle = 0, apple = false, wide = false, beta = 0, gamma = 0 }) {
+  if (says === undefined) return angle;
+  const b = beta * RAD, x = Math.cos(b) * Math.sin(gamma * RAD);
+  return apple && wide && says % 180 === 0 && Math.abs(x) > Math.abs(Math.sin(b)) ? (x < 0 ? 90 : -90) : says;
+}
 /** How the ith thing on a string swings, so they don't all move as one: how quickly, how far it follows the lean, and how
     soon it settles. Neighbors come out far apart. */
 export function ownSwing(i) {
@@ -18,10 +27,14 @@ export function ownSwing(i) {
 }
 /** The lean now, or 0 if it isn't known. */
 export const leaning = () => lean;
+function tilted({ beta, gamma }) {
+  if (beta === null || gamma === null) return;
+  lean = leanOf(beta, gamma, turnedOf({ says: globalThis.orientation, angle: screen.orientation?.angle, apple: asks, wide: innerWidth > innerHeight, beta, gamma }));
+}
 function listen() {
   if (on) return;
   on = true;
-  addEventListener('deviceorientation', e => { if (e.beta !== null && e.gamma !== null) lean = leanOf(e.beta, e.gamma, screen.orientation?.angle ?? globalThis.orientation ?? 0); });
+  addEventListener('deviceorientation', tilted);
 }
 const asks = typeof E?.requestPermission === 'function';
 if (E && !asks) listen();
