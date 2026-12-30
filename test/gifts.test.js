@@ -109,10 +109,11 @@ test('a place is only offered for a kind they have found, and the kind they have
   }
 });
 
-test('a pile has everything they found, with one hatched egg and one umbrella once those have happened', () => {
+test('a pile has everything they found, with one hatched egg, one umbrella and one toy mouse once those have happened', () => {
   const home = ['dragon egg', 'red egg', 'dragon egg', 'black wand', 'star wand', 'magic wand'], pile = (kind, egg, witch, of = home) => pileOf({ home: of, egg, witch }, kind).map(x => `${x.n} ${x.name}`);
   assert.deepEqual(pile('egg', 2, 1), ['1 red egg', '2 dragon egg']); assert.deepEqual(pile('egg', 3, 2), ['1 red egg', '1 dragon egg', '1 hatched egg']);
   assert.deepEqual(pile('egg', 3, 0, ['dragon egg']), ['1 hatched egg']);
   assert.deepEqual(pile('wand', 3, 1), ['1 black wand', '1 star wand', '1 magic wand']); assert.deepEqual(pile('wand', 3, 2), ['1 black wand', '1 star wand', '1 magic wand', '1 umbrella']);
   assert.deepEqual(pile('gem', 3, 2, ['red gem']), ['1 red gem']);
+  assert.deepEqual(pile('crown', 0, 0, ['lost crown', 'gold crown', 'lost crown']), ['1 gold crown', '1 lost crown', '1 toy mouse']); assert.deepEqual(pile('crown', 0, 0, ['lost crown']), ['1 toy mouse']); assert.deepEqual(pile('crown', 0, 0, ['star crown']), ['1 star crown']);
 });

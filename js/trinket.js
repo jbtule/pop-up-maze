@@ -36,6 +36,35 @@ export function trinket(name) {
   return g;
 }
 
+/** Shapes put together as one, so a lot of little pieces is one thing to draw. */
+function sewn(list) {
+  const at = [], up = [];
+  for (const q of list) { const geo = q.toNonIndexed(); at.push(...geo.attributes.position.array); up.push(...geo.attributes.normal.array); }
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(at, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(up, 3)); return geo;
+}
+const PATCHES = ['#e8557a', '#ffd23f', '#3fa7e0', '#5fbd6a', '#f28a34', '#9a62dc'];
+/** A cat's toy mouse, sewn from patches, with a string for a tail: it's where the lost crown was, once Princess Bagel is wearing that (js/cat.js). */
+export function toyMouse() {
+  const g = new T.Group(), m = c => new T.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: .35, side: T.DoubleSide }), ink = m('#1c2036');
+  const ball = (r, c, x, y, z, sx = 1, sy = 1, sz = 1) => mesh(new T.SphereGeometry(r, 18, 12), c, g, x, y, z).scale.set(sx, sy, sz);
+  // a ball of patches, across by along, with stitches over the seams. It's made standing up, and laid down nose first.
+  const patched = (r, across, along, first, x, y, sx, sy, sz) => {
+    const some = PATCHES.map(() => []), stitches = [], wide = Math.PI * 2 / across, long = Math.PI / along, spot = (a, b, k) => new T.Vector3(Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)).multiplyScalar(r * k);
+    const stitch = (a, b, da, db) => { const p = spot(a - da, b - db, 1.012), q = spot(a + da, b + db, 1.012); stitches.push(new T.CylinderGeometry(.011, .011, p.distanceTo(q), 4).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), q.clone().sub(p).normalize())).translate(...p.add(q).multiplyScalar(.5).toArray())); };
+    for (let i = 0; i < across; i++) for (let j = 0; j < along; j++) {
+      some[(first + i * 2 + j * 3 + (i * j) % 2) % PATCHES.length].push(new T.SphereGeometry(r, 6, 5, i * wide, wide, j * long, long));
+      for (let k = 0; k < 3; k++) { const b = (j + (k + .5) / 3) * long; if (Math.sin(b) > .35) stitch(i * wide, b, .085 / Math.sin(b), 0); if (j) stitch((i + (k + .5) / 3) * wide, j * long, 0, .085); }
+    }
+    const o = new T.Group(), n = new T.Group(); o.position.set(x, y, 0); o.scale.set(sx, sy, sz); n.rotation.z = Math.PI / 2; o.add(n); g.add(o);
+    some.forEach((l, i) => l.length && mesh(sewn(l), m(PATCHES[i]), n, 0, 0, 0)); mesh(sewn(stitches), m('#fff8e6'), n, 0, 0, 0);
+  };
+  patched(.36, 6, 4, 0, .06, -.12, 1.15, .78, .7); ball(.22, m(PATCHES[2]), -.28, -.15, 0, 1.15, .85, .9); ball(.06, m('#f29ab4'), -.55, -.17, 0);
+  for (const z of [-1, 1]) { ball(.17, m(PATCHES[z > 0 ? 1 : 4]), -.12 + z * .05, .2, z * .13, 1, 1.05, .35); ball(.115, m('#f7a9c0'), -.13 + z * .05, .2, z * .13 + .045, 1, 1.05, .3); ball(.045, ink, -.36, -.06, z * .16); }
+  mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[.42, -.2], [.62, -.3], [.76, -.1], [.66, .12], [.82, .3]].map(p => new T.Vector3(...p, 0))), 24, .035, 7), m(PATCHES[5]), g, 0, 0, 0);
+  ball(.07, m(COLOR.gold), -.15, -.35, .1);
+  g.scale.setScalar(1.05); return g;
+}
+
 /** The same thing in ink, drawn around 0, 0 in map units. */
 export function inkTrinket(g, name) {
   const [how, what] = split(name), shape = pts => { g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.closePath(); g.fill(); g.stroke(); }, round = (x, y, rx, ry = rx) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); g.stroke(); };

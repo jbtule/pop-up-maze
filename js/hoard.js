@@ -2,7 +2,7 @@
 // throw and tip about. One more in the pile for each one found, up to MOST.
 import * as T from 'three';
 import { F, aim, backdrop, picture, place, frameOf } from './diorama.js';
-import { trinket } from './trinket.js';
+import { toyMouse, trinket } from './trinket.js';
 import { pileOf, kindOf } from './gifts.js';
 import { shell } from './dragon.js';
 import { umbrella } from './witches.js';
@@ -18,7 +18,7 @@ picture('shelf', `<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="4
 const baked = new Map();
 function bake(name) {
   if (baked.has(name)) return baked.get(name);
-  const g = name === 'umbrella' ? umbrella() : name === 'hatched egg' ? shell() : trinket(name), at = [], up = [], tint = []; g.updateMatrixWorld(true);
+  const g = name === 'umbrella' ? umbrella() : name === 'hatched egg' ? shell() : name === 'toy mouse' ? toyMouse() : trinket(name), at = [], up = [], tint = []; g.updateMatrixWorld(true);
   g.traverse(m => {
     if (!m.isMesh) return;
     const geo = m.geometry.toNonIndexed(), mat = Array.isArray(m.material) ? m.material[0] : m.material;
