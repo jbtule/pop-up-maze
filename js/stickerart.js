@@ -7,6 +7,7 @@ import { gemSvg } from './gem.js';
 import { ringSvg } from './rings.js';
 import { fishSvg } from './fish.js';
 import { wandSvg } from './wands.js';
+import { cupSvg } from './cups.js';
 import { TOWERS, towerArt } from './towers.js';
 import { INFINITY } from './words.js';
 
@@ -18,7 +19,7 @@ const starAt = (x, y, r, fill = GOLD) => shape(Array.from({ length: 10 }, (_, i)
 const GEM = {
   gem: c => gemSvg(c, 16.5, INK, 3),
   egg: c => shape('M0 -17C8 -17 13 -4 13 3A13 13 0 0 1 -13 3C-13 -4 -8 -17 0 -17Z', c),
-  cup: c => shape('M-13 -14H13Q12 4 3 6V11H9V16H-9V11H-3V6Q-12 4 -13 -14Z', c),
+  cup: (c, how) => cupSvg(how, 0, 0, 17, INK, 2.4),
   coin: c => dot(0, 0, 15, c) + `<circle r="8" fill="none" stroke="${INK}" stroke-width="2.4"/>`,
   ring: (c, how) => ringSvg(how, 0, 0, 17.5, INK, 2.4),
   wand: (c, how) => wandSvg(how, 0, 0, 18, INK, 2.4),
