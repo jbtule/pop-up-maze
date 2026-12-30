@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { mesh, cream } from './paper.js';
 import { CROWNS, HUES } from './crowns.js';
+import { cut, tint, FACES, LINES, EDGE } from './gem.js';
 
 const COLOR = { red: '#e2453c', blue: '#4391e6', big: '#9a62dc', dragon: '#3fa56d', little: '#62c4bd', gold: '#f4bd38', old: '#b27a45', moon: '#dfe6ff', black: '#37314f', star: '#ffd95e', magic: '#c46bea', lost: '#c9d6ff' };
 const split = name => name.split(' ');
@@ -13,7 +14,7 @@ export function trinket(name) {
   const [how, what] = split(name), g = new T.Group(), color = colorOf(name);
   const m = (c = color, flat = true) => new T.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: .35, flatShading: flat, side: T.DoubleSide }), gold = COLOR.gold;
   const put = (geo, mat, x = 0, y = 0, z = 0) => mesh(geo, mat, g, x, y, z);
-  if (what === 'gem') put(new T.OctahedronGeometry(.42), m());
+  if (what === 'gem') for (const [light, at] of cut()) { const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(at, 3)); geo.rotateX(.24); geo.computeVertexNormals(); put(geo, m(tint(color, light))); }   // tipped, so its top shows
   if (what === 'egg') {
     put(new T.SphereGeometry(.36, 18, 14), m(color, false)).scale.y = 1.32;
     if (how === 'dragon') for (let i = 0; i < 18; i++) { const y = -.3 + (i % 6) * .13, a = i * 2.4, r = .37 * Math.sqrt(Math.max(.05, 1 - (y / .48) ** 2)); put(new T.OctahedronGeometry(.07), m('#a6e07c'), Math.cos(a) * r, y, Math.sin(a) * r); }
@@ -113,7 +114,7 @@ export function toyMouse() {
 export function inkTrinket(g, name) {
   const [how, what] = split(name), shape = pts => { g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.closePath(); g.fill(); g.stroke(); }, round = (x, y, rx, ry = rx) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); g.stroke(); };
   g.fillStyle = colorOf(name); g.strokeStyle = '#3f2614'; g.lineWidth = .16;
-  if (what === 'gem') shape([[-.9, -.25], [-.45, -.8], [.45, -.8], [.9, -.25], [0, .95]]);
+  if (what === 'gem') { for (const [d, light] of FACES) { g.fillStyle = tint(colorOf(name), light); g.fill(new Path2D(d)); } g.lineWidth = .06; g.stroke(new Path2D(LINES)); g.lineWidth = .15; g.stroke(new Path2D(EDGE)); }
   if (what === 'egg') round(0, 0, .68, .92);
   if (what === 'cup') shape([[-.75, -.8], [.75, -.8], [.5, .15], [.12, .35], [.12, .65], [.45, .85], [-.45, .85], [-.12, .65], [-.12, .35], [-.5, .15]]);
   if (what === 'coin') { round(0, 0, .85); g.beginPath(); g.arc(0, 0, .5, 0, 7); g.stroke(); }
