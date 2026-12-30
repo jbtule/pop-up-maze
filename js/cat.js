@@ -4,6 +4,7 @@
 // She sits in the window wearing it, and says it's still theirs.
 import { PLACES } from './gifts.js';
 import { TREASURES } from './treasure.js';
+import { crownSvg } from './crowns.js';
 
 const FISH = TREASURES.filter(t => t.endsWith(' fish'));
 /** home: their treasure. gifts: [{ sign }]. Nothing more has to be saved. */
@@ -72,14 +73,14 @@ const SIR = {
   w: 180, h: 178, what: 'talker', svg: `<g stroke="${edge}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${SVG}</g>`,
   parts: [['shut', 50, 50, 80, 40, [90, 70], shut(70) + shut(110)], ['mouth', 74, 95, 32, 18, [90, 96], `${hide('#7fa8c4')}<path d="M79 99Q90 95 101 99Q100 111 90 111Q80 111 79 99Z" fill="#6d2a3a" stroke="#2f4a60" stroke-width="2.6"/><path d="M85 107Q90 103 95 107Q93 110 90 110Q87 110 85 107Z" fill="#e8899a" ${none}/>`]],
 };
-/* And her: fluffy and cream, with pearls and half-shut eyes, and the lost crown, the same colors as js/trinket.js makes it. The page is taller, to fit it. */
+/* And her: fluffy and cream, with pearls and half-shut eyes, and the lost crown (js/crowns.js). The page is taller, to fit it. */
 const FUR = '#f7e9d2', half = x => `<circle cx="${x}" cy="72" r="12" fill="#6fb6ea" ${none}/><ellipse cx="${x + 3}" cy="77" rx="4" ry="6.5" fill="#1c2036" ${none}/><path d="M${x - 14} 71Q${x} 65 ${x + 14} 71V57H${x - 14}Z" fill="${FUR}" ${none}/><path d="M${x - 13} 71Q${x} 65 ${x + 13} 71" fill="none" stroke="#1c2036" stroke-width="3"/>`;
 const closed = x => `<path d="M${x - 12} 74Q${x} 83 ${x + 12} 74" fill="none" stroke="#1c2036" stroke-width="3.4"/>`;
 const PRINCESS = `<path d="M122 164Q184 172 172 112Q160 84 142 104Q152 130 120 146Z" fill="#e6cfae"/><path d="M38 174Q34 150 44 146Q38 124 58 118Q90 98 122 118Q142 124 136 146Q146 150 142 174Z" fill="#f1dfc3"/><ellipse cx="74" cy="170" rx="14" ry="8" fill="#fff6e6" stroke-width="3.5"/><ellipse cx="106" cy="170" rx="14" ry="8" fill="#fff6e6" stroke-width="3.5"/>
 <path d="M40 70L38 18L70 36Q90 30 110 36L142 18L140 70L152 82L138 88L144 102L126 102Q112 116 90 116Q68 116 54 102L36 102L42 88L28 82Z" fill="${FUR}"/><path d="M46 32L62 40L48 54ZM134 32L118 40L132 54Z" fill="#eeb1ae" ${none}/>
 ${half(70)}${half(110)}<path d="M84 87H96L90 94Z" fill="#d98088" ${none}/><path d="M90 94V98M78 99Q85 105 90 98Q95 105 102 99" fill="none" stroke="#7a5a46" stroke-width="3.2"/><path d="M52 90L24 85M52 97L25 100M128 90L156 85M128 97L155 100" fill="none" stroke="#a98e72" stroke-width="2.4"/>
 ${[[56, 115], [64, 122], [73, 127], [83, 130], [94, 130], [105, 127], [114, 122], [122, 115]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5.5" fill="#fff" stroke="#b9a8c9" stroke-width="1.8"/>`).join('')}
-<path d="M64 41L56 6L76 21L90 -7L104 21L124 6L116 41Q90 33 64 41Z" fill="#c9d6ff" stroke-width="4"/><path d="M65 41Q90 33 115 41L117 31Q90 23 63 31Z" fill="#fff" opacity=".35" ${none}/>${[[56, 5], [90, -8], [124, 5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5.5" fill="#c46bea" stroke-width="2.6"/>`).join('')}<path d="M90 10L95 18L90 26L85 18Z" fill="#c46bea" ${none}/>`;
+${crownSvg('lost', 90, 12, 34, edge, 4)}`;
 const lower = inside => `<g transform="translate(0 22)">${inside}</g>`;
 const HER = {
   w: 180, h: 200, what: 'talker', svg: `<g stroke="${edge}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${lower(PRINCESS)}</g>`,

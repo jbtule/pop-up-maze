@@ -1,10 +1,11 @@
 // What each treasure looks like, in a passage and as a small mark on the map.
 import * as T from 'three';
 import { mesh, cream } from './paper.js';
+import { CROWNS, HUES } from './crowns.js';
 
 const COLOR = { red: '#e2453c', blue: '#4391e6', big: '#9a62dc', dragon: '#3fa56d', little: '#62c4bd', gold: '#f4bd38', old: '#b27a45', moon: '#dfe6ff', black: '#37314f', star: '#ffd95e', magic: '#c46bea', lost: '#c9d6ff' };
 const split = name => name.split(' ');
-export const colorOf = name => { const [how, what] = split(name); return how === 'big' ? { gem: COLOR.big, egg: '#f0b9c8', coin: COLOR.gold, fish: '#f08a34' }[what] : COLOR[how]; };
+export const colorOf = name => { const [how, what] = split(name); return what === 'crown' ? HUES[how].body : how === 'big' ? { gem: COLOR.big, egg: '#f0b9c8', coin: COLOR.gold, fish: '#f08a34' }[what] : COLOR[how]; };
 const star = r => { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, d = i % 2 ? r * .45 : r; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * d, Math.cos(a) * d); } return new T.ExtrudeGeometry(s, { depth: .08, bevelEnabled: false }); };
 
 /** About as big as the prototype's gem. "Big" and "little" ones really are. */
@@ -28,12 +29,55 @@ export function trinket(name) {
     put(fin([[.3, 0], [.68, .3], [.6, 0], [.68, -.3]]), m(pale), 0, 0, -.035); put(fin([[-.16, .2], [.06, .42], [.22, .16]]), m(pale), 0, 0, -.035); put(fin([[-.08, -.2], [.08, -.38], [.16, -.18]]), m(pale), 0, 0, -.035);
     for (const z of [-1, 1]) { put(new T.SphereGeometry(.07, 10, 8), cream, -.22, .06, z * .115); put(new T.SphereGeometry(.036, 8, 6), m('#1c2036'), -.235, .06, z * .17); }
   }
-  if (what === 'crown') {
-    const c = how === 'lost' ? COLOR.lost : gold; put(new T.CylinderGeometry(.38, .34, .2, 10, 1, true), m(c), 0, -.18, 0);
-    for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5, x = Math.sin(a) * .37, z = Math.cos(a) * .37; put(new T.ConeGeometry(.13, .4, 4), m(c), x, .08, z); if (how === 'star') put(star(.12), m('#fff3bd'), x, .36, z).rotation.y = a; else put(new T.OctahedronGeometry(.065), m(how === 'lost' ? COLOR.magic : COLOR.red), x, .33, z); }
-  }
-  g.scale.setScalar(how === 'big' ? 1.45 : how === 'little' ? .72 : 1.05);
+  if (what === 'crown') crown(how, put, m);
+  g.scale.setScalar(how === 'big' ? 1.45 : how === 'little' ? .72 : what === 'crown' ? .92 : 1.05);
   return g;
+}
+
+/* The crowns, the same three as js/crowns.js draws flat. put, m: from trinket. */
+const BAND = .38;                                        // how far round one is
+/** A crown's wall, as high as top(a) that far round. 0 is the front. */
+function wall(top) {
+  const geo = new T.CylinderGeometry(BAND + .05, BAND, 1, 60, 1, true), p = geo.attributes.position, n = p.count / 2;
+  for (let i = 0; i < n; i++) p.setY(i, top(i / (n - 1) * Math.PI * 2)); for (let i = n; i < n * 2; i++) p.setY(i, -.3);
+  geo.computeVertexNormals(); return geo;
+}
+/** Points all the way round, n of them, from low to high, with one at the front. */
+const points = (n, low, high, curve = 1) => a => { const k = Math.abs(((a * n / (Math.PI * 2)) % 1) * 2 - 1); return low + (high - low) * k ** curve; };
+/** A crown's wall in one curved piece, with n points and a round hole through each, r big and at that height. Each point is rings of dots, from its hole out to its edge. */
+function pierced(n, height, r) {
+  const half = Math.PI / n, R = BAND + .015, wide = half * R, low = -.3, STEPS = 3, at = [], up = [], index = [];
+  const top = x => -.06 + .4 * (1 - Math.abs(x) / wide) ** 1.15, span = (k, from, to) => Array.from({ length: k }, (_, i) => from + (to - from) * i / k);
+  const edge = [...span(16, -wide, wide).map(x => [x, low]), ...span(6, low, top(wide)).map(y => [wide, y]), ...span(24, wide, -wide).map(x => [x, top(x)]), ...span(6, top(wide), low).map(y => [-wide, y])], E = edge.length;
+  for (let k = 0; k < n; k++) {
+    const dot = ([x, y], out, normal) => { const a = k * half * 2 + x / R, q = R + (y - low) * .08 + out; at.push(Math.sin(a) * q, y, Math.cos(a) * q); up.push(...(normal ? [Math.sin(a) * normal[2] + Math.cos(a) * normal[0], normal[1], Math.cos(a) * normal[2] - Math.sin(a) * normal[0]] : [0, 1, 0])); };
+    const hole = edge.map(([x, y]) => { const d = Math.hypot(x, y - height); return [x / d * r, height + (y - height) / d * r]; });
+    const strip = (rows, flip) => { const first = at.length / 3; rows.forEach(row => row.forEach(d => dot(...d))); for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < E; i++) { const p = first + j * E + i, q = first + j * E + (i + 1) % E; index.push(...(flip ? [p, p + E, q, q, p + E, q + E] : [p, q, p + E, q, q + E, p + E])); } };
+    for (const side of [1, -1]) strip(Array.from({ length: STEPS + 1 }, (_, j) => edge.map(([x, y], i) => [[hole[i][0] + (x - hole[i][0]) * j / STEPS, hole[i][1] + (y - hole[i][1]) * j / STEPS], side * .018, [0, 0, side]])), side > 0);
+    strip([.018, -.018].map(out => hole.map(([x, y]) => [[x, y], out, [-x / r, (height - y) / r, 0]])), true);   // through the hole
+    strip([.018, -.018].map(out => edge.map(p => [p, out, [0, 1, 0]])), false);                                    // and along the top
+  }
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(at, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(up, 3)); geo.setIndex(index); return geo;
+}
+function crown(how, put, m) {
+  const c = HUES[how], round = (a, y, out = 0) => [Math.sin(a) * (BAND + out), y, Math.cos(a) * (BAND + out)], turns = n => Array.from({ length: n }, (_, i) => i * Math.PI * 2 / n);
+  const hoop = (y, r, thick, color) => { put(new T.TorusGeometry(r, thick, 8, 30), m(color, false), 0, y, 0).rotation.x = Math.PI / 2; };
+  if (how === 'gold') {                                  // a king's: a red cap, five points, and jewels round the band
+    put(new T.SphereGeometry(BAND - .03, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), m(c.cap, false), 0, -.14, 0).scale.y = .8;
+    put(wall(points(5, .02, .32)), m()); hoop(-.27, BAND, .045, c.band); hoop(-.08, BAND + .02, .03, c.band);
+    turns(5).forEach(a => put(new T.SphereGeometry(.07, 10, 8), m(c.body, false), ...round(a, .37, .05)));
+    turns(10).forEach((a, i) => put(new T.OctahedronGeometry(.06), m(c.gems[(i + 1) % 3]), ...round(a, -.175, .025)));
+  }
+  if (how === 'star') {                                  // a night sky, highest at the front, with a star on every rise
+    const high = a => .3 * Math.max(0, Math.cos(a)) ** 2;
+    put(wall(a => points(6, -.06, .06, .6)(a) + high(a)), m()); hoop(-.27, BAND, .045, c.band);
+    turns(6).forEach((a, i) => { const s = put(star(i ? .15 : .29), m(c.star), ...round(a, .16 + high(a) + (i ? 0 : .02), .03)); s.rotation.y = a; });
+    turns(9).forEach(a => put(new T.OctahedronGeometry(.035), m(c.star), ...round(a + .35, -.15, .03)));
+  }
+  if (how === 'lost') {                                  // Princess Bagel's, with a hole cut right through every point, all alike: "My crown has a hole in the middle."
+    put(pierced(5, .05, .07), m(c.body, false)); hoop(-.27, BAND + .01, .05, c.band);
+    turns(5).forEach(a => put(new T.OctahedronGeometry(.075), m(c.gem), ...round(a, .38, .05)));
+  }
 }
 
 /** Shapes put together as one, so a lot of little pieces is one thing to draw. */
@@ -76,7 +120,7 @@ export function inkTrinket(g, name) {
   if (what === 'ring') { g.lineWidth = .5; g.beginPath(); g.arc(0, .25, .55, 0, 7); g.stroke(); g.lineWidth = .24; g.strokeStyle = COLOR.gold; g.stroke(); g.lineWidth = .16; g.strokeStyle = '#3f2614'; round(0, -.55, .32); }
   if (what === 'wand') { shape([[-.75, .8], [-.55, .95], [.4, -.35], [.2, -.5]]); g.fillStyle = how === 'black' ? '#fff6de' : COLOR.star; round(.42, -.55, .34); }
   if (what === 'fish') { shape([[.3, 0], [.95, -.55], [.95, .55]]); round(-.2, 0, .72, .48); g.fillStyle = '#3f2614'; g.beginPath(); g.arc(-.5, -.08, .09, 0, 7); g.fill(); }
-  if (what === 'crown') shape([[-.85, .65], [-.9, -.55], [-.4, -.05], [0, -.8], [.4, -.05], [.9, -.55], [.85, .65]]);
+  if (what === 'crown') { g.lineWidth = .13; for (const [d, fill, line] of CROWNS[how]) { const p = new Path2D(d); g.fillStyle = fill; g.fill(p, 'evenodd'); if (line) g.stroke(p); } }
 }
 
 /** Its mark on a map, around 0, 0. A spent one is only a faint trace. */
