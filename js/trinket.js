@@ -3,11 +3,12 @@ import * as T from 'three';
 import { mesh, cream } from './paper.js';
 import { CROWNS, HUES } from './crowns.js';
 import { RINGS, METAL } from './rings.js';
+import { FISHES, SCALES } from './fish.js';
 import { cut, tint, FACES, LINES, EDGE } from './gem.js';
 
 const COLOR = { red: '#e2453c', blue: '#4391e6', big: '#9a62dc', dragon: '#3fa56d', little: '#62c4bd', gold: '#f4bd38', old: '#b27a45', moon: '#dfe6ff', black: '#37314f', star: '#ffd95e', magic: '#c46bea', lost: '#c9d6ff' };
 const split = name => name.split(' ');
-export const colorOf = name => { const [how, what] = split(name); return what === 'crown' ? HUES[how].body : how === 'big' ? { gem: COLOR.big, egg: '#f0b9c8', coin: COLOR.gold, fish: '#f08a34' }[what] : COLOR[how]; };
+export const colorOf = name => { const [how, what] = split(name); return what === 'crown' ? HUES[how].body : how === 'big' ? { gem: COLOR.big, egg: '#f0b9c8', coin: COLOR.gold, fish: SCALES.big.body }[what] : COLOR[how]; };
 const star = r => { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, d = i % 2 ? r * .45 : r; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * d, Math.cos(a) * d); } return new T.ExtrudeGeometry(s, { depth: .08, bevelEnabled: false }); };
 
 /** About as big as the prototype's gem. "Big" and "little" ones really are. */
@@ -25,12 +26,7 @@ export function trinket(name) {
   if (what === 'coin') { const c = put(new T.CylinderGeometry(.4, .4, .09, 24), m()); c.rotation.x = Math.PI / 2; put(star(.22), m(how === 'old' ? '#7d5330' : '#fff0b0'), 0, 0, -.04).scale.z = 1.9; }
   if (what === 'ring') ring(how, put, m);
   if (what === 'wand') { const w = new T.Group(); g.add(w); w.rotation.z = -.5; mesh(new T.CylinderGeometry(.045, .06, .95, 8), m(how === 'star' ? '#f7f0ff' : color), w, 0, -.12, 0); if (how === 'black') mesh(new T.CylinderGeometry(.065, .065, .14, 8), cream, w, 0, .34, 0); else mesh(star(how === 'magic' ? .2 : .27), m(COLOR.star), w, 0, .42, -.04); if (how === 'magic') for (const [x, y] of [[-.24, .6], [.26, .55], [.22, .2]]) mesh(new T.OctahedronGeometry(.06), m('#ffe6ff'), w, x, y, 0); }
-  if (what === 'fish') {
-    put(new T.SphereGeometry(.4, 18, 12), m(color, false)).scale.set(1, .66, .42);
-    const fin = pts => new T.ExtrudeGeometry(new T.Shape(pts.map(p => new T.Vector2(...p))), { depth: .07, bevelEnabled: false }), pale = how === 'big' ? '#ffc27a' : how === 'red' ? '#ff8d7a' : '#fff0b0';
-    put(fin([[.3, 0], [.68, .3], [.6, 0], [.68, -.3]]), m(pale), 0, 0, -.035); put(fin([[-.16, .2], [.06, .42], [.22, .16]]), m(pale), 0, 0, -.035); put(fin([[-.08, -.2], [.08, -.38], [.16, -.18]]), m(pale), 0, 0, -.035);
-    for (const z of [-1, 1]) { put(new T.SphereGeometry(.07, 10, 8), cream, -.22, .06, z * .115); put(new T.SphereGeometry(.036, 8, 6), m('#1c2036'), -.235, .06, z * .17); }
-  }
+  if (what === 'fish') fish(how, put, m);
   if (what === 'crown') crown(how, put, m);
   g.scale.setScalar(how === 'big' ? 1.45 : how === 'little' ? .72 : what === 'crown' ? .92 : 1.05);
   return g;
@@ -60,6 +56,48 @@ function ring(how, put, m) {
     band(.042, 1.5); const s = new T.Shape(); s.absarc(0, 0, .23, .7 + .74, .7 - .74 + Math.PI * 2, false); s.absarc(.0765, .0644, .17, .7 - 1.995 + Math.PI * 2, .7 + 1.995, true);   // the two arcs meet at its tips
     put(solid(s, .06, .014), m(c.moon), -.03, .56, 0); put(new T.SphereGeometry(.115, 16, 12), m(c.stone, false), .06, .635, 0);
     for (const a of [.75, 1.15, 1.55]) for (const s of [-1, 1]) put(new T.SphereGeometry(.03, 8, 6), m('#fff8e0', false), s * Math.sin(a) * .345, Math.cos(a) * .345, 0);
+  }
+}
+
+/* The fish, the same three as js/fish.js draws flat. They look along -x. */
+function fish(how, put, m) {
+  const c = SCALES[how], [fat, wide, nose, end] = { red: [.17, .75, -.46, .12], big: [.25, .8, -.48, .3], gold: [.29, .8, -.42, .14] }[how];
+  const R = x => { const u = Math.min(1, Math.max(0, (x - nose) / (end - nose))); return fat * Math.sin(Math.PI * u ** .8) ** .62 + .06 * u; };
+  const skin = (x, turn, out = 0) => [x, -Math.cos(turn) * (R(x) + out), Math.sin(turn) * (R(x) + out) * wide];               // turn: round from its belly
+  const body = (from, to, color, out = 0) => put(new T.LatheGeometry(Array.from({ length: 13 }, (_, i) => { const x = to + (from - to) * i / 12; return new T.Vector2(R(x) + out, -x); }), 24).rotateZ(Math.PI / 2).scale(1, 1, wide), m(color, false));
+  /** A thin fin, from the line a-b out to the curve to(t), rippling, with a lighter or darker edge. */
+  const fin = (a, b, to, ripple = .03, waves = 3, tilt = 0) => [[0, .8, c.fin], [.8, 1, c.edge]].forEach(([near, far, color]) => {
+    const at = [], index = [], W = 24, H = near ? 1 : 5;
+    for (let j = 0; j <= H; j++) for (let i = 0; i <= W; i++) { const t = i / W, k = near + (far - near) * j / H, [x, y] = to(t), x0 = a[0] + (b[0] - a[0]) * t, y0 = a[1] + (b[1] - a[1]) * t; at.push(x0 + (x - x0) * k, y0 + (y - y0) * k, Math.sin(t * Math.PI * 2 * waves) * ripple * k); }
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const p = j * (W + 1) + i, q = p + W + 1; index.push(p, p + 1, q, p + 1, q + 1, q); }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(at, 3)); geo.setIndex(index); geo.rotateX(tilt); geo.computeVertexNormals(); put(geo, m(color, false));
+  });
+  const fan = (x, y, a0, a1, long, scallops, dip) => t => { const a = a0 + (a1 - a0) * t, r = long(t) * (1 - dip * Math.abs(Math.cos(t * Math.PI * scallops))); return [x + Math.cos(a) * r, y + Math.sin(a) * r]; };
+  const eyes = (x, turn, r) => { for (const s of [-1, 1]) {           // each ball sits on the last: white, then dark, then a glint
+    const [px, py, pz] = skin(x, s * turn, -r * .3), ball = (size, color, dx, dy, dz) => put(new T.SphereGeometry(size, 14, 10), m(color, false), px + dx * r, py + dy * r, pz + s * dz * r);
+    ball(r, '#ffffff', 0, 0, 0); ball(r * .66, '#1c2036', -.16, .04, .4); ball(r * .24, '#ffffff', -.34, .3, .86);
+  } };
+  const side = (x, turn, size) => { for (const s of [-1, 1]) { const [px, py, pz] = skin(x, s * turn), f = new T.Shape(); f.moveTo(0, 0); f.quadraticCurveTo(size * .5, size * .55, size, size * .3); f.quadraticCurveTo(size * .95, -size * .4, size * .3, -size * .5); f.closePath(); put(new T.ExtrudeGeometry(f, { depth: .015, bevelEnabled: false, curveSegments: 8 }), m(c.fin), px, py, pz).rotation.set(s * -.25, s * -.55, 0); } };
+  put(new T.SphereGeometry(R(end) + .002, 14, 10).scale(.8, 1, wide), m(c.body, false), end - .005, 0, 0);                   // closed where its tail joins
+  if (how === 'red') {                                   // long, flowing fins all round
+    body(nose, end, c.body); eyes(-.32, 1.8, .05); side(-.16, 1.4, .15);
+    fin([.1, .06], [.1, -.06], fan(.08, 0, 1.25, -1.25, t => .44 + .05 * Math.cos(t * Math.PI * 2), 6, .1), .05, 4);
+    fin([-.2, .13], [.08, .06], t => [-.2 + t * .42, .34 + Math.sin(t * 2.6) * .16 - .035 * Math.abs(Math.cos(t * Math.PI * 4))], .04, 2); fin([-.22, -.13], [.08, -.06], t => [-.2 + t * .4, -.3 - Math.sin(t * 2.4) * .2 + .035 * Math.abs(Math.cos(t * Math.PI * 4))], .04, 2);
+  }
+  if (how === 'big') {                                   // a plump tuna, with a pale belly, little yellow fins and a smile
+    const half = (color, from, long) => put(new T.LatheGeometry(Array.from({ length: 25 }, (_, i) => { const x = end + (nose - end) * i / 24; return new T.Vector2(R(x), -x); }), 20, from, long).rotateZ(Math.PI / 2).scale(1, 1, wide), m(color, false));
+    half(c.belly, Math.PI * 1.5 - 1.3, 2.6); half(c.body, Math.PI * 1.5 + 1.3, Math.PI * 2 - 2.6); eyes(-.3, 1.95, .062); side(-.1, 1.45, .2);
+    fin([.3, .05], [.3, -.05], fan(.24, 0, 1.15, -1.15, t => .17 + .24 * Math.abs(2 * t - 1) ** 1.3, 1, 0), .012, 1); fin([-.16, .24], [.04, .22], t => [.02 + t * .06, .44 - t * .12], .01, 1); fin([-.02, -.24], [.12, -.2], t => [.12 + t * .06, -.42 + t * .1], .01, 1);
+    const small = []; for (const s of [-1, 1]) for (const x of [.11, .17, .23]) small.push(new T.ConeGeometry(.02, .07, 6).rotateZ(s > 0 ? -.7 : Math.PI + .7).translate(x, s * (R(x) + .015), 0)); put(sewn(small), m(c.small, false));
+    for (const s of [-1, 1]) put(new T.TubeGeometry(new T.CatmullRomCurve3([1.05, 1.35, 1.7, 2.05, 2.3].map((turn, i) => new T.Vector3(...skin(-.2 + .035 * Math.sin(i / 4 * Math.PI), s * turn, .001)))), 16, .008, 5), m('#27509a', false));
+    put(new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => { const s = i / 6 - 1; return new T.Vector3(...skin(-.445 + .085 * s * s, s * 1.35, .003)); })), 30, .013, 6), m('#1c3566', false));
+  }
+  if (how === 'gold') {                                  // round and shiny, with a floating double tail
+    body(nose, end, c.body); eyes(-.28, 1.9, .06); side(-.12, 1.3, .15);
+    const shine = []; for (const s of [-1, 1]) for (let row = 0; row < 7; row++) for (let i = 0; i < 4 - row % 2; i++) { const x = -.14 + i * .076 + (row % 2) * .038, turn = s * (.66 + row * .3); shine.push(new T.SphereGeometry(.052, 10, 6).scale(1, 1.05, .3).rotateY(s * .22).rotateX(s > 0 ? -(turn - Math.PI / 2) : Math.PI - (turn + Math.PI / 2)).translate(...skin(x, turn, -.004))); }
+    put(sewn(shine), m(c.shine, false));
+    for (const s of [-1, 1]) { fin([.1, .05], [.1, 0], fan(.08, .02, 1.05, .05, t => .5 - .14 * t, 3, .07), .035, 2, s * .3); fin([.1, 0], [.1, -.05], fan(.08, -.02, -.05, -1.2, t => .36 + .16 * t, 3, .07), .035, 2, s * -.3); }
+    fin([-.18, .27], [.08, .14], t => [-.14 + t * .32, .42 + Math.sin(t * 2.4) * .07 - .02 * Math.abs(Math.cos(t * Math.PI * 3))], .02, 2); for (const s of [-1, 1]) fin([-.1, -.27], [.04, -.2], t => [.0 + t * .16, -.4 + t * .04], .012, 1, s * .3);
   }
 }
 
@@ -147,8 +185,7 @@ export function inkTrinket(g, name) {
   if (what === 'cup') shape([[-.75, -.8], [.75, -.8], [.5, .15], [.12, .35], [.12, .65], [.45, .85], [-.45, .85], [-.12, .65], [-.12, .35], [-.5, .15]]);
   if (what === 'coin') { round(0, 0, .85); g.beginPath(); g.arc(0, 0, .5, 0, 7); g.stroke(); }
   if (what === 'wand') { shape([[-.75, .8], [-.55, .95], [.4, -.35], [.2, -.5]]); g.fillStyle = how === 'black' ? '#fff6de' : COLOR.star; round(.42, -.55, .34); }
-  if (what === 'fish') { shape([[.3, 0], [.95, -.55], [.95, .55]]); round(-.2, 0, .72, .48); g.fillStyle = '#3f2614'; g.beginPath(); g.arc(-.5, -.08, .09, 0, 7); g.fill(); }
-  if (what === 'crown' || what === 'ring') { g.lineWidth = .13; for (const [d, fill, line] of (what === 'ring' ? RINGS : CROWNS)[how]) { const p = new Path2D(d); if (fill !== 'none') { g.fillStyle = fill; g.fill(p, 'evenodd'); } if (line) g.stroke(p); } }
+  if (what === 'crown' || what === 'ring' || what === 'fish') { g.lineWidth = .13; for (const [d, fill, line] of { crown: CROWNS, ring: RINGS, fish: FISHES }[what][how]) { const p = new Path2D(d); if (fill !== 'none') { g.fillStyle = fill; g.fill(p, 'evenodd'); } if (line) g.stroke(p); } }
 }
 
 /** Its mark on a map, around 0, 0. A spent one is only a faint trace. */

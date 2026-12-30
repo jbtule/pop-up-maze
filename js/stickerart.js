@@ -5,6 +5,7 @@ import { colorOf } from './trinket.js';
 import { crownSvg } from './crowns.js';
 import { gemSvg } from './gem.js';
 import { ringSvg } from './rings.js';
+import { fishSvg } from './fish.js';
 import { TOWERS, towerArt } from './towers.js';
 import { INFINITY } from './words.js';
 
@@ -20,7 +21,7 @@ const GEM = {
   coin: c => dot(0, 0, 15, c) + `<circle r="8" fill="none" stroke="${INK}" stroke-width="2.4"/>`,
   ring: (c, how) => ringSvg(how, 0, 0, 17.5, INK, 2.4),
   wand: c => shape('M-13 13L-9 17L8 -3L4 -7Z', c) + starAt(7, -8, 10, '#fff1b8'),
-  fish: c => shape('M6 0L17 -10V10Z', c) + shape('M-17 0Q-5 -15 9 0Q-5 15 -17 0Z', c) + `<circle cx="-8" cy="-2" r="2" fill="${INK}"/>`,
+  fish: (c, how) => fishSvg(how, 0, 0, 18, INK, 2.4),
   crown: (c, how) => crownSvg(how, 0, 0, 18, INK, 2.6),
 };
 const many = kind => TREASURES.filter(t => kindOf(t) === kind).map((t, i) => `<g transform="translate(${[60, 40, 80][i]} ${[42, 76, 76][i]})">${GEM[kind](colorOf(t), t.split(' ')[0])}</g>`).join('');
