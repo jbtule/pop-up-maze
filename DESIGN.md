@@ -142,7 +142,8 @@ choices looked good on a map, but too small for a small screen without zoom).
 | 8 Crowns | gold crown, star crown, lost crown | a pillow on a stand, in the middle |
 
 None of them is special: the lost crown turns up like the rest. The rings (`js/rings.js`) are a red gem
-in gold claws, a gold braid with a heart, and a silver band with a crescent moon round a blue stone. The fish
+in gold claws, a gold braid with a heart, and a silver band with a crescent moon round a blue stone. The cups (`js/cups.js`) are all goblets:
+a round ruby one with a gold rim, a little tulip, and a gold one with two handles and jewels. The fish
 (`js/fish.js`) are a red one with long, flowing fins, a plump, smiling tuna (it's for a cat), and a round goldfish with scales and a double tail. Each wand (`js/wands.js`) is a plain stick with one
 thing on the end: a white tip, a star, or for the magic one a pink crystal. The witch in purple has the same one. Gems are cut like real ones, all the same way
 (`js/gem.js`): a flat top, slanted faces round it, and a point below. Each crown has a shape and color of its own, the same flat and standing up

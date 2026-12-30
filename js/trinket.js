@@ -5,6 +5,7 @@ import { CROWNS, HUES } from './crowns.js';
 import { RINGS, METAL } from './rings.js';
 import { FISHES, SCALES } from './fish.js';
 import { WANDS, MAGIC } from './wands.js';
+import { CUPS, GLAZE } from './cups.js';
 import { cut, tint, FACES, LINES, EDGE } from './gem.js';
 
 const COLOR = { red: '#e2453c', blue: '#4391e6', big: '#9a62dc', dragon: '#3fa56d', little: '#62c4bd', gold: '#f4bd38', old: '#b27a45', moon: '#dfe6ff', black: '#37314f', star: '#ffd95e', magic: '#c46bea', lost: '#c9d6ff' };
@@ -23,7 +24,7 @@ export function trinket(name) {
     if (how === 'dragon') for (let i = 0; i < 18; i++) { const y = -.3 + (i % 6) * .13, a = i * 2.4, r = .37 * Math.sqrt(Math.max(.05, 1 - (y / .48) ** 2)); put(new T.OctahedronGeometry(.07), m('#a6e07c'), Math.cos(a) * r, y, Math.sin(a) * r); }
     else put(new T.CylinderGeometry(.365, .365, .07, 18), cream);
   }
-  if (what === 'cup') { put(new T.LatheGeometry([[0, -.42], [.24, -.42], [.24, -.36], [.06, -.3], [.06, -.1], [.3, .05], [.35, .42], [.29, .42], [.24, .1], [0, .02]].map(p => new T.Vector2(...p)), 14), m()); for (const x of [-1, 1]) put(new T.TorusGeometry(.13, .035, 6, 14), m(), x * .38, .2, 0); }
+  if (what === 'cup') cup(how, put, m);
   if (what === 'coin') { const c = put(new T.CylinderGeometry(.4, .4, .09, 24), m()); c.rotation.x = Math.PI / 2; put(star(.22), m(how === 'old' ? '#7d5330' : '#fff0b0'), 0, 0, -.04).scale.z = 1.9; }
   if (what === 'ring') ring(how, put, m);
   if (name === 'magic wand') magicWand(g, m);
@@ -37,6 +38,31 @@ export function trinket(name) {
 /** A cut gem (js/gem.js), size times as big, tipped forward, then leaned and moved. */
 function stone(put, m, color, size, tip = 0, lean = 0, x = 0, y = 0) {
   for (const [light, at] of cut()) { const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(at, 3)); geo.scale(size, size, size).rotateX(tip).rotateZ(lean); geo.computeVertexNormals(); put(geo, m(tint(color, light)), x, y, 0); }
+}
+
+/* The cups, the same three as js/cups.js draws flat: all goblets. They stand at -.42. */
+function cup(how, put, m) {
+  const c = GLAZE[how], turned = (points, color, n = 28) => put(new T.LatheGeometry(points.map(p => new T.Vector2(...p)), n), m(color, false)), curved = (n, ...points) => new T.SplineCurve(points.map(p => new T.Vector2(...p))).getPoints(n).map(p => [Math.max(0, p.x), p.y]);
+  const hoop = (y, r, thick, color) => { put(new T.TorusGeometry(r, thick, 8, 32), m(color, false), 0, y, 0).rotation.x = Math.PI / 2; };
+  if (how === 'red') {                                   // a round ruby bowl, with gold round its rim and under it
+    turned([[0, -.42], [.25, -.42], [.25, -.38], [.12, -.34], [.05, -.27], [.045, -.05], [0, -.05]], c.foot); put(new T.SphereGeometry(.085, 14, 10), m(c.foot, false), 0, -.2, 0).scale.y = .75;
+    turned([...curved(14, [0, -.1], [.14, -.085], [.27, 0], [.34, .13], [.345, .27], [.31, .42]), ...curved(10, [.28, .42], [.31, .27], [.3, .13], [.2, .01], [0, -.04])], c.bowl); hoop(.42, .295, .032, c.foot);
+  }
+  if (how === 'little') {                                // a tulip: its rim is six petals
+    turned([[0, -.42], [.22, -.42], [.22, -.37], [.08, -.32], [.045, -.24], [.05, -.1], [0, -.1]], c.foot); put(new T.SphereGeometry(.07, 12, 9), m(c.light, false), 0, -.16, 0);
+    const petals = (inside, color) => {
+      const geo = new T.LatheGeometry(curved(12, [.02, -.12], [.16, -.09], [.27, .02], [.31, .15], [.3, .27], [.33, .36]).map(([r, y]) => new T.Vector2(Math.max(0, r - inside), y + inside * (y < .1))), 48), p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), up = Math.max(0, (y + .12) / .48) ** 2, k = Math.abs(Math.cos(Math.atan2(x, z) * 3)), out = 1 + .09 * up * (k - .4); p.setXYZ(i, x * out, y + up * (k * .17 - .09), z * out); }
+      geo.computeVertexNormals(); put(geo, m(color, false));
+    };
+    petals(0, c.bowl); petals(.018, c.light);
+  }
+  if (how === 'gold') {                                  // a king's: two handles, and jewels all round
+    turned([[0, -.42], [.27, -.42], [.27, -.37], [.18, -.35], [.16, -.31], [.06, -.27], [.045, -.08], [0, -.08]], c.foot); put(new T.SphereGeometry(.08, 14, 10), m(c.bowl, false), 0, -.18, 0).scale.y = .7;
+    turned([...curved(14, [0, -.12], [.13, -.1], [.23, 0], [.27, .16], [.285, .32], [.33, .44]), ...curved(10, [.3, .44], [.255, .32], [.235, .16], [.17, .02], [0, -.04])], c.bowl); hoop(.07, .262, .018, c.foot); hoop(.27, .285, .018, c.foot);
+    for (let i = 0; i < 9; i++) { const a = i * Math.PI * 2 / 9; put(new T.OctahedronGeometry(.052), m(c.gems[(i + 1) % 3]), Math.sin(a) * .292, .17, Math.cos(a) * .292); }
+    for (const s of [-1, 1]) put(new T.TubeGeometry(new T.CatmullRomCurve3([[.27, .33], [.4, .4], [.5, .3], [.46, .14], [.34, .05], [.24, .04]].map(([x, y]) => new T.Vector3(s * x, y, 0))), 26, .032, 8), m(c.bowl, false));
+  }
 }
 
 /* The rings, the same three as js/rings.js draws flat. The hoop stands up, .3 round, with what's on it at the top. */
@@ -191,9 +217,8 @@ export function inkTrinket(g, name) {
   g.fillStyle = colorOf(name); g.strokeStyle = '#3f2614'; g.lineWidth = .16;
   if (what === 'gem') { for (const [d, light] of FACES) { g.fillStyle = tint(colorOf(name), light); g.fill(new Path2D(d)); } g.lineWidth = .06; g.stroke(new Path2D(LINES)); g.lineWidth = .15; g.stroke(new Path2D(EDGE)); }
   if (what === 'egg') round(0, 0, .68, .92);
-  if (what === 'cup') shape([[-.75, -.8], [.75, -.8], [.5, .15], [.12, .35], [.12, .65], [.45, .85], [-.45, .85], [-.12, .65], [-.12, .35], [-.5, .15]]);
   if (what === 'coin') { round(0, 0, .85); g.beginPath(); g.arc(0, 0, .5, 0, 7); g.stroke(); }
-  if (what === 'crown' || what === 'ring' || what === 'fish' || what === 'wand') { g.lineWidth = .13; for (const [d, fill, line] of { crown: CROWNS, ring: RINGS, fish: FISHES, wand: WANDS }[what][how]) { const p = new Path2D(d); if (fill !== 'none') { g.fillStyle = fill; g.fill(p, 'evenodd'); } if (line) g.stroke(p); } }
+  if (what === 'crown' || what === 'ring' || what === 'fish' || what === 'wand' || what === 'cup') { g.lineWidth = .13; for (const [d, fill, line] of { crown: CROWNS, ring: RINGS, fish: FISHES, wand: WANDS, cup: CUPS }[what][how]) { const p = new Path2D(d); if (fill !== 'none') { g.fillStyle = fill; g.fill(p, 'evenodd'); } if (line) g.stroke(p); } }
 }
 
 /** Its mark on a map, around 0, 0. A spent one is only a faint trace. */
