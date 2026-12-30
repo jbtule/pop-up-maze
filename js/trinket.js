@@ -59,13 +59,12 @@ function crown(how, put, m) {
     turns(6).forEach((a, i) => { const s = put(star(i ? .15 : .29), m(c.star), ...round(a, .16 + high(a) + (i ? 0 : .02), .03)); s.rotation.y = a; });
     turns(9).forEach(a => put(new T.OctahedronGeometry(.035), m(c.star), ...round(a + .35, -.15, .03)));
   }
-  if (how === 'lost') {                                  // Princess Bagel's, with a round ring in front: "My crown has a hole in the middle."
-    const front = a => Math.min(1, Math.min(a, Math.PI * 2 - a) / .75), by = turns(5).slice(1);
-    put(wall(a => -.06 + (points(5, 0, .34, 1.8)(a)) * (front(a) < 1 ? 0 : 1)), m()); hoop(-.27, BAND, .06, c.band);
-    by.forEach(a => put(new T.OctahedronGeometry(.075), m(c.gem), ...round(a, .34, .05)));
-    const y = .13, z = BAND + .03; put(new T.TorusGeometry(.19, .062, 12, 30), m(c.ring, false), 0, y, z);
-    put(new T.OctahedronGeometry(.075), m(c.gem), 0, y + .3, z);
-    turns(8).slice(1).forEach(a => put(new T.OctahedronGeometry(.032), m(c.gem), Math.sin(a) * .19, y + Math.cos(a) * .19, z + .058));
+  if (how === 'lost') {                                  // Princess Bagel's, with a hole cut right through every point, all alike: "My crown has a hole in the middle."
+    const p = new T.Shape(), hole = new T.Path(); p.moveTo(-.25, -.25); p.lineTo(-.25, -.06); p.quadraticCurveTo(-.17, .18, 0, .34); p.quadraticCurveTo(.17, .18, .25, -.06); p.lineTo(.25, -.25); p.closePath();
+    hole.absarc(0, .05, .07, 0, Math.PI * 2); p.holes.push(hole);
+    const point = () => new T.ExtrudeGeometry(p, { depth: .05, bevelEnabled: false, curveSegments: 20 });  // one each: the pile moves the shape itself
+    put(wall(() => -.08), m()); hoop(-.27, BAND, .06, c.band);
+    turns(5).forEach(a => { put(point(), m(), ...round(a, 0, .012)).rotation.y = a; put(new T.OctahedronGeometry(.075), m(c.gem), ...round(a, .39, .037)); });
   }
 }
 

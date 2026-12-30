@@ -11,7 +11,8 @@ test('every crown there is to find has a drawing of its own, inside its mark on 
   assert.equal(new Set(found.map(k => HUES[k].body)).size, found.length);
   for (const list of Object.values(CROWNS)) for (const [d] of list) for (const n of d.match(/-?\d*\.?\d+/g)) assert.ok(Math.abs(n) <= 1.1, d);
 });
-test("the lost crown's hole goes right through, and Princess Bagel is wearing that crown", () => {
-  const at = CROWNS.lost.findIndex(([, fill]) => fill === HUES.lost.ring); assert.equal(CROWNS.lost[at][0].split('M').length - 1, 2);   // a ring: one circle inside another
-  assert.match(crownSvg('lost', 0, 0, 1, '#fff', 1), /fill-rule="evenodd"/); assert.ok(CATS.princess.svg.includes(CROWNS.lost[at][0])); assert.ok(!CATS.sir.svg.includes(CROWNS.lost[at][0]));
+test("the lost crown's holes go right through, the same on both sides, and Princess Bagel is wearing that crown", () => {
+  const [[d]] = CROWNS.lost; const holes = d.split('M').slice(2).map(h => h.match(/-?\d*\.?\d+/g).map(Number)).map(([x, y, r]) => [+(x + r).toFixed(3), y, r]);
+  assert.equal(holes.length, 3); assert.equal(holes[1][0], 0); assert.deepEqual(holes[0], [-holes[2][0], ...holes[2].slice(1)]);
+  assert.match(crownSvg('lost', 0, 0, 1, '#fff', 1), /fill-rule="evenodd"/); assert.ok(CATS.princess.svg.includes(d)); assert.ok(!CATS.sir.svg.includes(d));
 });
