@@ -35,10 +35,10 @@ await Promise.all(Object.entries(ART).map(async([k,s])=>{const im=new Image();im
 
 /* ---- sky, hung on strings; it travels with the reader ---- */
 export const sky=new T.Group();scene.add(sky);
-let guest=null,spot=null;
-/** Hangs o beside the moon, where a star was: the dragon, once it has hatched. Always the same spot, whichever path is right. */
-export function hangGuest(o){let n=0;o.traverse(m=>{if(m.material){m.material.fog=false;m.renderOrder=-.9+n++*.01}});guest=spot.hang(o,.2,36.5,58).parent;spot.star.visible=!(guest.visible=false)}
-export function showGuest(on){if(guest)spot.star.visible=!(guest.visible=on)}
+const guests=[],spots=[];
+/** Hangs guest i beside the moon, where a star was: 0 the dragon, once it has hatched, and 1 the witch, once she's been. Always the same spots, whichever path is right. */
+export function hangGuest(i,o){let n=0;const spot=spots[i];o.traverse(m=>{if(m.material){m.material.fog=false;m.renderOrder=-.9+n++*.01}});guests[i]=spot.hang(o,i?-.2:.2,36.5,58).parent;showGuest(i,false)}
+export function showGuest(i,on){if(guests[i])spots[i].star.visible=!(guests[i].visible=on)}
 const hung=[],TOP=56;                                            // each turns about a spot on its string, just above what can be seen
 /** They swing toward down, as the device is held: down is what tilt.js calls the lean. */
 export function swingSky(dt,down){for(const h of hung){for(let t=dt;t>0;t-=.016){const s=Math.min(t,.016);h.speed+=((down-h.at)*h.pace*h.pace-h.speed*h.pace*.28)*s;h.at+=h.speed*s}h.o.rotation.z=h.at}}
@@ -47,7 +47,7 @@ const hang=(m,az,y,d)=>{m.position.set(Math.sin(az)*d,y,-Math.cos(az)*d);m.lookA
   const o=new T.Group();o.position.set(m.position.x,TOP,m.position.z);o.rotation.y=-az;sky.add(o);o.updateWorldMatrix(true,false);o.attach(s);o.attach(m);hung.push({o,at:0,speed:0,pace:y===35?3.4:4.6+(hung.length%5)*.35});return m};
 const st=new T.Shape();for(let i=0;i<10;i++){const r=i%2?.46:1,a=i*PI/5;st[i?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r)}
 const sg=new T.ExtrudeGeometry(st,{depth:.15,bevelEnabled:false});
-for(let i=1;i<30;i++){const m=hang(new T.Mesh(sg,[basic({color:'#ffe08a'}),basic({color:'#fffaf0'})]),i*PI/15+rnd(-.08,.08),rnd(23,40),62);m.scale.setScalar(rnd(.8,1.6));m.userData.spin=rnd(.2,.6);if(i===1)spot={hang,star:m.parent}}
+for(let i=1;i<30;i++){const m=hang(new T.Mesh(sg,[basic({color:'#ffe08a'}),basic({color:'#fffaf0'})]),i*PI/15+rnd(-.08,.08),rnd(23,40),62);m.scale.setScalar(rnd(.8,1.6));m.userData.spin=rnd(.2,.6);if(i===1||i===29)spots[i===1?0:1]={hang,star:m.parent}}
 // One moon, always over the top of the map: straight ahead as they come in at the gate, as it is from the hill. Passages only run four
 // ways, and they walk that way the most. Off to the side of it, the walls would hide it. No star hangs there,
 // and any bigger, the far layers would cut its bottom off
