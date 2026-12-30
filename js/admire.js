@@ -2,7 +2,7 @@
 // they stand so all of it is in view. Only numbers, so it can be tested.
 
 /** How long they stand looking at it, in seconds. */
-export const HOLD = 1.7;
+export const HOLD = .6;
 const BRAKE = 5, TURN = 5, WIDE = 108;
 const smooth = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
 /** How much of full speed they go at d, with the painting's spot at stop: slowing before it, and picking up after. */
