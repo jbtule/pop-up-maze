@@ -190,7 +190,8 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
   the wall; anything else drops to the floor. Small things (a vase, a candle) can stand on a table, a desk, the mantel or the windowsill,
   and what's on a table moves with it. Each kind has its own place to start, so a new gift arrives somewhere sensible. Each does
   something when tapped, found out only at home (`js/bits.js`). The harp plays a tune, a line for each tap (`js/tune.js`). The pot blows
-  big bubbles that float around the room until they're popped. The rug flies. Some change the whole room for a few seconds: the clock
+  big bubbles that float around the room until they're popped. The rug flies. A vase grows a different flower
+  for each tap, seven of them, and then the petals all fly off and it starts again. Some change the whole room for a few seconds: the clock
   brings the day, the bed brings the dark, the moon makes everything float, the bell makes everything hop. Some set off others: the jug
   makes the plants grow, the fan blows out the candles and pushes the bubbles. It all goes back where it was. With reduced motion there
   are only the sounds, and lights still go on and off.

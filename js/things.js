@@ -40,7 +40,23 @@ const DRAW = {
 };
 /* Pieces that move by themselves for a moment when it's tapped, over the picture: [name, x, y, width, height, the spot it turns about, svg]. */
 const hand = (d, w) => line(d, '#38225e', w).replace('<path ', `<path stroke-linecap="round" `);
+/* What a vase can grow, one for each tap: where its head is, and how it looks. They stand behind the three it comes with. */
+const ring = (n, r, f, off = 0) => Array.from({ length: n }, (_, i) => f(((i + off) / n * 360).toFixed(0), r)).join('');
+const FLOWERS = [
+  [48, -8, `<path d="M-15 -14L-7 -6L0 -20L7 -6L15 -14Q20 14 0 16Q-20 14 -15 -14Z" fill="#e2453c"/><path d="M0 -18Q9 -2 0 14Q-9 -2 0 -18Z" fill="#ff8d7a" stroke="none"/>`],                                         // tulip
+  [96, -12, `${ring(10, 0, a => `<ellipse cy="-15" rx="5.5" ry="10" transform="rotate(${a})" fill="#fffdf6" stroke="#d9cfe8" stroke-width="1.6"/>`)}<circle r="8" fill="#ffd45e"/>`],                              // daisy
+  [4, 14, `<circle r="18" fill="#d8437a"/><path d="M-12 -4Q-4 -16 9 -9Q16 2 6 11Q-6 14 -9 4Q-8 -5 2 -5Q8 0 2 5" fill="none" stroke="#ffb3cf" stroke-width="3.5"/>`],                                               // rose
+  [138, 16, `${ring(12, 0, a => `<path d="M-5 -9L0 -25L5 -9Z" transform="rotate(${a})" fill="#ffc02e" stroke-width="2"/>`)}<circle r="11.5" fill="#7d5230"/><circle r="5" fill="#a9713c" stroke="none"/>`],          // sunflower
+  [72, -48, `${ring(6, 0, a => `<path d="M0 0Q-10 -13 0 -26Q10 -13 0 0Z" transform="rotate(${a})" fill="#8a7bf0" stroke-width="2.5"/>`)}<circle r="5.5" fill="#ffe9a6" stroke-width="2"/>`],                       // star lily
+  [20, -44, `${ring(5, 0, a => `<circle cy="-11" r="10" transform="rotate(${a})" fill="#f08a34" stroke-width="2.5"/>`)}<circle r="7" fill="#37314f"/>${ring(6, 0, a => `<circle cy="-10" r="1.6" transform="rotate(${a})" fill="#37314f" stroke="none"/>`)}`],   // poppy
+  [122, -46, `${[[-9, 8], [9, 8], [0, 14], [-11, -4], [11, -4], [0, 3], [-6, -14], [6, -14], [0, -22]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#5aa9ea" stroke-width="2"/>`).join('')}`],         // hyacinth
+];
+/** How many it takes to fill a vase. */
+export const BOUQUET = FLOWERS.length;
+const grown = () => FLOWERS.map(([x, y, art], i) => ['flower' + i, Math.min(x, 70) - 30, y - 30, Math.abs(x - 70) + 60, 134 - y, [70, 104],
+  `${line(`M70 104Q${(70 + (x - 70) * .3).toFixed(0)} ${((104 + y) / 2).toFixed(0)} ${x} ${y}`, '#3f9a5b', 5.5)}<g transform="translate(${x} ${y})">${art}</g>`]);
 const PARTS = {
+  vase: grown,
   clock: () => [['face', 26, 50, 68, 68, [60, 84], `<circle cx="60" cy="84" r="32" fill="${pale}" ${none}/>`], ['hour', 26, 50, 68, 68, [60, 84], hand('M60 84L75 92', 6)], ['minute', 26, 50, 68, 68, [60, 84], hand('M60 84V62', 6) + `<circle cx="60" cy="84" r="4" fill="#38225e" ${none}/>`]],
   desk: (a, b) => [[28, 54, 74, 24], [28, 84, 74, 24], [28, 114, 74, 24], [116, 46, 102, 24]].flatMap(([x, y, w, h], i) => [['hole' + i, x, y, w, h, [x + w / 2, y], `<path d="M${x + 2} ${y + 2}H${x + w - 2}V${y + h - 2}H${x + 2}Z" fill="#241a2e" ${none}/>`],
     ['drawer' + i, x - 4, y - 4, w + 8, h + 8, [x + w / 2, y], `<path d="M${x} ${y}H${x + w}V${y + h}H${x}Z" fill="${a}"/><circle cx="${x + w / 2}" cy="${y + h / 2}" r="5" fill="#f4bd38" ${none}/>`]]),

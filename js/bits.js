@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { F, picture, place } from './diorama.js';
 import { BEAT, TUNE } from './tune.js';
+import { BOUQUET } from './things.js';
 
 const art = (inside, w = 5) => `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="-30 -30 60 60"><g stroke="#fffaf4" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round">${inside}</g></svg>`;
 /* White ones take a color. */
@@ -81,7 +82,7 @@ const OFF = {
   bed: (at, d) => some(3, i => fly('sleep', ...at(82, 60), d, { vx: 26, vy: -58, life: 1.9, size: 22 + i * 8, wait: i * .4, sway: 9 })),
   bell: (at, d) => some(4, i => fly('note', ...at(65, 60), d, { vx: (i % 2 ? 1 : -1) * r(40, 90), vy: r(-120, -60), life: 1.3, size: 30, wait: i * .16, sway: 6 })),
   plant: (at, d) => some(6, i => fly('leaf', ...at(r(30, 120), r(20, 90)), d, { vx: r(-60, 60), vy: r(-90, -30), g: 170, life: 1.6, size: r(16, 24), spin: r(-4, 4), wait: .2 + i * .06 })),
-  vase: (at, d) => some(8, i => fly('petal', ...at(any([34, 70, 108]), r(24, 54)), d, { vx: r(-50, 50), vy: r(-80, -20), g: 110, life: 1.9, size: r(14, 22), spin: r(-4, 4), color: any(PETALS), wait: i * .06, sway: 8 })),
+  vase: (at, d, s, t, n) => { const all = n % (BOUQUET + 1) === BOUQUET; some(all ? 44 : 6, i => fly('petal', ...at(r(all ? 0 : 34, all ? 140 : 108), r(all ? -60 : 0, 54)), d, { vx: r(-50, 50) * (all ? 3 : 1), vy: r(-80, -20) * (all ? 2.4 : 1), g: 110, life: all ? 2.8 : 1.9, size: r(14, 22), spin: r(-4, 4), color: any(PETALS), wait: all ? i * .008 : i * .06, sway: 8 })); },   // all of them, once it's full
   chair: (at, d, s, t) => some(6, i => fly('puff', ...at(i % 2 ? 126 : 24, t.h - 6), d, { vx: (i % 2 ? 1 : -1) * r(30, 80), vy: r(-30, -8), life: .8, size: r(16, 26), color: '#e7d6bd', wait: i * .1, grow: .8 })),
   bench: (at, d, s, t) => some(7, i => fly('heart', ...at(50 + i * 25, 40), d, { vx: r(-20, 20), vy: r(-110, -60), life: 1.3, size: r(16, 26), wait: i * .07, sway: 7 })),
   star: () => some(4, j => { const y0 = r(60, 260), x0 = r(-60, 260); some(16, i => fly('spark', x0 + i * 62, y0 + i * i * 1.1, 14, { vx: 40, vy: 20, life: .75, size: i % 3 ? r(9, 18) : 34, spin: 2, color: any(GOLDS), wait: j * .55 + i * .035 })); }),

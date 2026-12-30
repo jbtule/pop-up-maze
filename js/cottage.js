@@ -7,7 +7,7 @@ import { PLACES, kindOf } from './gifts.js';
 import { brokenEgg } from './dragon.js';
 import { SHAPE, umbrella } from './witches.js';
 import { CATS, catsAt } from './cat.js';
-import { BOOK, SPOTS, STRINGS, thing } from './things.js';
+import { BOOK, BOUQUET, SPOTS, STRINGS, thing } from './things.js';
 import * as bits from './bits.js';
 import { BEAT, TUNE } from './tune.js';
 import { TREASURES } from './treasure.js';
@@ -87,7 +87,7 @@ async function fit(it, far = 24) {
   for (const [name, x, y, w, h, [px, py], inside] of t.parts) {
     const { map } = (await picture(`${it.sign} ${name}`, `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><g stroke="#fffaf4" stroke-width="3" stroke-linejoin="round">${inside}</g></svg>`, w, h, 24, { x: 0, y: 0 })).children[0].material;
     const m = new T.Mesh(new T.PlaneGeometry(w * k, h * k).translate((x + w / 2 - px) * k, (py - y - h / 2) * k, 0), flat({ map, transparent: true, depthWrite: false }));
-    const to = (qx, qy) => m.position.set((qx - t.w / 2) * k, (t.h + 4 - qy) * k, .002); to(px, py); m.visible = false; o.children[0].add(m); it.parts[name] = { m, to, px, py, under: /face|hole/.test(name) };
+    const to = (qx, qy) => m.position.set((qx - t.w / 2) * k, (t.h + 4 - qy) * k, .002); to(px, py); m.visible = false; o.children[0].add(m); it.parts[name] = { m, to, px, py, under: /flower/.test(name) ? -.01 - name.at(-1) * .001 : /face|hole/.test(name) ? .01 : .02 };
   }
 }
 /* How they move: p the pieces, k from 0 to 1, n how many times it's been tapped. */
@@ -97,6 +97,7 @@ const PIECES = {
   desk: (p, k, n) => { const i = n % 4, a = p['drawer' + i], s = Math.min(1, Math.min(k, 1 - k) * 5); show(p['hole' + i], a); a.to(a.px, a.py + s * 13); a.m.scale.setScalar(1 + s * .13); },
   harp: (p, k, n) => { const t = k * TRICKS.harp[0], line = TUNE[n % TUNE.length], i = Math.min(line.length - 1, Math.floor(t / BEAT)), since = t - i * BEAT, [x, y0, y1] = STRINGS[line[i]]; if (since > .9) return; show(p.string); p.string.m.scale.y = (y1 - y0) / 160; p.string.to(x + Math.sin(since * 75) * 5 * Math.max(0, 1 - since * 1.6), y0); },
   talker: (p, k, n, who) => { if (talking === who && Math.sin(clock * 17) > -.2) show(p.mouth); if (clock % 4.7 < .15) show(p.shut); },
+  vase: (p, k, n, who, grown) => { for (let i = 0; i < grown; i++) { const q = p['flower' + i]; show(q); q.m.scale.setScalar(i === grown - 1 ? Math.max(.001, spring(Math.min(1, k * 1.5))) : 1); q.m.rotation.z = k < 1 ? Math.sin(k * Math.PI * 4 + i) * .05 * (1 - k) : 0; } },
   table: (p, k) => { show(p.cake); p.cake.m.scale.setScalar(Math.max(.001, spring(Math.min(1, k * 7)) * Math.min(1, (1 - k) * 9))); },
 };
 let turn = 0;
@@ -210,6 +211,7 @@ export function tap(u, v, calm) {
   if (what === 'talker') { it.trick = clock; return { what, who: it.who }; }
   if (what === 'harp' && clock - it.trick < TRICKS.harp[0] - .3) return null;  // let it finish its line
   it.trick = clock; it.n = (it.n ?? -1) + 1; if (LIGHTS.includes(what)) it.lit = !it.lit;
+  if (what === 'vase') { it.grown = ((it.grown ?? 0) + 1) % (BOUQUET + 1); it.grew = clock; }     // another flower, or it's full and starts again
   if (what === 'fan') { bits.blow(); for (const o of things) if (o.what === 'candle' && o.lit) { o.lit = false; if (!calm) later(.5, () => bits.burst('candle', spotOn(o), depthOf(o), o.size, o.t, 0, false)); } }
   if (!calm) {
     if (what === 'jug') for (const o of things) if (o.what === 'plant' || o.what === 'vase') later(.9, () => { o.trick = clock; });     // a drink for the flowers
@@ -265,7 +267,7 @@ function perform(it, calm) {
     const f = spell('moon'), h = (clock - it.hop) / .55; if (h > 0 && h < 1) p.position.y += Math.sin(h * Math.PI) * 54 * u;
     if (f && it.what !== 'moon') { p.position.y += f * (46 + (it.x * 7 % 60) + Math.sin(clock * 2 + it.x) * 14) * u; p.rotation.z += Math.sin(clock * 1.3 + it.y) * .14 * f; }
   }
-  if (it.parts) { for (const q of Object.values(it.parts)) { q.m.visible = false; q.m.renderOrder = p.renderOrder + (q.under ? .01 : .02); } if ((k < 1 || it.what === 'talker') && !calm) PIECES[it.what](it.parts, k, it.n, it.who); }
+  if (it.parts) { for (const q of Object.values(it.parts)) { q.m.visible = false; q.m.renderOrder = p.renderOrder + q.under; } if (it.what === 'vase') PIECES.vase(it.parts, calm || it.grew === undefined ? 1 : Math.min(1, (clock - it.grew) / TRICKS.vase[0]), it.n, null, it.grown ?? 0); else if ((k < 1 || it.what === 'talker') && !calm) PIECES[it.what](it.parts, k, it.n, it.who); }
   if (it.drop) { const f = Math.min(1, (clock - it.drop.at) / .35); p.position.y += (it.y - it.drop.from) * (1 - f * f) * u; if (f === 1) it.drop = null; }
   if (lift?.it === it && lift.moved) p.scale.multiplyScalar(1.07);
   if (LIGHTS.includes(it.what)) { it.shine ??= glowAt(705, -169, 1, 1, 0, it.o); it.shine.position.set(0, (it.t.h - (it.what === 'lamp' ? 60 : 36)) * it.size * u, .02); it.shine.scale.setScalar((it.what === 'lamp' ? 420 : 260) * it.size * u); it.shine.renderOrder = spell('bed') ? 2.5 : p.renderOrder + .5; it.shine.material.opacity += ((it.lit ? .85 : 0) - it.shine.material.opacity) * .2; }
