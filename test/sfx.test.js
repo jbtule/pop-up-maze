@@ -32,15 +32,16 @@ test('taps keep the same one while it works', () => {
 });
 test('coming back really changes how iOS treats the sound, since Safari ignores being told the same again (WebKit bug 323104)', () => {
   assert.deepEqual(asked, ['playback']);
-  leave(); assert.deepEqual(asked, ['playback', 'ambient']);                          // while it's away
-  tap(); assert.deepEqual(asked, ['playback', 'ambient', 'playback']);                  // before the new one starts
+  document.hidden = true; fire('visibilitychange'); assert.deepEqual(asked, ['playback', 'ambient']); assert.equal(status().state, 'suspended');
+  document.hidden = false; fire('visibilitychange'); assert.deepEqual(asked, ['playback', 'ambient', 'playback']); assert.equal(status().state, 'running');   // without a tap
+  tap(); pass(1); assert.deepEqual([asked.at(-1), asked.filter(a => a === 'ambient').length], ['playback', 1]);   // the tap's new one doesn't turn it over again
   pass(1500); tap(); pass(1500);
   assert.equal(asked.at(-1), 'playback'); assert.equal(status().made, 3);
 });
 test('after coming back, a tap makes a new one, and a later tap one more, then no more', () => {
   const from = status().made; leave(); assert.equal(status().made, from);              // only a tap can
   tap(); assert.equal(status().made, from + 1);
-  assert.equal(open().length, 1); pass(1500);                                   // the old one went as they left
+  assert.equal(open().length, 1); pass(1500);                                   // the old one goes first
   tap(); assert.equal(status().made, from + 2);
   for (let i = 0; i < 5; i++) { pass(3000); tap(); }
   assert.deepEqual([status().made, open().length], [from + 2, 1]);
@@ -72,8 +73,10 @@ test("a place's sound moves to the new engine after a break, is silent while awa
   around('fire'); pass(400); assert.deepEqual(going(), [1]);
   around(null); pass(400); assert.deepEqual(going(), []);
 });
-test('leaving lets go of sound: nothing is left open, and nothing is made until a tap', () => {
-  tap(); pass(1500); tap(); pass(1500); const from = status().made; leave(); assert.deepEqual([open().length, status().made, asked.at(-1)], [0, from, 'ambient']);
+test('leaving pauses sound, coming back goes on with it, and only a tap makes a new one', () => {
+  tap(); pass(1500); tap(); pass(1500); const from = status().made; const c = engine();
+  document.hidden = true; fire('visibilitychange'); fire('pagehide'); assert.deepEqual([c.state, asked.at(-1)], ['suspended', 'ambient']);
+  document.hidden = false; fire('visibilitychange'); fire('pageshow'); assert.deepEqual([c.state, engine() === c, open().length, status().made, asked.at(-1)], ['running', true, 1, from, 'playback']);
   tap(); assert.deepEqual([open().length, status().made, asked.at(-1)], [1, from + 1, 'playback']); pass(1500); tap(); pass(1500);
 });
 test('each press of Test sound tries another way, and all of them leave it working', () => {
