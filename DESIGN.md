@@ -6,7 +6,7 @@ Marked **(proposed)** where it was suggested but not confirmed. Change those fre
 1. A new labyrinth is planned in secret, start to center. The bag is empty.
 2. In each room a clue inks itself onto the map. No timer.
 3. The player taps a path. The choice is locked.
-4. "Yes!" or "Uh oh!" Then the map reads the clue aloud and lights each word.
+4. "Yes!" or "Uh oh!" Then the map reads the clue aloud and lights each word. The clue fades out, and the map is empty until the next one fades in.
 5. **Right:** walk the passage, around its turns, to the next room. The map inks the way walked.
 6. **Wrong, with treasure found in this maze:** the walls start to fold and stop. They can give up one treasure, any
    one, and be back in front of the same paths with the same clue, or start again. The choice is saved, so closing the page

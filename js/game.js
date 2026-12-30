@@ -128,9 +128,17 @@ function askEasier(go) {
   const answer = yes => { if ($('easier').hidden) return; $('easier').hidden = true; hush(); me.ease(yes); go(); };
   $('ease').onclick = () => answer(true); $('keep').onclick = () => answer(false);
 }
-function writeClue(r) {
-  $('clue').className = r.clue.text.split(' ').length > 14 ? 'long' : ''; // a little smaller on a phone, so it fits
-  $('clue').innerHTML = r.clue.text.split(' ').map(w => `<span>${w}</span>`).join(' ');
+const writeClue = r => write(r.clue.text);
+/** Words fade in on the map. */
+function write(text) {
+  const c = $('clue'), words = text.split(' '), long = words.length > 14 ? 'long' : ''; // a little smaller on a phone, so it fits
+  c.className = long + ' gone'; c.innerHTML = words.map(w => `<span>${w}</span>`).join(' ');
+  void c.offsetWidth; c.className = long;                 // drawn once unseen, so there's something to fade from
+}
+/** And out: once a clue has been read aloud it's done with, and the map is empty until the next one. */
+function fadeClue() {
+  const c = $('clue'), was = c.firstChild; c.classList.add('gone');
+  setTimeout(() => { if (c.firstChild === was) c.textContent = ''; }, 650);
 }
 const resting = on => { $('rest').hidden = !on; $('hard').innerHTML = towers(me.level, me.look); };
 /** How many rooms are behind them, on the map. fresh: one more, just now. */
@@ -151,8 +159,9 @@ async function choose(i) {
   say(first); speak(first, 550);                              // the enchantress reacts, before the clue is read
   await Promise.all([quiet(), wait(1100)]);
   await readAloud(r.clue.text);
-  if (!line && onlyLiked(r.clue.text, r.clue.items[i])) { speak(lineFor('liked')); await quiet(); await wait(300); }
-  if (line && r.clue.treasure && !maze.rooms[r.k].exits[i].treasure) { speak(lineFor('skipped')); await quiet(); await wait(300); }
+  const why = !line && onlyLiked(r.clue.text, r.clue.items[i]), other = line && r.clue.treasure && !maze.rooms[r.k].exits[i].treasure;
+  if (why || other) { speak(lineFor(why ? 'liked' : 'skipped')); await quiet(); await wait(300); }   // about the clue, so it's still up
+  fadeClue(); if (calm) await wait(650);                  // the next room comes at once, and would cut it short
   if (!line) return me.run?.stuck ? stuck(r) : trap(r);
   solved(r.k); progress(r.k + 1, true); wrongTurnsIn(r.k);                         // now that they're past it
   const gem = maze.rooms[r.k].exits[i].treasure && r.clue.treasure;
@@ -202,7 +211,7 @@ async function trap(r) {
   const away = () => { dropRoom(r); drop(hall); hall = null; now = null; };
   if (calm) {                                            // no flying: a plain fade there and back
     await Promise.all([during(.5, k => { gl.domElement.style.opacity = 1 - k; }), wait(500)]);
-    away(); $('clue').textContent = ''; await begin(); during(.5, k => { gl.domElement.style.opacity = k; });
+    away(); await begin(); during(.5, k => { gl.domElement.style.opacity = k; });
     return;
   }
   const near = scene.fog.near, far = scene.fog.far, close = cam.near, deep = cam.far, side = sideOf(maze); grounded = cam.position.clone();
@@ -216,7 +225,6 @@ async function trap(r) {
   const page = book(from, side, drawFolded); away();           // the page takes the floor's place, stone for stone
   during(.4, page.show);
   await during(1.5, k => float(from, k));
-  $('clue').textContent = '';
   const next = await nextMaze(), line = entranceLine(next), heading = Math.atan2(line[1].x - line[0].x, -(line[1].z - line[0].z));
   const f = dirOf(heading), to = { at: V(line[0].x, 0, line[0].z).addScaledVector(f, CAM), heading };
   page.next(to); sfx.turn(1.1);
@@ -298,10 +306,10 @@ function walk(dt) {
   track(p.x, p.z);
   if (w.d >= w.total) {
     now = w.to; route = null;
-    if (w.last) { won = true; $('clue').textContent = 'You made it!'; say('Find the center!'); speak(lineFor('center')); finish(); return; }
+    if (w.last) { won = true; write('You made it!'); say('Find the center!'); speak(lineFor('center')); finish(); return; }
     look.copy(dirOf(now.heading));
     const here = now;
-    Promise.all([quiet(), wait(calm ? 0 : 500)]).then(() => { if (now !== here) return; if (me.run.stuck) { writeClue(here); stuck(here); } else { say(RULES); showClue(here); speak(lineFor(fresh ? 'start' : 'prompt')); fresh = false; } });  // the clue and paths are up: their turn
+    Promise.all([quiet(), wait(calm ? 0 : 500)]).then(() => { if (now !== here) return; if (me.run.stuck) stuck(here); else { say(RULES); showClue(here); speak(lineFor(fresh ? 'start' : 'prompt')); fresh = false; } });  // the clue and paths are up: their turn
   }
 }
 const lineEnd = w => { const p = w.pts.at(-1).clone().addScaledVector(dirOf(w.next.heading), -.9); return p; };
