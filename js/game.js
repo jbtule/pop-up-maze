@@ -408,6 +408,7 @@ let moving = false;                                       // the cottage is new
 const showStart = startScreen(store, id => {
   store.setActive(id); me = openProgress(store.player(id)); hill.dress(me, moving); hill.open(calm); cottage.dress(me);
 }, leave);
+hill.hears(what => { if (what === 'house home') $('in').classList.remove('away'); else if (place === hill) sfx.tapped(what); });   // it's out for a walk (js/walk.js), and home again
 const AROUND = new Map([[hill, 'wind'], [cottage, 'fire'], [hoard, 'fire']]);   // nothing where they read
 function outside(scene) { quietCat(); place = scene; sfx.around(AROUND.get(scene) ?? null); $('game').classList.toggle('home', !!scene); size(); }
 function welcome() { outside(hill); showStart(); if (!moving) check(); }
@@ -526,7 +527,7 @@ function hitAt(e) {
   boxes.forEach(o => { o.visible = false; });
   return h ? h.object.userData.i : -1;
 }
-gl.domElement.addEventListener('click', e => { if (place === stairs) return stairs.skip(); if (place === hill && !$('go').hidden) { const at = [e.clientX / innerWidth, e.clientY / innerHeight]; const hit = !calm && hill.nudge(...at); if (hit) return void sfx.tapped(hit); } if (busy) return; const i = hitAt(e); if (i >= 0) choose(i); });
+gl.domElement.addEventListener('click', e => { if (place === stairs) return stairs.skip(); if (place === hill && !$('go').hidden) { const at = [e.clientX / innerWidth, e.clientY / innerHeight]; const hit = hill.nudge(...at, calm); if (hit === 'house') $('in').classList.add('away'); else if (hit) sfx.tapped(hit); if (hit) return; } if (busy) return; const i = hitAt(e); if (i >= 0) choose(i); });
 gl.domElement.addEventListener('pointermove', e => { gl.domElement.style.cursor = !busy && !won && hitAt(e) >= 0 ? 'pointer' : ''; });
 addEventListener('keydown', e => { if (busy) return; const i = +e.key - 1; if (now.branches[i]) choose(i); });
 

@@ -172,6 +172,9 @@ has its own.
 
 - **The cottage looks old and European:** thatch in overlapping rows of snipped paper, dark oak beams and
   plaster, a stone foot and crooked chimney, diamond-pane windows, an arched plank door.
+- **It can go for a walk (a secret)** (`js/walk.js`, `js/legs.js`). Tapped, the cottage shivers, stands up on two hen's legs, tiptoes off the side of the
+  screen, comes back, turns around once and sits down in a puff of dust. *Go in* isn't there while it's out. *Go* always is. With reduced motion it
+  only stands up and sits down.
 - **A tower stands at the center of the labyrinth,** seen from the hill with its top window lit. It has warm
   stone and a red roof, with the big moon behind it, so it stands out from the purple night. Reaching it
   is the win. The enchantress lives at the top; from the hill only her shadow shows, and now and then it

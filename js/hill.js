@@ -9,6 +9,8 @@ import { heap } from './heap.js';
 import { dragon } from './dragon.js';
 import { firework, witch } from './witches.js';
 import { ask, leaning, ownSwing } from './tilt.js';
+import { legs } from './legs.js';
+import { poseAt } from './walk.js';
 
 const EYE = 18, SIDE = 20, NEAR = 25.4, N = 21, CELL = SIDE / N, TALL = .62;  // the labyrinth: how far down it is, its size, and its walls'
 const WIDE = [0, 0, 1180, 820], HIGH = [196, 40, 1214, 1230];  // the part of the page to show on a wide screen and on a tall one
@@ -38,12 +40,39 @@ function swing(dt, calm) {
     h.o.rotation.z = a; h.o.position.set(top.x + dx * Math.cos(a) - dy * Math.sin(a), top.y + dx * Math.sin(a) + dy * Math.cos(a), h.from.z);
   }
 }
+/* The cottage's walk, once it's been tapped: when, how far, and how many steps it has taken. hen: its legs. bare: the grass it stood on. dust: from it sitting down. */
+let stroll = null, hen = null, bare = null, tell = () => {}; const dust = [], HOME = [210, 702];
+/** fn hears what the cottage does as it walks: 'house up', 'house step', 'house turn', 'house down', and 'house home'. */
+export const hears = fn => { tell = fn; };
+function stand(o) {
+  const c = house[0]; if (!c || !hen) return;
+  c.position.copy(place(HOME[0] + (o?.x ?? 0), HOME[1] - (o?.lift ?? 0), c.userData.d)); c.rotation.z = o?.tilt ?? 0; c.scale.set(o?.wide ?? 1, o?.high ?? 1, 1);
+  hen.userData.pose(o); bare.visible = !!o && o.lift > 1; house[1].position.copy(place(205 + (o?.x ?? 0), 600 - (o?.lift ?? 0), 20.1));
+  dust.forEach((p, i) => { const k = o?.dust ?? 0, side = i % 2 ? 1 : -1; p.visible = k > 0 && k < 1; p.position.copy(place(HOME[0] + side * (150 + (i >> 1) * 28 + k * 70), HOME[1] - 6 - Math.sin(k * 2.2) * (14 + i * 4), 19.9)); p.scale.setScalar((9 + (i % 3) * 5 + k * 12) * 19.9 / F); p.material.opacity = (1 - k) * .75; });
+}
+function walk(calm) {
+  if (!stroll) return;
+  const { from, far } = stroll, o = poseAt(clock - from, far, calm);
+  if (o && o.lift > 1 && !stroll.up) { stroll.up = true; tell('house up'); }
+  if (o && o.steps !== stroll.steps) { stroll.steps = o.steps; if (o.steps % 1000) tell('house step'); }
+  if (o && o.wide < 1 && !stroll.turned) { stroll.turned = true; tell('house turn'); }
+  if ((!o || o.home) && !stroll.sat) { stroll.sat = true; tell('house down'); tell('house home'); }
+  if (!o) stroll = null; stand(o);
+}
+/** Straight home, however far it had got. */
+function stayHome() { if (stroll && !stroll.sat) tell('house home'); stroll = null; stand(null); }
+/** A tap on the cottage, at a spot on the page: it gets up and goes for a walk. */
+function knock(x, y) {
+  const [left, top] = own(20, 330); if (!settled || stroll || zoom || !hen || clock - shown < 2 || x < left || x > left + 375 || y < top || y > top + 370) return false;
+  stroll = { from: clock, far: own(420, 0)[0] - frame[0] + 40, steps: 0 }; return true;
+}
 /** A tap at a spot on the screen. If the moon or a star is there it swings, and the device is asked whether it can
-    swing them too. Returns which it was, for its sound, or null. */
-export function nudge(u, v) {
+    swing them too. Returns which it was, for its sound, or null. The cottage makes its own sounds.
+    calm: nothing swings, and the cottage only stands up. */
+export function nudge(u, v, calm) {
   const x = frame[0] + u * (frame[2] - frame[0]), y = frame[1] + v * (frame[3] - frame[1]);
-  const hit = hung.find(h => { if (!h.o.visible) return false; const l = h.y - Math.min(frame[1], h.y - 60) + 10; return Math.hypot(x - h.x - Math.sin(h.at) * l, y - h.y + (1 - Math.cos(h.at)) * l) < h.r; });
-  if (!hit) return null;
+  const hit = !calm && hung.find(h => { if (!h.o.visible) return false; const l = h.y - Math.min(frame[1], h.y - 60) + 10; return Math.hypot(x - h.x - Math.sin(h.at) * l, y - h.y + (1 - Math.cos(h.at)) * l) < h.r; });
+  if (!hit) return knock(x, y) ? 'house' : null;
   hit.speed += (x < hit.x + Math.sin(hit.at) * 60 ? 1 : -1) * hit.pace * .3; ask(); for (const [who, g] of Object.entries(guests)) if (hit.o === g.o) { g.flapped = clock; if (who === 'witch') cast(clock); return who; }
   return hit.x === 716 ? 'moon' : 'star';
 }
@@ -109,8 +138,11 @@ export const ready = (async () => {
   for (const [x, y] of [[30, 768], [430, 768], [-170, 780]]) await stand('flower', 19.9, { x, y, foot: 6 }, .7, near);
   shine(200, 690, 20.2, 120, .5, near);
   near.add(mat = await card('rug', 20));
-  house.push(await stand('cottage', 19.95, { foot: 34 }, .3, near), shine(205, 600, 20.1, 235, .5, near));
+  house.push(await stand('cottage', 19.95, { foot: 34 }, .3, near), shine(205, 600, 20.1, 235, .5, near), await stand('doorstep', 19.98, {}, .3, near));
   const round = new T.CircleGeometry(1, 28);
+  bare = new T.Mesh(round, new T.MeshBasicMaterial({ color: '#2f6b57', transparent: true, opacity: .55, depthWrite: false })); bare.position.copy(place(HOME[0] + 2, HOME[1] - 8, 20.05)); bare.scale.set(178 * 20.05 / F, 24 * 20.05 / F, 1); bare.renderOrder = -20.05; bare.visible = false; near.add(bare);
+  for (let i = 0; i < 6; i++) { const p = new T.Mesh(round, new T.MeshBasicMaterial({ color: '#e6e0cf', transparent: true, depthWrite: false })); p.renderOrder = -19.9; p.visible = false; near.add(p); dust.push(p); }
+  hen = await legs(19.97); hen.position.copy(place(...HOME, 19.97)); near.add(hen);
   for (let i = 0; i < 3; i++) { const p = new T.Mesh(round, new T.MeshBasicMaterial({ color: '#d9d5f0', transparent: true, opacity: 0, depthWrite: false })); p.renderOrder = -21; near.add(p); puffs.push(p); house.push(p); }
 })();
 
@@ -131,7 +163,7 @@ export function dress({ home, gifts, level: now, look, egg, witch: called }, fre
   level = now; spires.forEach((s, i) => { s.visible = i === level - 1; }); if (forever) forever.visible = false;
   if (look) ready.then(() => standForever(look)).catch(e => console.error(e));
   if (pile) { near.remove(pile); pile.traverse(o => o.geometry?.dispose()); }
-  settled = gifts.length > 0;
+  settled = gifts.length > 0; stayHome();
   pile = heap(settled ? [] : home, 205, 690, 20); near.add(pile);
   ready.then(() => { for (const o of house) o.visible = settled; mat.visible = !settled; house[0].userData.delay = fresh ? 1.5 : .3; });
 }
@@ -141,7 +173,7 @@ function cast(at) { if (shots.length < 4) shots.push({ f: null, at }); }
 export function arrive(who, secs) { guests[who].came = clock; guests[who].flapped = clock + secs; if (who === 'witch') cast(clock + secs); }
 export const isSettled = () => settled;
 /** Pops up from the page. */
-export function open(calm) { shown = calm ? -9 : clock; zoom = 0; }
+export function open(calm) { shown = calm ? -9 : clock; zoom = 0; stayHome(); }
 export function resize(w, h) {
   tall = w < h * .95; frame = frameOf(tall ? HIGH : WIDE, w, h);
   near.position.copy(tall ? place(705 + LOW[0], -169 + LOW[1], 20).setZ(0) : new T.Vector3());
@@ -162,7 +194,7 @@ export function tick(dt, calm) {
   for (const c of grow) c.rotation.x = -Math.PI / 2 * (1 - spring((t - .1 - c.userData.delay) / .7));
   walls.scale.y = Math.max(.001, spring((t - .15) / .8));
   if (!calm) for (const [o, by, i] of sway) if (by) o.rotation.z = Math.sin(clock * .7 + i) * by; else o.material.opacity = .65 + Math.sin(clock * 1.6 + i * 2) * .3;
-  swing(dt, calm);
+  swing(dt, calm); walk(calm);
   if (!calm) for (const { o, came, flapped } of Object.values(guests)) if (o?.visible) { o.position.y += (1 - spring((clock - came - .7) / 1.1)) * 16; o.userData.flap(clock, clock > flapped ? Math.max(0, 1 - (clock - flapped) / 1.6) : 0); }
   const { o: fiery, flapped } = guests.dragon; if (fiery?.visible) fiery.userData.act(clock - flapped, calm);
   shots = shots.filter(s => {
@@ -170,7 +202,8 @@ export function tick(dt, calm) {
     if (!s.f) { const { x, y, z } = guests.witch.o.position, px = 705 + x * F / -z, py = MY - y * F / -z; s.f = firework(scene, 51, [px + 24, py - 21], tall ? [px + 50 + Math.random() * 36, py - 118 - Math.random() * 22] : [640 + Math.random() * 60, 72 + Math.random() * 16]); }
     return s.f.tick(calm ? (clock - s.at < 1.2 ? 1.1 : 9) : clock - s.at);          // with reduced motion, it's just there for a moment
   });
-  puffs.forEach((p, i) => { const k = calm ? (i + 1) / 4 : (clock * .11 + i / 3) % 1; p.position.copy(place(108 + Math.sin(k * 5 + i) * 10 + k * 26, 292 - k * 110, 20.1)); p.scale.setScalar((8 + k * 14) * 20 / F); p.material.opacity = t > 2 ? Math.sin(k * Math.PI) * .5 : 0; });
+  const at = house[0] && stroll ? poseAt(clock - stroll.from, stroll.far, calm) : null, ox = at?.x ?? 0, oy = at?.lift ?? 0;
+  puffs.forEach((p, i) => { const k = calm ? (i + 1) / 4 : (clock * .11 + i / 3) % 1; p.position.copy(place(108 + ox + Math.sin(k * 5 + i) * 10 + k * 26, 292 - oy - k * 110, 20.1)); p.scale.setScalar((8 + k * 14) * 20 / F); p.material.opacity = t > 2 ? Math.sin(k * Math.PI) * .5 : 0; });
   const e = zoom * zoom * (3 - 2 * zoom), g = target, k = 1 - e * .9;
   aim(cam, frame.map((v, i) => g[i % 2] + (v - g[i % 2]) * k));
 }
