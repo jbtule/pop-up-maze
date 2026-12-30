@@ -79,6 +79,6 @@ test('leaving lets go of sound: nothing is left open, and nothing is made until 
 test('each press of Test sound tries another way, and all of them leave it working', () => {
   let rung = 0; const seen = [];
   globalThis.Audio = class { constructor(src) { assert.match(src, /^data:audio\/wav/); } play() { rung++; return Promise.resolve(); } };
-  for (let i = 0; i < 5; i++) { tap(); restart(() => { rung++; }); seen.push(status().way); pass(3000); assert.equal(status().state, 'running'); }
+  for (let i = 0; i < 5; i++) { tap(); restart(() => { rung++; }); seen.push(status().way); for (let n = 0; n < 15; n++) pass(200); assert.equal(status().state, 'running'); }
   assert.deepEqual([seen, rung, open().length, asked.at(-1)], [[1, 2, 3, 4, 1], 5, 1, 'playback']);
 });

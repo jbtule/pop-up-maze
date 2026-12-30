@@ -41,12 +41,12 @@ function loud(again) {
   setTimeout(on, 0);
 }
 /** again: the second one after a break, when the first may have been fine, so nothing's turned over under it. */
-function make(again) {
+function make(again, rate) {
   const AC = window.AudioContext || window.webkitAudioContext, old = ctx;
   if (!AC) return;
   loud(again);
   try {
-    const c = ctx = new AC(); bad = false; made++;
+    const c = ctx = rate ? new AC({ sampleRate: rate }) : new AC(); bad = false; made++;
     c.resume().catch(() => {});
     c.onstatechange = () => { if (c === ctx && !resting && c.state !== 'running' && c.state !== 'closed' && !document.hidden) { bad = true; c.resume().then(() => { if (c === ctx) bad = false; }, () => {}); } };  // a call, or Siri
     const kick = c.createBufferSource();                  // a moment of silence: Safari starts its output on it
@@ -79,16 +79,22 @@ export function play(fn) {
 }
 /** For design/sounds/, to see why a device is silent. */
 export const status = () => ({ way, state: ctx?.state ?? 'not started', clock: ctx?.currentTime ?? 0, played, made, turned, as: navigator.audioSession?.type ?? '', problem });
-/* When it's silent though everything here says it's fine, nobody knows for sure what brings it back. So each press of Test sound tries
+/* When it's silent though everything here says it's fine, a new engine alone doesn't bring it back, and nor does the ring switch: on an
+   iPhone, 19 new ones were all silent (it's like WebKit bug 291892). Nobody knows for sure what does. So each press of Test sound tries
    another way, and the About page says which, to find out from a device it happens on. */
 let way = 0;
 export const WAYS = 4;
 /** Call it in a tap, with a sound to play once it's ready. */
 export function restart(ring) {
-  way = ctx && ctx.state !== 'closed' ? way % WAYS + 1 : 1; const c = ctx;
-  if (way === 1) { make(); setTimeout(ring, 250); }                                  // a new engine
-  if (way === 2) { resting = true; c.suspend().catch(() => {}); setTimeout(() => { resting = false; c.resume().catch(() => {}); setTimeout(ring, 250); }, 300); }  // the same one, stopped and started
-  if (way === 3) { left(); fresh = 0; setTimeout(() => { make(); setTimeout(ring, 300); }, 600); }   // everything let go of first, as after a break
+  const c = ctx, s = navigator.audioSession, as = type => { if (s) try { s.type = type; } catch { /* not allowed */ } };
+  if (!c || c.state === 'closed') { make(); setTimeout(ring, 250); return; }
+  way = way % WAYS + 1;
+  if (way === 1) { resting = true; c.suspend().catch(() => {}); setTimeout(() => { resting = false; c.resume().catch(() => {}); setTimeout(ring, 250); }, 300); }  // the same one, stopped and started
+  if (way === 2) { left(); fresh = 0; setTimeout(() => { make(); setTimeout(ring, 300); }, 600); }   // everything let go of first, as after a break
+  if (way === 3) {                                       // the same, and iOS made to set its sound up differently: as for a call, and at another rate
+    left(); fresh = 0; as('play-and-record');
+    setTimeout(() => { make(false, c.sampleRate === 48000 ? 44100 : 48000); setTimeout(ring, 300); }, 600);
+  }
   if (way === 4) { const a = new Audio(beep()); a.play().catch(e => { problem = e.message; }); }     // no engine at all: a plain recording
 }
 /** Two notes, as a recording. */

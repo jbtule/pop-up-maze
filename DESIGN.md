@@ -44,7 +44,7 @@ better than two, and two is how the effects went silent after leaving the game w
 this first. If the engine isn't running, a line plays on its own audio element instead, so a clue never goes unread. The
 About page has **Test sound**, which plays a chime after trying to bring sound back a different way on each press, since it isn't known what always works, and a line saying how the sound is doing.
 iOS can also lose track of how loud the game is meant to be, and then mute every new engine while each one says it's running
-(WebKit bug 323104). So while the game is away it lets go of sound altogether (no engine left open, and the sound's type switched to another), and the first tap back switches the type back before it makes a new engine.
+(WebKit bug 323104). So while the game is away it lets go of sound altogether (no engine left open, and the sound's type switched to another), and the first tap back switches the type back before it makes a new engine. Once, on an iPhone, that wasn't it: the ring switch and 19 new engines changed nothing (it's like WebKit bug 291892).
 
 A clue never comes up while she's talking, and no line of hers names a thing, a color or a way.
 
