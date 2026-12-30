@@ -338,6 +338,14 @@ async function goUp() {
 
 /* ---- the enchantress and her gifts. The finished maze is saved until they go home, so closing the page anywhere
    here brings them back to the center, with the same gifts ---- */
+const READ = 350 + 1000;                                 // the signs come up, and are there for a second, before one can be picked
+let readable = 0, asking = false;
+/** Tapped too soon: every sign wiggles, whichever it was, and she asks if they've read them. The time starts again, so tapping fast doesn't get there. */
+function tooSoon() {
+  readable = performance.now() + READ;
+  if (!calm) for (const b of $('signs').children) b.firstChild.animate([-.8, -3.5, 2, -2.5, -.8].map(a => ({ transform: `rotate(${a}deg)` })), 380);
+  if (asking) return; asking = true; speak(lineFor('labels')); quiet().then(() => { asking = false; });
+}
 async function visit() {
   const signs = me.offer(random), had = me.run.gift;
   $('signs').className = 'down'; $('signs').replaceChildren(); $('next').hidden = true; $('next').style.top = ''; $('next').className = ''; $('tower').hidden = false;
@@ -352,6 +360,7 @@ async function visit() {
   signs.forEach(readyToSay);
   await wait(calm ? 0 : 900); speak(lineFor('gift')); await wait(600); await quiet();
   $('signs').className = ''; for (const b of $('signs').children) b.disabled = false; // now it's quiet until they pick
+  readable = performance.now() + READ;
 }
 function labels() {                                       // the signs go where the scene has them
   tower.signs().forEach(([x0, y0, x1, y1], i) => {
@@ -366,6 +375,8 @@ function labels() {                                       // the signs go where 
 async function pickGift(i) {
   const all = [...$('signs').children];
   if (all[i].disabled) return;
+  if (performance.now() < readable) return tooSoon();
+  hush();
   all.forEach((b, j) => { b.disabled = true; if (j !== i) b.classList.add('gone'); });
   const sign = me.take(i), words = [...all[i].querySelectorAll('b')];
   await read(sign, n => words.forEach((w, j) => { w.className = n === j ? 'on' : ''; }));

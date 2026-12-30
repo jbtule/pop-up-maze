@@ -29,6 +29,8 @@ export const LINES = {
   sticker: ['Look! You got a sticker!', 'Ooh, a sticker for your book!'],
   // she says one before the signs come out, and nothing while they're being read
   gift: ['You found me! Pick a gift.', 'You found me! These are for you. Pick one!'],
+  // a sign was tapped before there was time to read it
+  labels: ['Did you read the labels yet?', 'Wait! What do the labels say?', 'Read all the labels first. Then pick!'],
   cottage: ['Look! I made you a home.'],
   taken: ["It's all yours!", 'Good pick!', 'I made it just for you!'],
   // the first time they see the umbrella on the rack (js/witches.js), in a bubble over it. It doesn't say what's gone: a clue may be waiting

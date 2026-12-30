@@ -221,7 +221,9 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
 - **Gifts come from the enchantress** (below). Solving her labyrinth earns one, chosen by the player.
   **Treasure is never traded for them.**
 - Three wrapped gifts, all alike, each with a sign in words only, no pictures: a treasure place and two decorations. A place is
-  offered once they've found a treasure for it, the kind they have most of first, and comes back if not picked. No wrong pick. The voice
+  offered once they've found a treasure for it, the kind they have most of first, and comes back if not picked. No wrong pick.
+  A sign can't be picked until its words have been up for a second. Tapped sooner, all three wiggle alike, she asks if they've read the labels, and
+  the second starts again. The voice
   reads the sign after the choice. The signs (`js/gifts.js`) add a few new words that can be sounded out, since a wrong
   guess costs nothing here. The three are always different things, never one thing in two colors, and start with what they
   have fewest of at home. Where there's a choice they share a word, so one word often isn't enough to tell them apart. Closing the page brings back the
@@ -236,7 +238,7 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
 - **Through the labyrinth** she's heard but not seen: it's their turn, yes or uh oh, treasure, a trap ("Let me fold that
   again.").
 - Playful, never mean. She wants visitors who can read their way to her.
-- **She never speaks while a clue or a gift sign is waiting to be read,** and never hints.
+- **She never speaks while a clue or a gift sign is waiting to be read,** and never hints. The one exception: a gift tapped too soon, when she asks if they've read the labels.
 
 ## 6. Maps and achievements
 - Every finished map is saved to a **map book** (`js/book.js`), and that's an achievement in itself. It's on a book stand in
