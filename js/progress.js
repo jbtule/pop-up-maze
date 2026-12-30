@@ -8,6 +8,7 @@ import { OLD, PLACES, SIGNS, offer } from './gifts.js';
 import { starred, wrongTurns, mapsOf, shrinkMaps, addMap } from './atlas.js';
 import { earned, isSticker } from './stickers.js';
 import { note, openTally } from './tally.js';
+import { catsAt } from './cat.js';
 
 const WANDS = TREASURES.filter(t => t.endsWith(' wand'));
 
@@ -85,15 +86,23 @@ export function openProgress(own) {
     home = [...home, ...treasuresOf(ended)]; own.set('home', home);
     run = null; own.clear('run'); award();
   }
-  function hatch() {
+  /* Only one thing happens in the cottage on a visit. busy: something already has. What has to wait comes after one more maze. */
+  function hatch(busy) {
     if (egg === 3 || !home.includes('dragon egg') || !gifts.some(g => g.sign === PLACES.egg) || (egg && !own.get('hatches'))) return false;
-    own.set('egg', ++egg); own.set('hatches', false);
+    own.set('hatches', false); if (busy && egg) return false;   // the first time, it's only there to see
+    own.set('egg', ++egg);
     return true;
   }
-  function call() {
+  function call(busy) {
     if (witch === 2 || !WANDS.every(t => home.includes(t)) || !gifts.some(g => g.sign === PLACES.wand) || (witch && !own.get('calls'))) return false;
-    own.set('witch', ++witch); own.set('calls', false);
+    own.set('calls', false); if (busy && witch) return false;
+    own.set('witch', ++witch);
     return true;
+  }
+  function moved() {                                     // a cat has moved in since they last looked. Any from before this was kept isn't new
+    const cats = catsAt(home, gifts), met = own.get('met'), fresh = Array.isArray(met) && cats.some(c => !met.includes(c));
+    if (!Array.isArray(met) || fresh) own.set('met', cats);
+    return fresh;
   }
   award(false, 0);                                       // for what they did before there were stickers, whenever that was
 
@@ -113,9 +122,9 @@ export function openProgress(own) {
     /** The wands on their rack: 0 not all seen there yet, 1 all three, 2 the witch has been for hers (js/witches.js). */
     get witch() { return witch; },
     /** They're going into the cottage. The egg and the wands each get one step further, if they've finished a maze since they last saw
-        them. Which of them did: { egg, witch }, or null. */
+        them. Never two things at once: a new cat comes first, then the egg, then the witch. Which of them did: { egg, witch }, or null. */
     visit() {
-      const is = { egg: hatch(), witch: call() }; return is.egg || is.witch ? is : null;
+      const cat = moved(), is = { egg: hatch(cat) }; is.witch = call(cat || (is.egg && egg > 1)); return is.egg || is.witch ? is : null;
     },
     /** They've opened the book and looked. */
     sawStickers() { if (stickers.some(s => !s.seen)) { stickers = stickers.map(s => ({ ...s, seen: true })); own.set('stickers', stickers); } },

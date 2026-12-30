@@ -8,6 +8,7 @@ import { INFINITY, LEVELS, NEW } from '../js/words.js';
 import { isLook } from '../js/infinity.js';
 import { TREASURES } from '../js/treasure.js';
 import { riseOf } from '../js/lines.js';
+import { PLACES, SIGNS } from '../js/gifts.js';
 import { unpackMap } from '../js/atlas.js';
 
 const maze = seed => planMaze({ choices: 15, random: seeded(seed) });
@@ -308,4 +309,27 @@ test('the witch comes for her wand the visit after another maze, once they have 
   own().set('home', wands); assert.deepEqual(me().visit(), { egg: false, witch: true }); assert.equal(me().witch, 1); assert.equal(me().visit(), null);
   win(); assert.equal(me().witch, 1); assert.deepEqual(me().visit(), { egg: false, witch: true }); assert.equal(me().witch, 2);
   win(); assert.equal(me().visit(), null); assert.equal(me().witch, 2); for (const w of wands) assert.ok(me().home.includes(w));   // it's still theirs
+});
+
+test('only one thing happens in the cottage on a visit: a new cat, then the egg, then the witch', () => {
+  const ls = memoryStorage(), own = () => { const s = openStore(ls); return s.player(s.active()); }, me = () => openProgress(own());
+  const maze = planMaze({ choices: 15, random: seeded(1) }), win = () => {
+    me().start(maze);
+    for (let k = 0; k < 15; k++) { const m = me(); m.ask(); m.pick(m.run.maze.rooms[k].exits.findIndex(e => e.right)); }
+    me().finish();
+  }, state = () => [me().egg, me().witch], fish = TREASURES.filter(t => t.endsWith(' fish')), things = ['dragon egg', 'black wand', 'star wand', 'magic wand'];
+  own().set('home', things); own().set('gifts', [PLACES.egg, PLACES.wand, PLACES.fish].map(sign => ({ sign })));
+  assert.ok(own().get('gifts').every(g => SIGNS.includes(g.sign)));
+  me().visit(); assert.deepEqual(state(), [1, 1]);                       // both only there to see
+  win(); own().set('home', [...me().home, ...fish]);
+  assert.equal(me().visit(), null); assert.deepEqual(state(), [1, 1]);   // the cat has just come
+  assert.equal(me().visit(), null);                                      // going out and in again isn't a way round the wait
+  win(); assert.deepEqual(me().visit(), { egg: true, witch: false }); assert.deepEqual(state(), [2, 1]); assert.equal(me().visit(), null);
+  win(); me().visit(); assert.deepEqual(state(), [3, 1]); assert.equal(me().visit(), null);
+  win(); assert.deepEqual(me().visit(), { egg: false, witch: true }); assert.deepEqual(state(), [3, 2]);
+});
+test('a cat who was there before the game kept track of them holds nothing up', () => {
+  const ls = memoryStorage(), s = openStore(ls), own = s.player(s.active());
+  own.set('home', ['dragon egg', ...TREASURES.filter(t => t.endsWith(' fish'))]); own.set('gifts', [{ sign: PLACES.egg }, { sign: PLACES.fish }]); own.set('egg', 1); own.set('hatches', true);
+  assert.deepEqual(openProgress(own).visit(), { egg: true, witch: false });
 });
