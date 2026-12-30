@@ -2,9 +2,10 @@
 // throw and tip about. One more in the pile for each one found, up to MOST.
 import * as T from 'three';
 import { F, aim, backdrop, picture, place, frameOf } from './diorama.js';
-import { TREASURES } from './treasure.js';
 import { trinket } from './trinket.js';
-import { kindOf } from './gifts.js';
+import { pileOf, kindOf } from './gifts.js';
+import { shell } from './dragon.js';
+import { umbrella } from './witches.js';
 import { ask, leaning } from './tilt.js';
 
 const MOST = 140, PAGE = [0, 0, 1180, 820], FLOOR = 742, D = 20;
@@ -17,29 +18,29 @@ picture('shelf', `<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="4
 const baked = new Map();
 function bake(name) {
   if (baked.has(name)) return baked.get(name);
-  const g = trinket(name), at = [], up = [], tint = []; g.updateMatrixWorld(true);
+  const g = name === 'umbrella' ? umbrella() : name === 'hatched egg' ? shell() : trinket(name), at = [], up = [], tint = []; g.updateMatrixWorld(true);
   g.traverse(m => {
     if (!m.isMesh) return;
-    const geo = m.geometry.toNonIndexed().applyMatrix4(m.matrixWorld), mat = Array.isArray(m.material) ? m.material[0] : m.material;
+    const geo = m.geometry.toNonIndexed(), mat = Array.isArray(m.material) ? m.material[0] : m.material;
+    if (mat.side === T.BackSide) geo.scale(.95, .95, .95);  // an inside: both sides of everything show here, so it's just within the outside
+    geo.applyMatrix4(m.matrixWorld);
     if (mat.flatShading) geo.computeVertexNormals();
     at.push(...geo.attributes.position.array); up.push(...geo.attributes.normal.array);
     for (let i = 0; i < geo.attributes.position.count; i++) tint.push(mat.color.r, mat.color.g, mat.color.b);
   });
   const geo = new T.BufferGeometry(); for (const [k, v] of [['position', at], ['normal', up], ['color', tint]]) geo.setAttribute(k, new T.Float32BufferAttribute(v, 3));
   geo.computeBoundingBox(); const { min, max } = geo.boundingBox; geo.translate(-(min.x + max.x) / 2, -(min.y + max.y) / 2, 0);
-  const w = max.x - min.x, h = max.y - min.y, it = { geo, r: kindOf(name) === 'wand' ? (w + h) / 4 : Math.max(w, h) * .47 }; baked.set(name, it); return it;
+  const w = max.x - min.x, h = max.y - min.y, it = { geo, r: kindOf(name) === 'wand' || name === 'umbrella' ? (w + h) / 4 : Math.max(w, h) * .47 }; baked.set(name, it); return it;
 }
 
 let bodies = [], sets = [], frame = PAGE, clock = 0, held = null, unit = 100, bump = () => {}, kind = '', still = false;
 const stuff = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), box = new T.Object3D();
 
-/** How many of each they have, in the order they're met. */
-export const countOf = (home, what) => TREASURES.filter(t => kindOf(t) === what).map(name => ({ name, n: home.filter(h => h === name).length })).filter(x => x.n);
-/** Pours out all their treasure of a kind. onBump: called with how hard, as one lands. */
-export function open(home, what, calm, onBump) {
+/** Pours out all their treasure of a kind. me: whose (js/progress.js). onBump: called with how hard, as one lands. */
+export function open(me, what, calm, onBump) {
   for (const s of sets) { scene.remove(s.mesh); s.mesh.dispose(); }
   sets = []; bodies = []; kind = what; bump = onBump; held = null; still = calm; clock = 0;
-  const have = countOf(home, what), all = have.reduce((n, x) => n + x.n, 0), share = Math.min(1, MOST / all);
+  const have = pileOf(me, what), all = have.reduce((n, x) => n + x.n, 0), share = Math.min(1, MOST / all);
   for (const { name, n } of have) {
     const { geo, r } = bake(name), some = Math.max(1, Math.round(n * share)), mesh = new T.InstancedMesh(geo, stuff, some);
     mesh.frustumCulled = false; scene.add(mesh); sets.push({ mesh });

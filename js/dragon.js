@@ -44,6 +44,13 @@ export function brokenEgg(stage) {
   return g;
 }
 
+/** The hatched egg for the pile: all in one piece, with its top tipped open. */
+export function shell() {
+  const g = new T.Group(), top = half(true), a = -1.05, x = R, y = RIM * R * TALL; g.add(half(false), top);
+  top.rotation.z = a; top.position.set(x - x * Math.cos(a) + y * Math.sin(a), y - x * Math.sin(a) - y * Math.cos(a), 0);  // about the edge on one side
+  g.scale.setScalar(1.05); return g;
+}
+
 /* A storybook dragon, seen from the side and far off, so it's nearly all shape. */
 const line = 'stroke="#fffaf0" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"', svg = (w, h, inside) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inside}</svg>`;
 const BODY = svg(220, 140, `<path d="M56 40L68 38L64 52L78 54L73 67L88 70L84 80ZM118 80L128 72L132 86L144 82L146 96Z" fill="${LIME}" ${line}/>

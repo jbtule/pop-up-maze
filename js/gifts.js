@@ -7,6 +7,15 @@ export const PLACES = { gem: 'a case for gems', egg: 'a nest for eggs', cup: 'a 
 export const kindOf = treasure => treasure.split(' ')[1];
 /** More than one of a treasure, or of a kind. */
 export const many = name => name + (name.endsWith('fish') ? '' : 's');
+/** Everything in the pile of a kind, and how many of each, in the order they're met. Once the dragon egg has hatched, one of theirs is
+    the empty shell (js/dragon.js), and once the witch has been, her umbrella is in with the wands (js/witches.js). */
+export function pileOf({ home, egg, witch }, kind) {
+  const all = TREASURES.filter(t => kindOf(t) === kind).map(name => ({ name, n: home.filter(h => h === name).length }));
+  const dragons = all.find(x => x.name === 'dragon egg');
+  if (dragons?.n && egg === 3) { dragons.n--; all.push({ name: 'hatched egg', n: 1 }); }
+  if (kind === 'wand' && witch === 2) all.push({ name: 'umbrella', n: 1 });
+  return all.filter(x => x.n);
+}
 /** Decorations for the house, to put anywhere. Nothing here is a toy, or anyone they meet in the labyrinth. */
 export const DECOR = ['a red rug', 'a blue rug', 'a green rug', 'a yellow rug', 'a star rug', 'a moon rug', 'a big lamp', 'a little lamp', 'a red lamp', 'a star lamp', 'a moon lamp', 'a red bed', 'a blue bed',
   'a big clock', 'a little clock', 'a big plant', 'a little plant', 'a big bell', 'a gold bell', 'a red chair', 'a blue chair', 'a big chair', 'a big table', 'a little table', 'a red bench', 'a green bench',

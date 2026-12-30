@@ -1,7 +1,7 @@
 // Every gift can be read, said and drawn, and picking one can't be lost or done twice.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DECOR, KINDS, OLD, PLACES, SIGNS, many, offer } from '../js/gifts.js';
+import { DECOR, KINDS, OLD, PLACES, SIGNS, many, offer, pileOf } from '../js/gifts.js';
 import { SPOTS, pictureOf, thing } from '../js/things.js';
 import { ART } from '../js/animals.js';
 import { TREASURES } from '../js/treasure.js';
@@ -107,4 +107,12 @@ test('a place is only offered for a kind they have found, and the kind they have
     assert.deepEqual(places([], ['red cup', 'red cup', 'red cup', 'old coin', 'big coin']), [PLACES.coin]);
     assert.deepEqual(places([PLACES.coin], ['red cup', 'old coin', 'big coin']), [PLACES.cup]);
   }
+});
+
+test('a pile has everything they found, with one hatched egg and one umbrella once those have happened', () => {
+  const home = ['dragon egg', 'red egg', 'dragon egg', 'black wand', 'star wand', 'magic wand'], pile = (kind, egg, witch, of = home) => pileOf({ home: of, egg, witch }, kind).map(x => `${x.n} ${x.name}`);
+  assert.deepEqual(pile('egg', 2, 1), ['1 red egg', '2 dragon egg']); assert.deepEqual(pile('egg', 3, 2), ['1 red egg', '1 dragon egg', '1 hatched egg']);
+  assert.deepEqual(pile('egg', 3, 0, ['dragon egg']), ['1 hatched egg']);
+  assert.deepEqual(pile('wand', 3, 1), ['1 black wand', '1 star wand', '1 magic wand']); assert.deepEqual(pile('wand', 3, 2), ['1 black wand', '1 star wand', '1 magic wand', '1 umbrella']);
+  assert.deepEqual(pile('gem', 3, 2, ['red gem']), ['1 red gem']);
 });

@@ -211,7 +211,7 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
 - **Princess Bagel comes for the lost crown (a secret)** (`js/cat.js`). Once it's on its pillow, it turns out to be hers: a fluffy cream cat with pearls sits in the window wearing it. She talks about bagels and being royal (Kokoro's `bf_isabella`,
   picked by ear), by the same rules as Sir Beninard. She says the crown is still theirs, and it's still in the pile of crowns. Her portrait hangs beside the castle's stairs, with her name.
 - **Tapping a treasure place opens a screen of its own** (`js/hoard.js`) with all the treasure of that kind they ever brought home in one
-  pile, one for each found (up to 140), and how many of each. They can drag it, throw it, tap one to make it jump, and tip the device to
+  pile, one for each found (up to 140), and how many of each. Once the egg has hatched, one of the dragon eggs is the empty shell, and once the witch has been, one umbrella is in with the wands. They can drag it, throw it, tap one to make it jump, and tip the device to
   slide it about. It's only for looking at and playing with: nothing there can be spent or lost. With reduced motion the pile is already
   settled and doesn't tip.
 - **Gifts are things for a house:** rugs, lamps, chairs, vases, a harp. No toys, and nobody from the labyrinth, where the animals live. One
