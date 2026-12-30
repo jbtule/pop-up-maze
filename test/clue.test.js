@@ -117,6 +117,15 @@ test('any treasure can come from the first maze, and ones they lack come more of
   assert.ok(mazes < 12, `${mazes.toFixed(1)} mazes to find them all`);
 });
 
+test('the last treasures they need come up often, whichever they are', () => {
+  const random = seeded(8), n = 4000;
+  for (const need of [['lost crown'], ['red gem'], ['lost crown', 'big fish', 'old coin']]) {
+    const have = TREASURES.filter(t => !need.includes(t)); let hit = 0;
+    for (let i = 0; i < n; i++) hit += need.includes(pickTreasure(have, random, TREASURES.slice(3, 9))) ? 1 : 0;
+    assert.ok(Math.abs(hit / n - 2 / 3) < .03, `${need} came ${hit} times of ${n}`);
+  }
+});
+
 test('the same treasure never comes twice in a maze', () => {
   for (const have of [[], TREASURES.slice(0, 6), TREASURES]) {
     const random = seeded(have.length + 1), met = [];
