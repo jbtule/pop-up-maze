@@ -141,7 +141,8 @@ choices looked good on a map, but too small for a small screen without zoom).
 | 7 Fish | red fish, big fish, gold fish | a bowl, whose sign says "a bowl for a cat" |
 | 8 Crowns | gold crown, star crown, lost crown | a pillow on a stand, in the middle |
 
-None of them is special: the lost crown turns up like the rest. Each crown has a shape and color of its own, the same flat and standing up
+None of them is special: the lost crown turns up like the rest. Gems are cut like real ones, all the same way
+(`js/gem.js`): a flat top, slanted faces round it, and a point below. Each crown has a shape and color of its own, the same flat and standing up
 (`js/crowns.js`, `js/trinket.js`): the gold one is a king's, with a red cap and jewels; the star one is a night sky with a big star in front; and the lost
 one is pale silver, with the same small round hole cut through every point, for Princess Bagel's line about it. It's subtle on purpose and shouldn't look like a bagel: that's her joke to make.
 
