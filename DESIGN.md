@@ -257,7 +257,7 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
   play. Each harder maze's sticker is its own tower: a stone keep, an onion dome, a castle of spires.
   The real tower matches: on the hill (`art/tower*.svg`), out of the cottage window, at the center (`js/spires.js`), and her room
   inside (`js/rooms.js`). So choosing a harder maze puts a grander tower on the hill. The labyrinth itself stays the same.
-- **How far they are** shows on the magic map as a pie with a slice for each room, and the count, like 6/15 (`js/pie.js`). A slice is added only once the room is behind them and its clue has been read out.
+- **How far they are** shows on the magic map as a pie with a slice for each room, and the count, like 6/15 (`js/pie.js`). An upright phone has only the pie. A slice is added only once the room is behind them and its clue has been read out.
 - **The way up to her** is a staircase inside the tower (`js/climb.js`), one for each of her rooms (`js/stairs.js`), and bigger inside than
   out. After the finish card, the tower's own doors swing open and they walk in, then round and up, the steps folding out of the wall
   just ahead. Her room is a slice of the top of the tower, its floor well clear of their heads, and they step in at its door, toward her
