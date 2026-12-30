@@ -22,6 +22,7 @@ import * as hoard from './hoard.js';
 import { nextTalk } from './cat.js';
 import { PLACES, many, pileOf } from './gifts.js';
 import { towerButton, towers } from './towers.js';
+import { pie } from './pie.js';
 import { insideOf } from './infinity.js';
 import { offerShare, pictureOfMap } from './share.js';
 import { openBook, fly, stickersFor } from './book.js';
@@ -98,7 +99,7 @@ function remember({ went, got, spent }) {
 async function begin(planned, landing) {
   await ready;
   if (!me.run) { me.start(planned ?? await nextMaze()); if (asked.has('center')) while (me.run.k < me.run.maze.rooms.length) { me.ask(random); me.pick(me.run.maze.rooms[me.run.k].exits.findIndex(e => e.right)); } }
-  maze = me.run.maze;
+  maze = me.run.maze; progress(me.run.k);
   const { k, y, went } = me.run, h = newSet();
   let line = (k ? hallLine(maze, k - 1, went[k - 1]).slice(1) : entranceLine(maze)).map(p => V(p.x, y, p.z)); // past any stairs, so it's level
   passage(h, line, 0);
@@ -132,6 +133,8 @@ function writeClue(r) {
   $('clue').innerHTML = r.clue.text.split(' ').map(w => `<span>${w}</span>`).join(' ');
 }
 const resting = on => { $('rest').hidden = !on; $('hard').innerHTML = towers(me.level, me.look); };
+/** How many rooms are behind them, on the map. fresh: one more, just now. */
+const progress = (k, fresh) => { $('far').innerHTML = pie(k, maze.rooms.length, fresh && !calm); };
 async function readAloud(text) {
   const words = [...$('clue').children];
   await read(text, i => words.forEach((w, j) => { w.className = i === j ? 'on' : ''; }));   // only the word being said
@@ -151,7 +154,7 @@ async function choose(i) {
   if (!line && onlyLiked(r.clue.text, r.clue.items[i])) { speak(lineFor('liked')); await quiet(); await wait(300); }
   if (line && r.clue.treasure && !maze.rooms[r.k].exits[i].treasure) { speak(lineFor('skipped')); await quiet(); await wait(300); }
   if (!line) return me.run?.stuck ? stuck(r) : trap(r);
-  solved(r.k); wrongTurnsIn(r.k);                         // now that they're past it
+  solved(r.k); progress(r.k + 1, true); wrongTurnsIn(r.k);                         // now that they're past it
   const gem = maze.rooms[r.k].exits[i].treasure && r.clue.treasure;
   say(gem ? `This way, to the ${gem}!` : 'This way!');
   const y = r.C.y + b.rise, P = line.map((p, j) => V(p.x, j ? y : r.C.y, p.z)), h = newSet();
