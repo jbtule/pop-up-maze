@@ -141,7 +141,9 @@ choices looked good on a map, but too small for a small screen without zoom).
 | 7 Fish | red fish, big fish, gold fish | a bowl, whose sign says "a bowl for a cat" |
 | 8 Crowns | gold crown, star crown, lost crown | a pillow on a stand, in the middle |
 
-None of them is special: the lost crown turns up like the rest.
+None of them is special: the lost crown turns up like the rest. Each crown has a shape and color of its own, the same flat and standing up
+(`js/crowns.js`, `js/trinket.js`): the gold one is a king's, with a red cap and jewels; the star one is a night sky with a big star in front; and the lost
+one is pale silver, with a round ring on the front. The hole in it goes right through, as Princess Bagel says. It shouldn't look like a bagel: that's her joke to make.
 
 ## 5. The overlook, the cottage and the enchantress
 **The start screen is a hill overlooking the labyrinth,** in the same moonlit pop-up style. Each profile

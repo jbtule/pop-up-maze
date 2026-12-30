@@ -2,6 +2,7 @@
 import { TREASURES } from './treasure.js';
 import { kindOf } from './gifts.js';
 import { colorOf } from './trinket.js';
+import { crownSvg } from './crowns.js';
 import { TOWERS, towerArt } from './towers.js';
 import { INFINITY } from './words.js';
 
@@ -18,9 +19,9 @@ const GEM = {
   ring: c => `<circle cy="5" r="10" fill="none" stroke="${INK}" stroke-width="9"/><circle cy="5" r="10" fill="none" stroke="${GOLD}" stroke-width="4"/>` + shape('M-6 -11L0 -18L6 -11L0 -4Z', c),
   wand: c => shape('M-13 13L-9 17L8 -3L4 -7Z', c) + starAt(7, -8, 10, '#fff1b8'),
   fish: c => shape('M6 0L17 -10V10Z', c) + shape('M-17 0Q-5 -15 9 0Q-5 15 -17 0Z', c) + `<circle cx="-8" cy="-2" r="2" fill="${INK}"/>`,
-  crown: c => shape('M-15 13V-9L-7 0L0 -14L7 0L15 -9V13Z', c),
+  crown: (c, how) => crownSvg(how, 0, 0, 18, INK, 2.6),
 };
-const many = kind => TREASURES.filter(t => kindOf(t) === kind).map((t, i) => `<g transform="translate(${[60, 40, 80][i]} ${[42, 76, 76][i]})">${GEM[kind](colorOf(t))}</g>`).join('');
+const many = kind => TREASURES.filter(t => kindOf(t) === kind).map((t, i) => `<g transform="translate(${[60, 40, 80][i]} ${[42, 76, 76][i]})">${GEM[kind](colorOf(t), t.split(' ')[0])}</g>`).join('');
 const scroll = inside => shape('M28 34H92V86H28Z', '#fdf1d0') + shape('M23 29H97V39H23Z', '#e3c084') + shape('M23 81H97V91H23Z', '#e3c084') + inside;
 const number = n => scroll(`<text x="60" y="73" text-anchor="middle" font-family="Nunito,ui-rounded,system-ui,sans-serif" font-weight="800" font-size="36" fill="${INK}">${n}</text>`);
 const forever = n => scroll(`<path d="M60 48C55.5 41 49 43 49 48S55.5 55 60 48S71 41 71 48S64.5 55 60 48Z" fill="none" stroke="#7b4fc0" stroke-width="3.5"/><text x="60" y="77" text-anchor="middle" font-family="Nunito,ui-rounded,system-ui,sans-serif" font-weight="800" font-size="25" fill="${INK}">${n}</text>`);
