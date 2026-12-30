@@ -277,9 +277,9 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
   (`js/admire.js`), and go on. About 10 seconds. A tap goes straight to the top. It's built and
   drawn once while the finish card is up, so it starts smoothly. With reduced motion they go straight to her.
   - **The first tower:** creaky wooden steps round a big post, shelves of books and potions, round windows, lanterns, and a painting of a
-    dragon with its egg in a nest (`js/painting.js`), the only hint of the egg's secret.
+    dragon with its egg in a nest (`js/painting.js`), the only hint of the egg's secret. Its plate says "Dragon and Egg".
   - **The stone keep:** a parapet, torches, red banners, barred windows, a ring of candles.
-  - **The onion dome:** coral and gold tiles, a curling gold railing, lanterns hung down the middle.
+  - **The onion dome:** coral and gold tiles, a curling gold railing, lanterns hung down the middle. The painting's plate says "Three Magic Friends".
   - **The castle of spires:** purple steps with nothing under them, stained glass, and stars drifting down.
   - **An infinity tower** uses the one for the room it has.
 - **After the castle comes the infinity tower** (`js/infinity.js`, at the center `js/infinity3.js`): every kind of clue, and a new

@@ -13,7 +13,7 @@ import { IN, R, TALL, glow, heightAt, onWall } from './climb.js';
 import { CATS } from './cat.js';
 import { NEST } from './painting.js';
 import { THREE } from './witches.js';
-import { arched, beams, behind, beside, bright, cut, drawn, edge, framed, gifts, gold, handrail, hang, hot, lancet, moon, night, ogee, pane, papers, plain, planks, portrait, round, sky, star, star2, stones, stripes, tiles, timber } from './stairkit.js';
+import { arched, beams, behind, beside, bright, cut, drawn, edge, gifts, gold, handrail, hang, hot, lancet, moon, night, ogee, pane, papers, plain, planks, portrait, round, sky, star, star2, stones, stripes, tiles, timber, titled } from './stairkit.js';
 
 const PI = Math.PI, arch = (w, h, d) => cut(arched(w, h), d);
 
@@ -106,7 +106,7 @@ function wooden() {
       for (const [a, y] of [[.3, 4.6], [2.6, 6.4], [4.6, 8], [5.6, 11.6]]) { const o = new T.Group(); o.rotation.y = a; g.add(o); mesh(new T.BoxGeometry(1.5, .13, .13), oak, o, 1.1, y, 0); mesh(new T.BoxGeometry(.9, .1, .1), oak, o, .95, y - .3, 0).rotation.z = .6; lantern(o, 1.7, y - .1, 0); }
       // Lanterns hang from the wall's timbers, a ninth of a turn apart, and the rest goes in the middle of the plaster between them
       const post = n => n / 9 - .246, bay = n => post(n + .5);
-      beside(g, [[post(3), 1.6, lamp], [bay(4), 1.4, porthole()], [post(5), 1.6, lamp], [bay(5), 1.2, shelf(0)], [bay(6), 1.35, o => { const q = new T.Group(); q.position.z = .16; o.add(q); framed(q, NEST.svg, NEST.w, NEST.h, 3, 2.25); }], [post(7), 1.6, lamp], [bay(7), 1.4, porthole()], [bay(8), 1.2, shelf(1)], [post(9), 1.6, lamp], [bay(9), 1.4, porthole()], [post(11), 1.6, lamp], [bay(11), 1.4, porthole()]]);
+      beside(g, [[post(3), 1.6, lamp], [bay(4), 1.4, porthole()], [post(5), 1.6, lamp], [bay(5), 1.2, shelf(0)], [bay(6), 1.35, o => titled(o, NEST, 3, 'Dragon and Egg')], [post(7), 1.6, lamp], [bay(7), 1.4, porthole()], [bay(8), 1.2, shelf(1)], [post(9), 1.6, lamp], [bay(9), 1.4, porthole()], [post(11), 1.6, lamp], [bay(11), 1.4, porthole()]]);
       for (const n of [7, 9, 10]) { const o = onWall(new T.Group(), bay(n) * 2 * PI, 0, .1); g.add(o); bookcase(n)(o); }   // on the floor, where the stairs are well above them
       for (let i = 0; i < 4; i++) mesh(new T.BoxGeometry(R * 2, .4, .4), oak, g, 0, TALL - .25, 0).rotation.y = i * PI / 4;
       return t => swing.forEach((o, i) => { o.rotation.z = Math.sin(t * 1.4 + i) * .09; });
@@ -139,7 +139,7 @@ function dome() {
     far(h) { outside(h, -R / 2, -4.6); const o = new T.Group(); o.position.set(-2.1, 4.4, .24); h.add(o); drape(o); },
     inside(h, x) { gifts(h, x, plain('#e2a35c'), plain('#c4703f'), teal); behind(h, o => { o.position.y = 2.1; onion()(o); }, o => { const q = new T.Group(); q.position.y = 4.9; o.add(q); drape(q); }); },
     dress(g) {
-      beside(g, [[.12, 1.7, lamp], [.26, 1.4, onion()], [.41, 1.7, lamp], [.55, 1.4, onion()], [.69, 1.7, lamp], [.82, 1.3, o => { const q = new T.Group(); q.position.z = .16; o.add(q); framed(q, THREE.svg, THREE.w, THREE.h, 3.2, 2.4); }], [.95, 1.7, lamp], [1.1, 1.4, onion()], [.335, 5, drape], [.89, 5.2, drape], [.19, 11, drape]]);
+      beside(g, [[.12, 1.7, lamp], [.26, 1.4, onion()], [.41, 1.7, lamp], [.55, 1.4, onion()], [.69, 1.7, lamp], [.82, 1.3, o => titled(o, THREE, 3.2, 'Three Magic Friends')], [.95, 1.7, lamp], [1.1, 1.4, onion()], [.335, 5, drape], [.89, 5.2, drape], [.19, 11, drape]]);
       for (const [x, z, y, k] of [[1.5, -.4, 5.4, 1.5], [.5, 1.6, 7.2, 1.2], [2.5, .9, 8.6, 1.1], [1.6, 1.9, 10.2, 1.3], [2.3, -1.4, 10.8, 1], [.9, .5, 11.8, 1]]) { const o = new T.Group(); o.position.set(x, TALL, z); g.add(o); mesh(new T.CylinderGeometry(.02, .02, TALL - y, 5), gold, o, 0, (y - TALL) / 2, 0); lantern(o, 0, y - TALL, 0, k); swing.push(o); }
       for (let i = 0; i < 6; i++) mesh(new T.BoxGeometry(R * 2, .22, .22), gold, g, 0, TALL - .15, 0).rotation.y = i * PI / 6;
       return t => swing.forEach((o, i) => { o.rotation.z = Math.sin(t * .9 + i * 1.7) * (o.position.y > 9 ? .02 : .08); });
