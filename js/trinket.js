@@ -44,6 +44,21 @@ function wall(top) {
 }
 /** Points all the way round, n of them, from low to high, with one at the front. */
 const points = (n, low, high, curve = 1) => a => { const k = Math.abs(((a * n / (Math.PI * 2)) % 1) * 2 - 1); return low + (high - low) * k ** curve; };
+/** A crown's wall in one curved piece, with n points and a round hole through each, r big and at that height. Each point is rings of dots, from its hole out to its edge. */
+function pierced(n, height, r) {
+  const half = Math.PI / n, R = BAND + .015, wide = half * R, low = -.3, STEPS = 3, at = [], up = [], index = [];
+  const top = x => -.06 + .4 * (1 - Math.abs(x) / wide) ** 1.15, span = (k, from, to) => Array.from({ length: k }, (_, i) => from + (to - from) * i / k);
+  const edge = [...span(16, -wide, wide).map(x => [x, low]), ...span(6, low, top(wide)).map(y => [wide, y]), ...span(24, wide, -wide).map(x => [x, top(x)]), ...span(6, top(wide), low).map(y => [-wide, y])], E = edge.length;
+  for (let k = 0; k < n; k++) {
+    const dot = ([x, y], out, normal) => { const a = k * half * 2 + x / R, q = R + (y - low) * .08 + out; at.push(Math.sin(a) * q, y, Math.cos(a) * q); up.push(...(normal ? [Math.sin(a) * normal[2] + Math.cos(a) * normal[0], normal[1], Math.cos(a) * normal[2] - Math.sin(a) * normal[0]] : [0, 1, 0])); };
+    const hole = edge.map(([x, y]) => { const d = Math.hypot(x, y - height); return [x / d * r, height + (y - height) / d * r]; });
+    const strip = (rows, flip) => { const first = at.length / 3; rows.forEach(row => row.forEach(d => dot(...d))); for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < E; i++) { const p = first + j * E + i, q = first + j * E + (i + 1) % E; index.push(...(flip ? [p, p + E, q, q, p + E, q + E] : [p, q, p + E, q, q + E, p + E])); } };
+    for (const side of [1, -1]) strip(Array.from({ length: STEPS + 1 }, (_, j) => edge.map(([x, y], i) => [[hole[i][0] + (x - hole[i][0]) * j / STEPS, hole[i][1] + (y - hole[i][1]) * j / STEPS], side * .018, [0, 0, side]])), side > 0);
+    strip([.018, -.018].map(out => hole.map(([x, y]) => [[x, y], out, [-x / r, (height - y) / r, 0]])), true);   // through the hole
+    strip([.018, -.018].map(out => edge.map(p => [p, out, [0, 1, 0]])), false);                                    // and along the top
+  }
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(at, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(up, 3)); geo.setIndex(index); return geo;
+}
 function crown(how, put, m) {
   const c = HUES[how], round = (a, y, out = 0) => [Math.sin(a) * (BAND + out), y, Math.cos(a) * (BAND + out)], turns = n => Array.from({ length: n }, (_, i) => i * Math.PI * 2 / n);
   const hoop = (y, r, thick, color) => { put(new T.TorusGeometry(r, thick, 8, 30), m(color, false), 0, y, 0).rotation.x = Math.PI / 2; };
@@ -60,11 +75,8 @@ function crown(how, put, m) {
     turns(9).forEach(a => put(new T.OctahedronGeometry(.035), m(c.star), ...round(a + .35, -.15, .03)));
   }
   if (how === 'lost') {                                  // Princess Bagel's, with a hole cut right through every point, all alike: "My crown has a hole in the middle."
-    const p = new T.Shape(), hole = new T.Path(); p.moveTo(-.25, -.25); p.lineTo(-.25, -.06); p.quadraticCurveTo(-.17, .18, 0, .34); p.quadraticCurveTo(.17, .18, .25, -.06); p.lineTo(.25, -.25); p.closePath();
-    hole.absarc(0, .05, .07, 0, Math.PI * 2); p.holes.push(hole);
-    const point = () => new T.ExtrudeGeometry(p, { depth: .05, bevelEnabled: false, curveSegments: 20 });  // one each: the pile moves the shape itself
-    put(wall(() => -.08), m()); hoop(-.27, BAND, .06, c.band);
-    turns(5).forEach(a => { put(point(), m(), ...round(a, 0, .012)).rotation.y = a; put(new T.OctahedronGeometry(.075), m(c.gem), ...round(a, .39, .037)); });
+    put(pierced(5, .05, .07), m(c.body, false)); hoop(-.27, BAND + .01, .05, c.band);
+    turns(5).forEach(a => put(new T.OctahedronGeometry(.075), m(c.gem), ...round(a, .38, .05)));
   }
 }
 
