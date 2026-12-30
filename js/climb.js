@@ -1,10 +1,11 @@
 // The way up to the enchantress: in at the tower's door, round the staircase inside, and in at hers. It's bigger inside than out.
 // Each of her four rooms (js/rooms.js) has its own staircase (js/stairs.js); this has the shape they share, and the walk. The steps
-// fold out of the wall just ahead. A tap goes straight to the top. Not with reduced motion.
+// fold out of the wall just ahead. They stop at its painting and turn to look (js/admire.js). A tap goes straight to the top. Not with reduced motion.
 import * as T from 'three';
 import { AH, AW, EYE, archPath, cream, gl, mesh } from './paper.js';
 import { halo } from './halo.js';
 import { spring } from './diorama.js';
+import { facing, onward, stand } from './admire.js';
 import { STAIRS } from './stairs.js';
 
 const PI = Math.PI;
@@ -58,7 +59,7 @@ export async function prepare(kind) {
   if (!has(kind) || built?.kind === kind) return;
   if (built) { scene.remove(built.g); built.g.traverse(o => { o.geometry?.dispose(); if (o.isMesh) [o.material].flat().forEach(m => m.map?.dispose()); }); }
   const style = STAIRS[kind - 1](), g = new T.Group(), steps = [], w = 2 * PI / EACH;
-  built = { kind, g, steps, move: null }; scene.add(g);
+  built = { kind, g, steps, move: null, picture: null }; scene.add(g);
   scene.background = new T.Color(style.dark); scene.fog = new T.Fog(style.dark, 12, 30);
 
   const shell = mesh(new T.CylinderGeometry(R, R, TALL, 56, 16, true), style.wall, g, 0, TALL / 2, 0); shell.castShadow = false;
@@ -102,6 +103,9 @@ export async function prepare(kind) {
   // The shell is one round wall, so where they come in it's left out
   shell.geometry.setIndex(gap(shell.geometry));
   built.move = style.dress(g);
+  // Its painting, and the spot on the stairs that's right in front of it
+  g.updateMatrixWorld(true);
+  g.traverse(o => { const p = o.userData.picture; if (!p) return; const mid = o.localToWorld(new T.Vector3(0, p.y, 0)); const off = d => { const q = at(d); return Math.hypot(q.x - mid.x, q.z - mid.z); }; let stop = FOOT; for (let d = FOOT; d < HERS; d += .02) if (off(d) < off(stop)) stop = d; built.picture = { ...p, mid, stop }; });
 
   for (const s of steps) s.rotation.z = 0;               // all of it is seen the once
   still(3); cam.updateMatrixWorld(true);
@@ -120,6 +124,16 @@ function still(d) {
   const p = at(d), to = at(d + 3.2), look = to.sub(p); look.y = look.y * .75 + .12;
   // On the stairs they look in across the well as they go, more on a tall screen, straight ahead again for her door, and round to her table
   const k = Math.min(1, Math.max(0, (d - FOOT + 1) / 5), Math.max(0, (HERS - 1 - d) / 7)), q = Math.min(1, Math.max(0, (d - HERS + 1) / 2.2)), a = (cam.aspect < .95 ? .62 : .42) * k * k * (3 - 2 * k) + .85 * q * q * (3 - 2 * q), x = look.x; look.x = x * Math.cos(a) + look.z * Math.sin(a); look.z = look.z * Math.cos(a) - x * Math.sin(a);
+  // At the painting they turn right to it, and step back so all of it shows
+  const pic = built?.picture, f = pic ? facing(d, pic.stop) : 0; let lens = fov;
+  if (f) {
+    const s = stand(pic.wide, pic.high, cam.aspect, fov, 3.2), out = Math.hypot(pic.mid.x, pic.mid.z), r = Math.hypot(p.x, p.z), k = 1 + (Math.min(PATH, out - s.back) / r - 1) * f;
+    p.x *= k; p.z *= k; p.y += (pic.mid.y - p.y) * f; lens += (s.fov - fov) * f;
+    // Once they're past, it's straight out at the wall: the painting would soon be behind them, and they'd spin round the other way
+    const go = look.length(), b = d < pic.stop ? pic.mid.clone().sub(p) : new T.Vector3(p.x, 0, p.z), flat = Math.hypot(look.x, look.z), yaw = Math.atan2(look.x, look.z), by = Math.atan2(b.x, b.z) - yaw, pitch = Math.atan2(look.y, flat), up = Math.atan2(b.y, Math.hypot(b.x, b.z));
+    const y = yaw + Math.atan2(Math.sin(by), Math.cos(by)) * f, q = pitch + (up - pitch) * f; look.set(Math.sin(y) * Math.cos(q), Math.sin(q), Math.cos(y) * Math.cos(q)).multiplyScalar(go);
+  }
+  if (Math.abs(cam.fov - lens) > .01) { cam.fov = lens; cam.updateProjectionMatrix(); }
   cam.position.copy(p); cam.lookAt(p.clone().add(look));
   lamp.position.copy(p).addScaledVector(look.normalize(), .7).add(new T.Vector3(0, .7, 0));
 }
@@ -127,7 +141,7 @@ function still(d) {
 export function climb(on) {
   built.steps.forEach(s => { s.rotation.z = PI / 2; s.visible = false; s.at = null; });
   still(0);
-  return new Promise(done => { going = { d: 0, t: 0, on, done, notes: 0 }; });
+  return new Promise(done => { going = { d: 0, t: 0, held: 0, on, done, notes: 0 }; });
 }
 /** A tap: straight to the top. The one that started it doesn't count. */
 export function skip() { if (going?.t > .7) finish(); }
@@ -135,12 +149,15 @@ function finish() { const { done } = going; going = null; done(); }
 /** How bright it still is: it goes dark at the very end, and comes up from dark. */
 export const shade = () => (going ? Math.min(1, going.t * 3, (END - going.d) / .7 + .02) : 0);
 
-export function resize(w, h) { cam.aspect = w / h; cam.fov = Math.min(84, 2 * Math.atan(Math.tan(37 * PI / 180) / cam.aspect) * 180 / PI); cam.updateProjectionMatrix(); }
+let fov = 70;                                             // as wide as it is, when they're not at the painting
+export function resize(w, h) { cam.aspect = w / h; cam.fov = fov = Math.min(84, 2 * Math.atan(Math.tan(37 * PI / 180) / cam.aspect) * 180 / PI); cam.updateProjectionMatrix(); }
 export function tick(dt) {
   clock += dt; built?.move?.(clock);
   if (!going) return;
   const g = going, was = g.d; g.t += dt;
-  g.d = Math.min(END, g.d + dt * SPEED * Math.min(1, .3 + g.t * .5, .3 + (END - g.d) / 5));
+  const go = dt * SPEED * Math.min(1, .3 + g.t * .5, .3 + (END - g.d) / 5);
+  if (built.picture) Object.assign(g, onward(g, built.picture.stop, go, dt)); else g.d += go;
+  g.d = Math.min(END, g.d);
   const beat = d => Math.floor(d / 1.31);
   if (beat(g.d) > beat(was)) g.on.step();
   const n = (g.d - FOOT) / (END - FOOT) * 9; if (n > g.notes && g.notes < 9) g.on.chime(g.notes++);

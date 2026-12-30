@@ -261,7 +261,8 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
 - **The way up to her** is a staircase inside the tower (`js/climb.js`), one for each of her rooms (`js/stairs.js`), and bigger inside than
   out. After the finish card, the tower's own doors swing open and they walk in, then round and up, the steps folding out of the wall
   just ahead. Her room is a slice of the top of the tower, its floor well clear of their heads, and they step in at its door, toward her
-  table of gifts, which are always the same plain ones. About 10 seconds, at a steady pace. A tap goes straight to the top. It's built and
+  table of gifts, which are always the same plain ones. Each staircase has a painting: they stop at it, turn to look for a moment
+  (`js/admire.js`), and go on. About 11 seconds. A tap goes straight to the top. It's built and
   drawn once while the finish card is up, so it starts smoothly. With reduced motion they go straight to her.
   - **The first tower:** creaky wooden steps round a big post, shelves of books and potions, round windows, lanterns, and a painting of a
     dragon with its egg in a nest (`js/painting.js`), the only hint of the egg's secret.
