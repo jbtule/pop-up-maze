@@ -9,7 +9,8 @@ import { SHAPE, umbrella } from './witches.js';
 import { CATS, catsAt } from './cat.js';
 import { BOOK, BOUQUET, SPOTS, STRINGS, thing } from './things.js';
 import * as bits from './bits.js';
-import { BEAT, TUNE } from './tune.js';
+import { BEAT, PARTY, TUNE } from './tune.js';
+import { halo } from './halo.js';
 import { TREASURES } from './treasure.js';
 import { trinket } from './trinket.js';
 import { towerArt } from './towers.js';
@@ -60,7 +61,7 @@ const STANDING = on(`<g stroke="${edge}" stroke-width="3" stroke-linejoin="round
 export const scene = new T.Scene(), cam = new T.Camera();
 backdrop(scene, ['#241f4d', '#2d2759', '#241f4d']);
 scene.add(new T.HemisphereLight('#ffffff', '#9a88b0', 1.7)); { const l = new T.DirectionalLight('#fff0cf', 1.5); l.position.set(3, 6, 8); scene.add(l); }
-let clock = 0, shown = -9, frame = ROOM, pan = 0, reach = 0, things = [], here = new T.Group(), flames = [], fire = null, day = null, dark = null, passer = null, glints = [], fresh = false;
+let clock = 0, shown = -9, frame = ROOM, pan = 0, reach = 0, things = [], here = new T.Group(), flames = [], disco = [], fire = null, day = null, dark = null, passer = null, glints = [], fresh = false;
 scene.add(here);
 const ready = (async () => {
   await bits.ready;
@@ -70,6 +71,10 @@ const ready = (async () => {
   dark = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshBasicMaterial({ color: '#0d0b2e', transparent: true, opacity: 0, depthTest: false, depthWrite: false })); dark.position.z = -11; dark.renderOrder = 2; dark.visible = false; scene.add(dark);
   fire = await picture('fire', FLAME, 100, 90, 28.4, { x: 1020, y: 588, scale: .8 }); scene.add(fire);
   for (const [x, y, r, o] of [[395, 92, 110, .5], [812, 92, 110, .5], [1020, 560, 170, .6]]) flames.push([glowAt(x, y, 28.2, r, o, scene), o]);
+  const spotlight = halo([255, 255, 255], [255, 255, 255], 255);
+  for (const color of ['#ff4f8b', '#4fc3ff', '#ffd23f', '#7dff6b', '#b06bff', '#ff8a3d', '#4fffe0', '#ff5fe0']) {
+    const s = new T.Sprite(new T.SpriteMaterial({ map: spotlight, color, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, opacity: 0 })); s.renderOrder = 2.6; s.visible = false; scene.add(s); disco.push(s);
+  }
 })();
 
 const page = t => `<svg xmlns="http://www.w3.org/2000/svg" width="${t.w + 8}" height="${t.h + 8}" viewBox="-4 -4 ${t.w + 8} ${t.h + 8}">${t.svg}</svg>`;
@@ -141,7 +146,7 @@ export async function dress({ home, gifts, stickers, level, look, egg, witch }) 
 }
 /** They've looked at their new stickers, so the book stops sparkling. */
 export function looked() { fresh = false; }
-export function open(calm) { shown = calm ? -9 : clock; }
+export function open(calm) { SPELL.lamp = -99; shown = calm ? -9 : clock; }
 
 export function resize(w, h) {
   if (w >= h * .95) { frame = frameOf(ROOM, w, h); reach = 0; return; }
@@ -210,20 +215,22 @@ export function tap(u, v, calm) {
   if (what === 'place') { it.trick = clock; return { what: t.what, kind: it.kind }; }
   if (what === 'talker') { it.trick = clock; return { what, who: it.who }; }
   if (what === 'harp' && clock - it.trick < TRICKS.harp[0] - .3) return null;  // let it finish its line
+  if (what === 'lamp' && it.lit && spell('lamp')) return null;             // the party's still on
   it.trick = clock; it.n = (it.n ?? -1) + 1; if (LIGHTS.includes(what)) it.lit = !it.lit;
   if (what === 'vase') { it.grown = ((it.grown ?? 0) + 1) % (BOUQUET + 1); it.grew = clock; }     // another flower, or it's full and starts again
+  const party = what === 'lamp' && it.lit && !spell('lamp'); if (party) SPELL.lamp = clock;           // with reduced motion, the lights only stand still
   if (what === 'fan') { bits.blow(); for (const o of things) if (o.what === 'candle' && o.lit) { o.lit = false; if (!calm) later(.5, () => bits.burst('candle', spotOn(o), depthOf(o), o.size, o.t, 0, false)); } }
   if (!calm) {
     if (what === 'jug') for (const o of things) if (o.what === 'plant' || o.what === 'vase') later(.9, () => { o.trick = clock; });     // a drink for the flowers
     if (what === 'bell') for (const o of things) if (o.free && o !== it) o.hop = clock + .1 + Math.hypot(o.x - it.x, o.y - it.y) / 900;       // everything jumps as it hears it
-    if (what in SPELL) SPELL[what] = clock;
+    if (what in SPELL && what !== 'lamp') SPELL[what] = clock;
     if (what !== 'book') bits.burst(what, spotOn(it), depthOf(it), it.size, t, it.n, it.lit);
   }
-  return { what, n: it.n };
+  return { what, n: what === 'lamp' ? +party : it.n };
 }
-/* What changes the whole room for a while: the clock brings the day and takes it away again, the bed brings the dark, and
-   the moon makes everything float. When each began. */
-const SPELL = { clock: -99, bed: -99, moon: -99 }, LASTS = { clock: 6, bed: 5, moon: 5 };
+/* What changes the whole room for a while: the clock brings the day and takes it away again, the bed brings the dark,
+   the moon makes everything float, and a lamp starts a dance party. When each began. */
+const SPELL = { clock: -99, bed: -99, moon: -99, lamp: -99 }, LASTS = { clock: 6, bed: 5, moon: 5, lamp: PARTY.beats * PARTY.beat };
 /** How strong it is now, from 0 to 1. */
 const spell = what => { const k = (clock - SPELL[what]) / LASTS[what]; return k > 0 && k < 1 ? Math.min(1, k * 5, (1 - k) * 5) : 0; };
 /** A spot in its picture, as one in the room. */
@@ -267,10 +274,12 @@ function perform(it, calm) {
     const f = spell('moon'), h = (clock - it.hop) / .55; if (h > 0 && h < 1) p.position.y += Math.sin(h * Math.PI) * 54 * u;
     if (f && it.what !== 'moon') { p.position.y += f * (46 + (it.x * 7 % 60) + Math.sin(clock * 2 + it.x) * 14) * u; p.rotation.z += Math.sin(clock * 1.3 + it.y) * .14 * f; }
   }
+  const party = spell('lamp');
+  if (party && !calm && (it.free || it.what === 'talker')) { const b = (clock - SPELL.lamp) / PARTY.beat * Math.PI, side = Math.round(it.x) % 2 ? 1 : -1; p.position.y += Math.abs(Math.sin(b)) * 24 * party * u; p.rotation.z += Math.sin(b) * side * .1 * party; p.scale.y *= 1 - (1 - Math.abs(Math.sin(b))) * .07 * party; }
   if (it.parts) { for (const q of Object.values(it.parts)) { q.m.visible = false; q.m.renderOrder = p.renderOrder + q.under; } if (it.what === 'vase') PIECES.vase(it.parts, calm || it.grew === undefined ? 1 : Math.min(1, (clock - it.grew) / TRICKS.vase[0]), it.n, null, it.grown ?? 0); else if ((k < 1 || it.what === 'talker') && !calm) PIECES[it.what](it.parts, k, it.n, it.who); }
   if (it.drop) { const f = Math.min(1, (clock - it.drop.at) / .35); p.position.y += (it.y - it.drop.from) * (1 - f * f) * u; if (f === 1) it.drop = null; }
   if (lift?.it === it && lift.moved) p.scale.multiplyScalar(1.07);
-  if (LIGHTS.includes(it.what)) { it.shine ??= glowAt(705, -169, 1, 1, 0, it.o); it.shine.position.set(0, (it.t.h - (it.what === 'lamp' ? 60 : 36)) * it.size * u, .02); it.shine.scale.setScalar((it.what === 'lamp' ? 420 : 260) * it.size * u); it.shine.renderOrder = spell('bed') ? 2.5 : p.renderOrder + .5; it.shine.material.opacity += ((it.lit ? .85 : 0) - it.shine.material.opacity) * .2; }
+  if (LIGHTS.includes(it.what)) { it.shine ??= glowAt(705, -169, 1, 1, 0, it.o); it.shine.position.set(0, (it.t.h - (it.what === 'lamp' ? 60 : 36)) * it.size * u, .02); it.shine.scale.setScalar((it.what === 'lamp' ? 420 : 260) * it.size * u); if (it.what === 'lamp') it.shine.material.color.setHSL(calm ? .12 : (clock * .22) % 1, party * .9, 1 - party * .35); it.shine.renderOrder = spell('bed') || party ? 2.5 : p.renderOrder + .5; it.shine.material.opacity += ((it.lit ? .85 : 0) - it.shine.material.opacity) * .2; }
 }
 
 export function tick(dt, calm) {
@@ -280,7 +289,8 @@ export function tick(dt, calm) {
   const t = clock - shown;
   things.forEach(({ o }, i) => { o.rotation.x = -Math.PI / 2 * (1 - spring((t - .1 - Math.min(i, 12) * .06) / .55)); });
   flames.forEach(([f, o], i) => { f.material.opacity = (calm ? o : o + Math.sin(clock * 2.3 + i * 2) * .06) * (1 - spell('clock') * .7); f.renderOrder = spell('bed') ? 2.4 : -28.2; });
-  if (day) { const a = spell('clock'); day.visible = a > 0; day.children[0].material.opacity = a; const b = spell('bed'); dark.visible = b > 0; dark.material.opacity = b * .66; }
+  if (day) { const a = spell('clock'); day.visible = a > 0; day.children[0].material.opacity = a; const b = spell('bed'); const c = spell('lamp'); dark.visible = b + c > 0; dark.material.opacity = Math.max(b * .66, c * .62);
+    disco.forEach((s, i) => { s.visible = c > 0; if (!c) return; const q = calm ? 0 : clock, y = 420 + Math.sin(q * 1.05 + i * 2.4) * 310; s.material.opacity = c * .6; s.position.copy(place(590 + Math.sin(q * .8 + i * 1.9) * 540, y, 14)); s.scale.setScalar((250 + (i % 3) * 50) * 14 / F); }); }
   if (fire && !calm) fire.children[0].scale.set(1 + Math.sin(clock * 7) * .05, 1 + Math.sin(clock * 9.3) * .08 + Math.sin(clock * 5.1) * .06, 1);
   glints.forEach((g, i) => { g.visible = fresh && t > .8; g.scale.setScalar(calm ? 1 : .55 + .45 * Math.sin(clock * 2.6 + i * 2.1)); });  // a new sticker in the book
   if (soon.length) { const now = soon.filter(([at]) => at <= clock); soon = soon.filter(([at]) => at > clock); now.forEach(([, f]) => f()); }

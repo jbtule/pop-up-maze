@@ -192,7 +192,7 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
   something when tapped, found out only at home (`js/bits.js`). The harp plays a tune, a line for each tap (`js/tune.js`). The pot blows
   big bubbles that float around the room until they're popped. The rug flies. A vase grows a different flower
   for each tap, seven of them, and then the petals all fly off and it starts again. Some change the whole room for a few seconds: the clock
-  brings the day, the bed brings the dark, the moon makes everything float, the bell makes everything hop. Some set off others: the jug
+  brings the day, the bed brings the dark, the moon makes everything float, turning on a lamp starts a short dance party with colored lights, the bell makes everything hop. Some set off others: the jug
   makes the plants grow, the fan blows out the candles and pushes the bubbles. It all goes back where it was. With reduced motion there
   are only the sounds, and lights still go on and off.
 - **The dragon egg hatches (a secret)** (`js/dragon.js`). In its nest it's the biggest egg, and whole the first time they see

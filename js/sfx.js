@@ -1,6 +1,6 @@
 // Sound effects, made with Web Audio, so there are no files to load. The waking up is from Sumgeon's sfx.js.
 // Nothing here may sound different by path before the choice is locked in.
-import { BEAT, TUNE } from './tune.js';
+import { BEAT, PARTY, TUNE } from './tune.js';
 
 let ctx = null, out = null, hiss = null, fresh = 0, bad = false, look = 0, played = 0, made = 0, problem = '';
 
@@ -138,8 +138,18 @@ export const turn = secs => play(t => { noise(t, secs * .95, .42, 'bandpass', 38
 
 /* ---- things at home, when they're tapped ---- */
 const slide = (t, f, dur, level, type = 'triangle') => { for (let i = 0; i < f.length - 1; i++) tone(type, f[i], f[i + 1], t + i * dur, dur * 1.15, level); };
+/* Four bars to dance to: a drum on every beat, a tick between, a bass, and a tune over it. */
+function dance(t) {
+  const { beats, beat } = PARTY, roots = [48, 45, 41, 43], tune = [72, 76, 79, 76, 81, 79, 76, 0, 72, 76, 81, 76, 79, 76, 72, 0, 72, 77, 81, 77, 84, 81, 77, 0, 74, 79, 83, 79, 86, 83, 84, 0];
+  for (let i = 0; i < beats; i++) {
+    const at = t + i * beat, root = roots[i >> 2];
+    tone('sine', 150, 45, at, .16, .5); noise(at + beat / 2, .05, .13, 'highpass', 6000); if (i % 2) noise(at, .12, .17, 'bandpass', 1900);
+    [0, .5].forEach(d => tone('triangle', hz(root + (d ? 12 : 0)), hz(root + (d ? 12 : 0)), at + d * beat, beat * .42, .2));
+    [0, 1].forEach(j => { const m = tune[i * 2 + j]; if (m) bell(m, at + j * beat / 2, .16, .32); });
+  }
+}
 const HOME = {
-  lamp: t => { noise(t, .03, .3, 'bandpass', 2400); tone('triangle', 320, 260, t, .05, .2); },
+  lamp: (t, party) => { noise(t, .03, .3, 'bandpass', 2400); tone('triangle', 320, 260, t, .05, .2); if (party) dance(t); },
   clock: t => { [0, .5, 1, 1.5].forEach(d => bell(55, t + d, .35, 1.3)); [72, 76, 79, 84].forEach((m, i) => bell(m, t + 1.9 + i * .14, .2, 1.1)); [2.7, 2.85, 3.5, 3.62, 3.74].forEach(d => tone('sine', 2300, 3100, t + d, .08, .12)); },
   bell: t => { bell(76, t, .45, 1.6); bell(83, t + .02, .18, 1.2); bell(76, t + .4, .3, 1.4); },
   ball: t => [0, .42, .7, .88].forEach((d, i) => tone('sine', 190, 90, t + d, .12, .45 - i * .1)),
