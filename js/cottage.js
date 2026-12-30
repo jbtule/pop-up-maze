@@ -12,7 +12,7 @@ import * as bits from './bits.js';
 import { BEAT, PARTY, TUNE } from './tune.js';
 import { halo } from './halo.js';
 import { TREASURES } from './treasure.js';
-import { trinket } from './trinket.js';
+import { toyMouse, trinket } from './trinket.js';
 import { towerArt } from './towers.js';
 
 const ROOM = [0, 0, 1180, 820], FLOOR = 588;            // the page is the room; the floor starts here
@@ -145,9 +145,9 @@ export async function dress({ home, gifts, stickers, level, look, egg, witch }) 
     const c = await picture((own ? '' : 'faint ') + sign, own ? page(t) : faint(t), t.w + 8, t.h + 8, d, { x, y: y + 4, scale: s });
     next.add(c); if (own) list.push({ o: c, sign, x, y, t, size: s, what: 'place', kind });
     if (own) TREASURES.filter(n => kindOf(n) === kind).forEach((name, i) => {  // each treasure has its own spot, found or not
-      if (!kept.includes(name) || (name === 'lost crown' && cats.includes('princess'))) return;   // she's wearing it
-      const [px, py] = SPOTS[t.what][i], g = name === 'dragon egg' && egg > 1 ? brokenEgg(egg) : name === 'black wand' && witch === 2 ? umbrella() : trinket(name), tall = { gem: 24, egg: 26, cup: 26, coin: 34, ring: 4, wand: 18, fish: 15, crown: 16 }[kind], big = name === 'dragon egg' ? 1.9 : 1, k = .8 * big;   // a dragon's egg is the biggest in the nest
-      g.scale.multiplyScalar(k * s * d / 20); g.position.copy(place(x + (px - t.w / 2) * s, y + (py - t.h - tall * big) * s, d - .4)); next.add(g);
+      if (!kept.includes(name)) return;
+      const [px, py] = SPOTS[t.what][i], toy = name === 'lost crown' && cats.includes('princess'), g = name === 'dragon egg' && egg > 1 ? brokenEgg(egg) : name === 'black wand' && witch === 2 ? umbrella() : toy ? toyMouse() : trinket(name), tall = { gem: 24, egg: 26, cup: 26, coin: 34, ring: 4, wand: 18, fish: 15, crown: 16 }[kind], big = name === 'dragon egg' ? 1.9 : toy ? .72 : 1, k = .8 * big;   // a dragon's egg is the biggest in the nest, and the toy fits beside the crowns
+      g.scale.multiplyScalar(k * s * d / 20); g.position.copy(place(x + (px + (toy ? 5 : 0) - t.w / 2) * s, y + (py - t.h - tall * big) * s, d - .4)); next.add(g);
     });
   }
   next.add(await picture('view' + level + (look ?? ''), `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="148" viewBox="0 -1 30 49.3">${towerArt(level, '#efe8f4', 1.3, look)}</svg>`, 90, 148, 29.9, { x: 548, y: 346 }));  // the tower, out of the window

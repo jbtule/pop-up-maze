@@ -8,11 +8,12 @@ export const kindOf = treasure => treasure.split(' ')[1];
 /** More than one of a treasure, or of a kind. */
 export const many = name => name + (name.endsWith('fish') ? '' : 's');
 /** Everything in the pile of a kind, and how many of each, in the order they're met. Once the dragon egg has hatched, one of theirs is
-    the empty shell (js/dragon.js), and once the witch has been, her umbrella is in with the wands (js/witches.js). */
+    the empty shell (js/dragon.js), once the witch has been, her umbrella is in with the wands (js/witches.js), and Princess Bagel wears one lost crown and leaves her toy. */
 export function pileOf({ home, egg, witch }, kind) {
   const all = TREASURES.filter(t => kindOf(t) === kind).map(name => ({ name, n: home.filter(h => h === name).length }));
   const dragons = all.find(x => x.name === 'dragon egg');
   if (dragons?.n && egg === 3) { dragons.n--; all.push({ name: 'hatched egg', n: 1 }); }
+  const lost = all.find(x => x.name === 'lost crown'); if (lost?.n) { lost.n--; all.push({ name: 'toy mouse', n: 1 }); }   // only a pillow opens the pile, so she's come
   if (kind === 'wand' && witch === 2) all.push({ name: 'umbrella', n: 1 });
   return all.filter(x => x.n);
 }
