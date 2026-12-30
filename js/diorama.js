@@ -31,9 +31,8 @@ export function shapeOf(d) {
 
 /** Cut-out land: a shape shaded from top to bottom, with a pale paper edge. */
 export function land(d, depth, [top, bottom, y0, y1], edge, width = 3) {
-  const g = new T.Group(), shape = shapeOf(d), geo = new T.ShapeGeometry(shape, 24), a = new T.Color(top), b = new T.Color(bottom), p = geo.attributes.position, color = [];
-  for (let i = 0; i < p.count; i++) { const c = a.clone().lerp(b, Math.min(1, Math.max(0, (-p.getY(i) - y0) / (y1 - y0)))); color.push(c.r, c.g, c.b); }
-  geo.setAttribute('color', new T.Float32BufferAttribute(color, 3));
+  const g = new T.Group(), shape = shapeOf(d), geo = new T.ShapeGeometry(shape, 24), p = geo.attributes.position, a = new T.Color(), b = new T.Color(), c = new T.Color();
+  geo.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(p.count * 3), 3));
   g.add(new T.Mesh(geo, flat({ vertexColors: true })));
   const pts = shape.getPoints(24), side = [], index = [];
   pts.forEach((q, i) => {
@@ -42,16 +41,23 @@ export function land(d, depth, [top, bottom, y0, y1], edge, width = 3) {
     if (i) index.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i, 2 * i - 1, 2 * i + 1);
   });
   const line = new T.BufferGeometry(); line.setAttribute('position', new T.Float32BufferAttribute(side, 3)); line.setIndex(index);
-  g.add(new T.Mesh(line, flat({ color: edge })));
+  const rim = flat({}); g.add(new T.Mesh(line, rim));
+  /** Other colors, for another time of day. */
+  g.userData.paint = (top, bottom, edge) => {
+    a.set(top); b.set(bottom); rim.color.set(edge); geo.attributes.color.needsUpdate = true;
+    for (let i = 0; i < p.count; i++) geo.attributes.color.setXYZ(i, ...c.copy(a).lerp(b, Math.min(1, Math.max(0, (-p.getY(i) - y0) / (y1 - y0)))));
+  };
+  g.userData.paint(top, bottom, edge);
   g.position.copy(place(0, 0, depth)); g.scale.setScalar(depth / F);
   return g;
 }
 
 /** What's behind everything, shaded from top to bottom. */
-export function backdrop(scene, colors) {
+export function backdrop(scene, colors) { scene.background = shaded(colors); }
+export function shaded(colors) {
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 4; c.height = 512;
   const s = g.createLinearGradient(0, 0, 0, 512); colors.forEach((k, i) => s.addColorStop(i / (colors.length - 1), k)); g.fillStyle = s; g.fillRect(0, 0, 4, 512);
-  scene.background = new T.CanvasTexture(c); scene.background.colorSpace = T.SRGBColorSpace;
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
 }
 export const glow = halo([255, 234, 176], [255, 217, 112], 230);
 export function glowAt(x, y, d, r, opacity, to) { const s = new T.Sprite(new T.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, opacity })); s.position.copy(place(x, y, d)); s.scale.setScalar(2 * r * d / F); s.renderOrder = -d; to.add(s); return s; }

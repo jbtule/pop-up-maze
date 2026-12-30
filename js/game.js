@@ -1,7 +1,7 @@
 // Walks the player through a planned maze.
 import * as T from 'three';
 import { CAM, ENTRY, SLIDE, slideAt, hallLine, entranceLine, placeRoom, gemSpot, wrongLine } from './lines.js';
-import { EYE, V, dirOf, view, scene, cam, gl, sky, swingSky, hangGuest, showGuest, moon, lamp, swing, pieces, clock, tick, pop, lean, movePieces, newSet, drop, passage } from './paper.js';
+import { EYE, V, dirOf, view, scene, cam, gl, sky, swingSky, daylight, sunlit, hangGuest, showGuest, moon, lamp, swing, pieces, clock, tick, pop, lean, movePieces, newSet, drop, passage } from './paper.js';
 import { room, court, leftover, change } from './room.js';
 import { book, floatOver, sideOf } from './page.js';
 import { TREASURES } from './treasure.js';
@@ -58,12 +58,12 @@ const random = seed === null ? Math.random : seeded(seed + 1);
 const nextMaze = async () => { const m = await coming; coming = plan(); return m; };
 
 /* ---- play ---- */
-// What's saved, and for whom (js/store.js, js/progress.js). ?seed=, ?level=, ?treasures= (how many are home) and ?center (starts there) are for testing: with any of
+// What's saved, and for whom (js/store.js, js/progress.js). ?seed=, ?level=, ?treasures= (how many are home) ?center (starts there) and ?day (a sunlit one) are for testing: with any of
 // them nothing is saved, so a player's own game is safe.
-const asked = new URLSearchParams(location.search), testing = ['seed', 'level', 'treasures', 'center'].some(k => asked.has(k));
+const asked = new URLSearchParams(location.search), testing = ['seed', 'level', 'treasures', 'center', 'day'].some(k => asked.has(k));
 const store = openStore(testing ? memoryStorage() : safeStorage());
 function safeStorage() { try { return localStorage; } catch { return memoryStorage(); } }  // blocked altogether in some private windows
-if (testing) { const own = store.player(store.active()); own.set('level', asked.get('level')); own.set('home', TREASURES.slice(0, +asked.get('treasures') || 0)); }
+if (testing) { const own = store.player(store.active()); own.set('level', asked.get('level')); own.set('home', TREASURES.slice(0, +asked.get('treasures') || 0)); if (asked.has('day')) own.set('day', true); }
 let me = openProgress(store.player(store.active()));
 let maze, now = null, hall = null, route = null, busy = true, look = V(0, 0, -1), whole = 0, won = false, fresh = true;                      // fresh: nothing has been asked yet this game
 const stand = r => r.C.clone().addScaledVector(dirOf(r.heading), -CAM).setY(r.C.y + EYE);
@@ -94,12 +94,17 @@ function remember({ went, got, spent }) {
   retrace(bend(from.slice(0, -1)));                      // the last stretch is walked again
 }
 
+/** Night or day in the maze, whichever this one is. fade: they're there already, coming down to it. */
+function sunrise(fade) {
+  const from = sunlit, to = +me.day; if (from === to) return;
+  if (fade && !calm) during(1, k => daylight(from + (to - from) * k)); else daylight(to);
+}
 // Set off into a new maze, or into the saved one just before the room they'd got to.
 // planned, landing: from trap, which has the next maze already and is still coming down onto its page
 async function begin(planned, landing) {
   await ready;
   if (!me.run) { me.start(planned ?? await nextMaze()); if (asked.has('center')) while (me.run.k < me.run.maze.rooms.length) { me.ask(random); me.pick(me.run.maze.rooms[me.run.k].exits.findIndex(e => e.right)); } }
-  maze = me.run.maze; progress(me.run.k);
+  maze = me.run.maze; progress(me.run.k); sunrise(!!landing);
   const { k, y, went } = me.run, h = newSet();
   let line = (k ? hallLine(maze, k - 1, went[k - 1]).slice(1) : entranceLine(maze)).map(p => V(p.x, y, p.z)); // past any stairs, so it's level
   passage(h, line, 0);
@@ -317,7 +322,7 @@ const lineEnd = w => { const p = w.pts.at(-1).clone().addScaledVector(dirOf(w.ne
 /* ---- the card for finishing: the whole maze inks in around the way they walked ---- */
 const inside = () => (me.look ? insideOf(me.look) : me.level);   // which of the enchantress's rooms
 async function finish() {
-  tower.prepare(inside());
+  tower.prepare(inside(), me.day); stairs.daylight(me.day);
   if (!calm) wait(3400).then(() => stairs.prepare(inside())).catch(e => console.error(e));  // once the map has begun to draw
   await wait(calm ? 600 : 2600);                          // time to look up at the tower
   const fresh = me.arrive(), pop = stickersFor(fresh);
@@ -360,7 +365,7 @@ function tooSoon() {
 async function visit() {
   const signs = me.offer(random), had = me.run.gift;
   $('signs').className = 'down'; $('signs').replaceChildren(); $('next').hidden = true; $('next').style.top = ''; $('next').className = ''; $('tower').hidden = false;
-  outside(tower); await tower.open(had ? 0 : signs.length, calm, inside()); size();
+  outside(tower); await tower.open(had ? 0 : signs.length, calm, inside(), me.day); size();
   if (had || !signs.length) return onward();
   if (!calm) sfx.unfold();
   signs.forEach((sign, i) => {
@@ -416,8 +421,10 @@ const flyers = []; [dragon, witch].forEach((make, i) => make(58, .5, false).then
 const guests = on => { showGuest(0, on && me.egg === 3); showGuest(1, on && me.witch === 2); };
 let place = hill;                                         // the scene outside the maze that's showing, or null in the maze
 let moving = false;                                       // the cottage is new
+/** The title goes with the sky. */
+function titled() { const word = me.day ? 'Sunlit' : 'Moonlit'; $('lit').textContent = word + ' Maze'; $('title').setAttribute('aria-label', `Pop-Up ${word} Maze, a reading game. About`); $('start').classList.toggle('day', me.day); }
 const showStart = startScreen(store, id => {
-  store.setActive(id); me = openProgress(store.player(id)); hill.dress(me, moving); hill.open(calm); cottage.dress(me);
+  store.setActive(id); me = openProgress(store.player(id)); titled(); hill.dress(me, moving); hill.open(calm); cottage.dress(me);
 }, leave);
 hill.hears(what => { if (what === 'house home') $('in').classList.remove('away'); else if (place === hill) sfx.tapped(what); });   // it's out for a walk (js/walk.js), and home again
 const AROUND = new Map([[hill, 'wind'], [cottage, 'fire'], [hoard, 'fire']]);   // nothing where they read
@@ -428,7 +435,7 @@ function welcome() { outside(hill); showStart(); if (!moving) check(); }
 const onHill = () => place === hill && !moving && !$('start').hidden && ['book', 'tower'].every(i => $(i).hidden);
 const links = openLinks(store, {
   may: id => id !== store.active() || onHill(), url: serviceAt(),
-  changed(id) { if (id !== store.active()) return; me = openProgress(store.player(id)); hill.dress(me, false); cottage.dress(me); showStart.again(); },
+  changed(id) { if (id !== store.active()) return; me = openProgress(store.player(id)); titled(); hill.dress(me, false); cottage.dress(me); showStart.again(); },
 });
 showStart.link(links);
 function serviceAt() {                                   // ?sync=http://localhost:8787 tries a sync service on this computer
@@ -469,7 +476,7 @@ async function enter() {
   const news = me.visit(), ready = news && cottage.dress(me);  // js/dragon.js and js/witches.js
   if (!calm) await during(.8, k => { hill.approach(k, true); gl.domElement.style.opacity = Math.min(1, (1 - k) * 3); });
   await ready;
-  cottage.passBy(!!news?.witch && me.witch === 2); outside(cottage); cottage.open(calm); $('inside').hidden = false; if (!calm) sfx.unfold();
+  cottage.passBy(!!news?.witch && me.witch === 2); cottage.daylight(me.day); outside(cottage); cottage.open(calm); $('inside').hidden = false; if (!calm) sfx.unfold();
   if (news?.egg && me.egg > 1) setTimeout(() => { if (place === cottage) sfx.tapped('crack'); }, 900);
   if (news?.egg && me.egg === 3) born.push('dragon');
   if (news?.witch && me.witch === 2) { born.push('witch'); const slid = cottage.showRack(calm); setTimeout(() => { if (place === cottage) catTalks('rack', LINES.missing[0]); }, 900 + slid); }
@@ -491,7 +498,7 @@ for (const end of ['pointerup', 'pointercancel']) gl.domElement.addEventListener
   if (e.pointerId !== held?.id) return;
   const moved = held.thing && cottage.letGo(), far = held.far; held = null;
   if (moved) { for (const m of moved.put) me.put(m.sign, m.x, m.y); if (moved.fell) setTimeout(sfx.thud, 300); else sfx.thud(); }
-  else if (!far && end === 'pointerup') { const hit = cottage.tap(...at(e), calm); if (hit?.what === 'talker') catTalks(hit.who); else if (hit) sfx.tapped(hit.what, hit.n); if (hit?.kind) lookIn(hit.kind); if (hit?.what === 'book') setTimeout(() => { if (place === cottage) quietCat(), openBook(me, calm, cottage.looked); }, calm ? 0 : 250); }
+  else if (!far && end === 'pointerup') { const hit = cottage.tap(...at(e), calm); if (hit?.what === 'talker') catTalks(hit.who); else if (hit) sfx.tapped(hit.what, hit.n); if (hit?.what === 'clock') { me.dawn(); cottage.daylight(me.day); } if (hit?.kind) lookIn(hit.kind); if (hit?.what === 'book') setTimeout(() => { if (place === cottage) quietCat(), openBook(me, calm, cottage.looked); }, calm ? 0 : 250); }
 });
 // A cat says something (js/cat.js), in a bubble over its head, or the enchantress does, in one over the rack. Tapped again before it's done, it carries on.
 let chats = 0, chatting = false, talker = 'sir';
@@ -523,7 +530,7 @@ let finger = null;
 gl.domElement.addEventListener('pointerdown', e => { if (place !== hoard || finger !== null) return; finger = e.pointerId; gl.domElement.setPointerCapture(finger); hoard.down(...at(e)); });
 gl.domElement.addEventListener('pointermove', e => { if (e.pointerId === finger) hoard.move(...at(e)); });
 for (const end of ['pointerup', 'pointercancel']) gl.domElement.addEventListener(end, e => { if (e.pointerId !== finger) return; finger = null; if (hoard.up()) sfx.tapped('gem'); });
-function play() { dropRoom(now); now = null; drop(hall); hall = null; $('clue').textContent = ''; say(me.run ? 'Unfolding your labyrinth' : 'Unfolding the labyrinth'); fresh = true; begin(); }
+function play() { dropRoom(now); now = null; drop(hall); hall = null; $('clue').textContent = ''; say(me.run ? 'Unfolding your labyrinth' : 'Unfolding the labyrinth'); fresh = true; sunrise(); begin(); }
 // Only while they're choosing: everything is saved, so whoever plays next can start from here.
 $('rest').onclick = () => { if (busy) return; busy = true; resting(false); hush(); $('paths').innerHTML = ''; sfx.unfold(); welcome(); links.due(true); };
 

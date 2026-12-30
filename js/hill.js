@@ -1,7 +1,8 @@
 // The start screen: a hill overlooking the labyrinth, as in design/hill-*.jpg. The labyrinth here is scenery: always the
 // same one, never the maze about to be played, so the view gives nothing away.
 import * as T from 'three';
-import { F, MY, aim, backdrop, card, flat, frameOf, glow, glowAt, land, picture, place, spring } from './diorama.js';
+import { F, MY, aim, card, flat, frameOf, glow, glowAt, land, picture, place, shaded, spring } from './diorama.js';
+import { CLOUD, SUN } from './daytime.js';
 import { seeded } from './maze.js';
 import { svgOf } from './infinity.js';
 import { INFINITY } from './words.js';
@@ -25,7 +26,10 @@ let level = 1, shots = [];                              // the witch's fireworks
 const guests = { dragon: { o: null, here: false, came: -9, flapped: -9 }, witch: { o: null, here: false, came: -9, flapped: -9 } };
 
 /* ---- the sky ---- */
-backdrop(scene, ['#15183f', '#3c4088', '#6a64a8']);
+const SKIES = [['#15183f', '#3c4088', '#6a64a8'], ['#4fa9e8', '#a5d8f6', '#e6f5fd']].map(shaded);        // night, day
+const nightly = [], daily = [], painted = [], clouds = [];     // what's only there by night or by day, and what changes color: [paint, night's, day's]
+let sunny = false;
+const page = ({ w, h, svg }) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${svg}</svg>`;
 scene.add(new T.HemisphereLight('#ffffff', '#8f86c8', 1.5)); { const l = new T.DirectionalLight('#fff0cf', 1.6); l.position.set(3, 6, 8); scene.add(l); }
 const shine = (x, y, d, r, opacity, to = scene) => glowAt(x, y, d, r, opacity, to);
 
@@ -80,15 +84,18 @@ const star = new T.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? .42
 for (const [i, [x, y, r]] of [[60, 68, 12], [590, 43, 12], [870, 190, 9], [930, 83, 16], [1030, 150, 11], [1120, 189, 12], [1130, 59, 14], [-120, 130, 13], [-300, 60, 11], [1330, 110, 13], [1500, 200, 10], [330, -120, 12], [820, -190, 14], [500, -330, 12], [1010, -420, 11]].entries()) {
   const g = new T.Group(), d = 78, k = d / F; g.position.copy(place(x, y - 900, d)); g.scale.setScalar(k);
   const s = new T.Mesh(new T.ShapeGeometry(star), flat({ color: '#ffe08a' })), rim = new T.Mesh(new T.ShapeGeometry(star), flat({ color: '#fffaf0' })), string = new T.Mesh(new T.PlaneGeometry(1.4, 900).translate(0, -450, 0), flat({ color: '#8f8cb8' }));
-  s.scale.setScalar(r * .82); rim.scale.setScalar(r * 1.08); s.position.set(0, -900, 1); rim.position.set(0, -900, .5); g.add(string, rim, s); scene.add(g); hang(g, x, y, d, r + 16, ownSwing(i));
+  s.scale.setScalar(r * .82); rim.scale.setScalar(r * 1.08); s.position.set(0, -900, 1); rim.position.set(0, -900, .5); g.add(string, rim, s); scene.add(g); hang(g, x, y, d, r + 16, ownSwing(i)); painted.push([c => string.material.color.set(c), '#8f8cb8', '#e3eef8']);
+  if (i % 2) nightly.push(g); else { nightly.push(s, rim); clouds.push([g, d, .55 + r * .035]); }          // a cloud for every other star
 }
 
 /* ---- the land. It runs on past the drawing's edges, for wider and taller screens ---- */
 const FAR = [land('M-1200 1500V380Q-240 444 -10 330Q180 236 400 290T800 262T1190 292Q1490 452 2400 300V1500Z', 72, ['#4b4f97', '#4b4f97', 0, 1], '#aeaad8'),
   land('M-1200 1500V400Q-400 476 -10 372Q260 300 520 340T1190 326Q1600 272 2400 380V1500Z', 60, ['#5d5fa8', '#5d5fa8', 0, 1], '#bdb9e2'),
   land('M-1200 3400V600Q-390 640 -10 560Q180 520 330 610Q500 716 760 742T1190 716Q1480 627 2400 760V3400Z', 24.2, ['#3c7566', '#1f4349', 540, 1100], '#d7efd0', 4)];
-scene.add(...FAR);
-near.add(land('M-1200 3400V640Q-410 685 -10 600Q150 566 300 632Q430 690 470 760Q520 860 500 1500V3400Z', 20.4, ['#4f8f73', '#234b50', 570, 1000], '#d7efd0', 4)); scene.add(near);
+const OWN = land('M-1200 3400V640Q-410 685 -10 600Q150 566 300 632Q430 690 470 760Q520 860 500 1500V3400Z', 20.4, ['#4f8f73', '#234b50', 570, 1000], '#d7efd0', 4);
+scene.add(...FAR); near.add(OWN); scene.add(near);
+[[FAR[0], ['#4b4f97', '#4b4f97', '#aeaad8'], ['#8fc3de', '#8fc3de', '#eaf6fb']], [FAR[1], ['#5d5fa8', '#5d5fa8', '#bdb9e2'], ['#93cdb4', '#93cdb4', '#e8f7ea']],
+  [FAR[2], ['#3c7566', '#1f4349', '#d7efd0'], ['#74bf6d', '#3f8f5c', '#f0fae0']], [OWN, ['#4f8f73', '#234b50', '#d7efd0'], ['#8bcf74', '#4a9c60', '#f0fae0']]].forEach(([o, night, day]) => painted.push([c => o.userData.paint(...c), night, day]));
 const PATHS = ['M330 700Q520 690 600 728Q690 762 699 759L685 735H725L735 765Q740 782 660 784Q560 780 460 754Q300 730 330 700Z',
   'M690 740H722Q742 830 700 900Q640 980 640 1500H400Q460 960 610 880Q690 820 690 740Z'].map(d => land(d, 23.6, ['#e8d9b4', '#e8d9b4', 0, 1], '#fff6de', 3));
 scene.add(...PATHS);
@@ -115,7 +122,7 @@ scene.add(...PATHS);
   walls.add(body, rim, top);
   const floor = new T.Mesh(new T.PlaneGeometry(SIDE + 1.1, SIDE + 1.1).rotateX(-Math.PI / 2), flat({ color: '#bdb9de' })); floor.position.set(0, -EYE - .01, -NEAR - SIDE / 2); scene.add(floor);
   const edge = new T.Mesh(new T.PlaneGeometry(SIDE + 1.3, SIDE + 1.3).rotateX(-Math.PI / 2), flat({ color: '#efe8f4' })); edge.position.copy(floor.position); edge.position.y -= .03; scene.add(edge);
-  for (let i = 0; i < 13; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, opacity: .9 })); s.position.set((random() - .5) * SIDE * .9, -EYE + .7, -NEAR - (.05 + random() * .9) * SIDE); s.scale.setScalar(1); s.renderOrder = -30; scene.add(s); sway.push([s, 0, i]); } }
+  for (let i = 0; i < 13; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, opacity: .9 })); s.position.set((random() - .5) * SIDE * .9, -EYE + .7, -NEAR - (.05 + random() * .9) * SIDE); s.scale.setScalar(1); s.renderOrder = -30; scene.add(s); sway.push([s, 0, i]); nightly.push(s); } }
 
 /* ---- the cards ---- */
 const DRAGON = [968, 286];                            // far off, over the back of the labyrinth
@@ -125,18 +132,19 @@ const GATE = 24.1;                                    // just in front of the gr
 /** Resolves once everything is drawn. */
 export const ready = (async () => {
   const stand = async (name, d, o, delay, to = scene) => { const c = await card(name, d, o); c.userData.delay = delay; to.add(c); grow.push(c); return c; };
-  const moon = new T.Group(); shine(716, 246, 79, 190, .45, moon); moon.add(await card('moon', 77));
+  const moon = new T.Group(); shine(716, 246, 79, 190, .45, moon); const face = await card('moon', 77), sun = await picture('sun', page(SUN), SUN.w, SUN.h, 77, { x: 716, y: 246 + SUN.h * .56, scale: 1.12 }); moon.add(face, sun); nightly.push(face); daily.push(sun);
+  for (const [g, d, size] of clouds) { const [c] = (await picture('cloud', page(CLOUD), CLOUD.w, CLOUD.h, d, { x: 0, y: 0 })).children; c.scale.setScalar(size * F / d); c.position.set(0, -900 - CLOUD.h / 2 * size, 2); g.add(c); daily.push(c); }
   const string = new T.Mesh(new T.PlaneGeometry(2 * 77 / F, 900 * 77 / F).translate(0, 450 * 77 / F, 0), flat({ color: '#a9a6cf' })); string.position.copy(place(716, 134, 77.1)); moon.add(string); scene.add(moon); hang(moon, 716, 246, 77, 112, { pace: 3.4, follow: .85, ease: .28 });
   for (const name of ['tower', 'tower2', 'tower3', 'tower4']) spires.push(await stand(name, NEAR + SIDE / 2, { x: 705, y: COURT + 6, foot: 10, scale: 1.02 }, .35));
   spires.forEach((s, i) => { s.visible = i === level - 1; });
-  shine(705, 715, GATE - .1, 60, .8);
+  nightly.push(shine(705, 715, GATE - .1, 60, .8));
   await stand('gate', GATE, { x: 705, y: 752, foot: 14 }, .55);
   for (const [who, make, at, pace, size] of [['dragon', dragon, DRAGON, 2.6, .3], ['witch', witch, WITCH, 2.9, .37]]) { const o = await make(52, size), g = guests[who]; o.position.copy(place(...at, 52)); o.visible = g.here; scene.add(o); hang(o, ...at, 52, 44, { pace, follow: .8, ease: .3 }); g.o = o; }
   for (const [x, y, s] of [[548, 800, 1], [705, 812, .9], [885, 795, 1.1], [1015, 775, .9], [1128, 772, .85], [1290, 790, 1]]) await stand('tuft', 23, { x, y, foot: 8, scale: s }, .5 + (x % 7) * .03);
   for (const [x, y] of [[640, 818], [950, 818], [1080, 800], [1220, 812]]) await stand('flower', 22.8, { x, y, foot: 6 }, .7);
   for (const [x, y, s] of [[28, 700, 1], [66, 795, 1.1], [405, 790, 1.1], [-110, 720, 1], [-260, 790, 1.2]]) await stand('tuft', 20, { x, y, foot: 8, scale: s }, .5, near);
   for (const [x, y] of [[30, 768], [430, 768], [-170, 780]]) await stand('flower', 19.9, { x, y, foot: 6 }, .7, near);
-  shine(200, 690, 20.2, 120, .5, near);
+  nightly.push(shine(200, 690, 20.2, 120, .5, near));
   near.add(mat = await card('rug', 20));
   house.push(await stand('cottage', 19.95, { foot: 34 }, .3, near), shine(205, 600, 20.1, 235, .5, near), await stand('doorstep', 19.98, {}, .3, near));
   const round = new T.CircleGeometry(1, 28);
@@ -144,7 +152,17 @@ export const ready = (async () => {
   for (let i = 0; i < 6; i++) { const p = new T.Mesh(round, new T.MeshBasicMaterial({ color: '#e6e0cf', transparent: true, depthWrite: false })); p.renderOrder = -19.9; p.visible = false; near.add(p); dust.push(p); }
   hen = await legs(19.97); hen.position.copy(place(...HOME, 19.97)); near.add(hen);
   for (let i = 0; i < 3; i++) { const p = new T.Mesh(round, new T.MeshBasicMaterial({ color: '#d9d5f0', transparent: true, opacity: 0, depthWrite: false })); p.renderOrder = -21; near.add(p); puffs.push(p); house.push(p); }
+  daylight(sunny);
 })();
+
+/** Night, or day while the next maze is a sunlit one. */
+function daylight(on) {
+  sunny = on; scene.background = SKIES[+on];
+  for (const o of nightly) o.visible = !on;
+  for (const o of daily) o.visible = on;
+  for (const [paint, ...colors] of painted) paint(colors[+on]);
+}
+daylight(false);
 
 /* The infinity tower, a different one after every maze. */
 let forever = null, looks = '';
@@ -157,8 +175,9 @@ async function standForever(look) {
   if (forever) forever.visible = level === INFINITY;
 }
 /** Whose hill it is. level: which tower stands in the labyrinth. home: the treasure they've brought back. gifts: the first one came with the cottage. fresh: it's new,
-    so it pops up last. */
-export function dress({ home, gifts, level: now, look, egg, witch: called }, fresh = false) {
+    so it pops up last. day: the sun is up. */
+export function dress({ home, gifts, level: now, look, egg, witch: called, day }, fresh = false) {
+  if (day !== sunny) daylight(day);
   guests.dragon.here = egg === 3; guests.witch.here = called === 2; for (const g of Object.values(guests)) if (g.o) g.o.visible = g.here;
   level = now; spires.forEach((s, i) => { s.visible = i === level - 1; }); if (forever) forever.visible = false;
   if (look) ready.then(() => standForever(look)).catch(e => console.error(e));

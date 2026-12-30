@@ -26,8 +26,9 @@ export const DEVICE = 'pop-up-maze:';
 //   egg      how far the dragon egg has got, and hatches: another maze has been finished since they last looked (js/dragon.js)
 //   witch    whether the witch has been for her wand, and calls: another maze has been finished since they saw all three (js/witches.js)
 //   met      the cats who had moved in when they last looked (js/cat.js)
+//   day      the clock has been tapped, and the maze it brings the day to isn't finished yet
 //   syncBase the last record synced here (js/sync.js)
-export const OWN_KEYS = ['level', 'lately', 'words', 'memory', 'home', 'atlas', 'maps', 'stickers', 'traps', 'gifts', 'tally', 'egg', 'hatches', 'witch', 'calls', 'met', 'run', 'link', 'syncBase'];
+export const OWN_KEYS = ['level', 'lately', 'words', 'memory', 'home', 'atlas', 'maps', 'stickers', 'traps', 'gifts', 'tally', 'egg', 'hatches', 'witch', 'calls', 'met', 'day', 'run', 'link', 'syncBase'];
 export const COLORS = ['#7b5bb5', '#2f8f83', '#c2574a', '#3d74b8', '#b9812a', '#4f8a45'], NAME = 24;
 
 /** Stands in for localStorage: lasts until the page closes. */
