@@ -25,7 +25,8 @@ html,body{margin:0;height:100%;background:#241f4d;color:#fff6de;font:700 16px/1.
 .roll::before{content:'';position:absolute;inset:50% 16px 0;border-radius:4px;box-shadow:0 5px 8px #0a0b2a88}
 #paper{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;margin:-6px 4px;isolation:isolate;color:#38225e}
 #clue{flex:none;margin:0 5px;padding:26px 15px 14px;min-height:7.4em;font-weight:800;font-size:clamp(22px,2.7vw,34px);line-height:1.32;border-bottom:3px solid #a87b4155}
-#clue span{border-radius:.3em;padding:0 .08em}
+#clue span{border-radius:.3em;padding:0 .08em;transition:opacity .6s}
+#clue.gone span{opacity:0}
 #clue .on{background:#b99aff}
 #paper .sheet,#card .sheet,.roll .sheet{position:absolute;inset:0;width:100%;height:100%}#paper .sheet,#card .sheet{z-index:-1}
 #chart{position:relative;margin-inline:5px;flex:1;min-height:0}
