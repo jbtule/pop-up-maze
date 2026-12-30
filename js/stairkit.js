@@ -86,7 +86,15 @@ export function framed(to, svg, w, h, wide, high) {
 /** Someone's portrait, with their name on it. */
 export function portrait(to, svg, w, h, name) {
   const k = 84 / w, p = framed(to, `<defs><radialGradient id="b" cy=".44" r=".7"><stop stop-color="#a8506a"/><stop offset="1" stop-color="#4a2140"/></radialGradient></defs><path d="M0 0H100V125H0Z" fill="url(#b)"/><g transform="translate(8 ${102.5 - h * k}) scale(${k})">${svg}</g><rect x="11" y="105.5" width="78" height="15" rx="3" fill="#f0b63c"/>`, 100, 125, 1.94, 2.42);
-  p.ready.then(g => { g.fillStyle = '#2b1a2e'; g.font = `800 ${p.width * .098}px ${getComputedStyle(document.body).fontFamily}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, p.width / 2, p.height * .906, p.width * .73); });
+  lettered(p, name, p.width * .098, p.height * .906, p.width * .73);
+}
+/** Words on a picture's name plate, once it's drawn. y: their middle. room: as wide as they may be. */
+const lettered = (p, name, size, y, room) => p.ready.then(g => { g.fillStyle = '#2b1a2e'; g.font = `800 ${size}px ${getComputedStyle(document.body).fontFamily}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, p.width / 2, y, room); });
+/** A painting 320 by 240, with its title on a plate under it. wide: how big it hangs. */
+export function titled(to, { svg, w, h }, wide, name) {
+  const under = 40, all = h + under, q = new T.Group(); q.position.set(0, -under / w * wide / 2, .16); to.add(q);
+  const p = framed(q, `<path d="M0 0H${w}V${all}H0Z" fill="#4a2140"/><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${svg}</svg><path d="M0 ${h}H${w}" stroke="#f0b63c" stroke-width="3"/><rect x="36" y="${h + 6.5}" width="${w - 72}" height="28" rx="5" fill="#f0b63c"/>`, w, all, wide, wide * all / w);
+  lettered(p, name, p.height * .08, p.height * (h + 21.5) / all, p.width * .73);
 }
 
 /** The beams under her floor. */
