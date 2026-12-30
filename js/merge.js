@@ -32,10 +32,11 @@ export const RECORD_VERSION = 5;                           // 2: egg. 3: the inf
 export const SYNCED_KEYS = ['home', 'atlas', 'gifts', 'stickers', 'words', 'level', 'memory', 'tally', 'egg', 'witch'];
 //   hatches              whether a maze has been finished here since they last looked at the egg
 //   calls                the same, since they saw all the wands
+//   met                  the cats they've seen in the cottage here
 //   run, traps, lately   the maze this device is in, and how it's going
 //   maps                 from before maps were packed small, and only if one can't be
 //   link, syncBase       this device's side of syncing (js/linked.js)
-export const LOCAL_KEYS = ['hatches', 'calls', 'run', 'traps', 'lately', 'maps', 'link', 'syncBase'];
+export const LOCAL_KEYS = ['hatches', 'calls', 'met', 'run', 'traps', 'lately', 'maps', 'link', 'syncBase'];
 
 const RESTING = 40, LAST = 50;                           // as many as js/clue.js and js/tally.js keep
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), arr = v => (Array.isArray(v) ? v : []);
