@@ -143,7 +143,8 @@ choices looked good on a map, but too small for a small screen without zoom).
 
 None of them is special: the lost crown turns up like the rest. The rings (`js/rings.js`) are a red gem
 in gold claws, a gold braid with a heart, and a silver band with a crescent moon round a blue stone. The fish
-(`js/fish.js`) are a red one with long, flowing fins, a plump, smiling tuna (it's for a cat), and a round goldfish with scales and a double tail. Gems are cut like real ones, all the same way
+(`js/fish.js`) are a red one with long, flowing fins, a plump, smiling tuna (it's for a cat), and a round goldfish with scales and a double tail. Each wand (`js/wands.js`) is a plain stick with one
+thing on the end: a white tip, a star, or for the magic one a pink crystal. The witch in purple has the same one. Gems are cut like real ones, all the same way
 (`js/gem.js`): a flat top, slanted faces round it, and a point below. Each crown has a shape and color of its own, the same flat and standing up
 (`js/crowns.js`, `js/trinket.js`): the gold one is a king's, with a red cap and jewels; the star one is a night sky with a big star in front; and the lost
 one is pale silver, with the same small round hole cut through every point, for Princess Bagel's line about it. It's subtle on purpose and shouldn't look like a bagel: that's her joke to make.

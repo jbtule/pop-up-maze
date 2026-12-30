@@ -4,6 +4,7 @@ import { mesh, cream } from './paper.js';
 import { CROWNS, HUES } from './crowns.js';
 import { RINGS, METAL } from './rings.js';
 import { FISHES, SCALES } from './fish.js';
+import { WANDS, MAGIC } from './wands.js';
 import { cut, tint, FACES, LINES, EDGE } from './gem.js';
 
 const COLOR = { red: '#e2453c', blue: '#4391e6', big: '#9a62dc', dragon: '#3fa56d', little: '#62c4bd', gold: '#f4bd38', old: '#b27a45', moon: '#dfe6ff', black: '#37314f', star: '#ffd95e', magic: '#c46bea', lost: '#c9d6ff' };
@@ -25,7 +26,8 @@ export function trinket(name) {
   if (what === 'cup') { put(new T.LatheGeometry([[0, -.42], [.24, -.42], [.24, -.36], [.06, -.3], [.06, -.1], [.3, .05], [.35, .42], [.29, .42], [.24, .1], [0, .02]].map(p => new T.Vector2(...p)), 14), m()); for (const x of [-1, 1]) put(new T.TorusGeometry(.13, .035, 6, 14), m(), x * .38, .2, 0); }
   if (what === 'coin') { const c = put(new T.CylinderGeometry(.4, .4, .09, 24), m()); c.rotation.x = Math.PI / 2; put(star(.22), m(how === 'old' ? '#7d5330' : '#fff0b0'), 0, 0, -.04).scale.z = 1.9; }
   if (what === 'ring') ring(how, put, m);
-  if (what === 'wand') { const w = new T.Group(); g.add(w); w.rotation.z = -.5; mesh(new T.CylinderGeometry(.045, .06, .95, 8), m(how === 'star' ? '#f7f0ff' : color), w, 0, -.12, 0); if (how === 'black') mesh(new T.CylinderGeometry(.065, .065, .14, 8), cream, w, 0, .34, 0); else mesh(star(how === 'magic' ? .2 : .27), m(COLOR.star), w, 0, .42, -.04); if (how === 'magic') for (const [x, y] of [[-.24, .6], [.26, .55], [.22, .2]]) mesh(new T.OctahedronGeometry(.06), m('#ffe6ff'), w, x, y, 0); }
+  if (name === 'magic wand') magicWand(g, m);
+  else if (what === 'wand') { const w = new T.Group(); g.add(w); w.rotation.z = -.5; mesh(new T.CylinderGeometry(.045, .06, .95, 8), m(how === 'star' ? '#f7f0ff' : color), w, 0, -.12, 0); if (how === 'black') mesh(new T.CylinderGeometry(.065, .065, .14, 8), cream, w, 0, .34, 0); else mesh(star(.27), m(COLOR.star), w, 0, .42, -.04); }
   if (what === 'fish') fish(how, put, m);
   if (what === 'crown') crown(how, put, m);
   g.scale.setScalar(how === 'big' ? 1.45 : how === 'little' ? .72 : what === 'crown' ? .92 : 1.05);
@@ -57,6 +59,13 @@ function ring(how, put, m) {
     put(solid(s, .06, .014), m(c.moon), -.03, .56, 0); put(new T.SphereGeometry(.115, 16, 12), m(c.stone, false), .06, .635, 0);
     for (const a of [.75, 1.15, 1.55]) for (const s of [-1, 1]) put(new T.SphereGeometry(.03, 8, 6), m('#fff8e0', false), s * Math.sin(a) * .345, Math.cos(a) * .345, 0);
   }
+}
+
+/** The magic wand, as js/wands.js draws it flat: as plain as the other two, with a crystal on the end. */
+function magicWand(g, m) {
+  const w = new T.Group(), put = (geo, color, flat, y) => mesh(geo, m(color, flat), w, 0, y, 0); g.add(w); w.rotation.z = -.5;
+  put(new T.CylinderGeometry(.045, .06, .85, 8), MAGIC.wood, true, -.17); put(new T.CylinderGeometry(.075, .075, .07, 14), MAGIC.gold, false, .27);
+  put(new T.CylinderGeometry(.19, .07, .19, 6), MAGIC.crystal, true, .4); put(new T.CylinderGeometry(.1, .19, .15, 6), MAGIC.light, true, .57);
 }
 
 /* The fish, the same three as js/fish.js draws flat. They look along -x. */
@@ -184,8 +193,7 @@ export function inkTrinket(g, name) {
   if (what === 'egg') round(0, 0, .68, .92);
   if (what === 'cup') shape([[-.75, -.8], [.75, -.8], [.5, .15], [.12, .35], [.12, .65], [.45, .85], [-.45, .85], [-.12, .65], [-.12, .35], [-.5, .15]]);
   if (what === 'coin') { round(0, 0, .85); g.beginPath(); g.arc(0, 0, .5, 0, 7); g.stroke(); }
-  if (what === 'wand') { shape([[-.75, .8], [-.55, .95], [.4, -.35], [.2, -.5]]); g.fillStyle = how === 'black' ? '#fff6de' : COLOR.star; round(.42, -.55, .34); }
-  if (what === 'crown' || what === 'ring' || what === 'fish') { g.lineWidth = .13; for (const [d, fill, line] of { crown: CROWNS, ring: RINGS, fish: FISHES }[what][how]) { const p = new Path2D(d); if (fill !== 'none') { g.fillStyle = fill; g.fill(p, 'evenodd'); } if (line) g.stroke(p); } }
+  if (what === 'crown' || what === 'ring' || what === 'fish' || what === 'wand') { g.lineWidth = .13; for (const [d, fill, line] of { crown: CROWNS, ring: RINGS, fish: FISHES, wand: WANDS }[what][how]) { const p = new Path2D(d); if (fill !== 'none') { g.fillStyle = fill; g.fill(p, 'evenodd'); } if (line) g.stroke(p); } }
 }
 
 /** Its mark on a map, around 0, 0. A spent one is only a faint trace. */
