@@ -7,7 +7,7 @@ export const EDGE = 'M-.95 -.28L-.5 -.8H.5L.95 -.28L0 .95Z';
 export const FACES = [[EDGE, 0], ['M-.5 -.8H.5L.34 -.28L0 -.8L-.34 -.28Z', .3], ['M0 -.8L.34 -.28H-.34Z', .6], ['M-.95 -.28H-.34L0 .95Z', .2], ['M.34 -.28H.95L0 .95Z', -.22]];
 export const LINES = 'M-.95 -.28H.95M-.5 -.8L-.34 -.28L0 -.8L.34 -.28L.5 -.8M-.34 -.28L0 .95L.34 -.28';
 /** One as part of an SVG picture. size: how far it goes each way. ink, width: its outline, in the picture's own units. */
-export const gemSvg = (color, size, ink, width) => `<g transform="scale(${size})" stroke-linejoin="round" fill="none">${FACES.map(([d, light]) => `<path d="${d}" fill="${tint(color, light)}"/>`).join('')}<path d="${LINES}" stroke="${ink}" stroke-width="${(width * .4 / size).toFixed(3)}"/><path d="${EDGE}" stroke="${ink}" stroke-width="${(width / size).toFixed(3)}"/></g>`;
+export const gemSvg = (color, size, ink, width) => `<g transform="scale(${size})" style="--thin:${(1 / size).toFixed(4)}" stroke-linejoin="round" fill="none">${FACES.map(([d, light]) => `<path d="${d}" fill="${tint(color, light)}"/>`).join('')}<path d="${LINES}" stroke="${ink}" stroke-width="${(width * .4 / size).toFixed(3)}"/><path d="${EDGE}" stroke="${ink}" stroke-width="${(width / size).toFixed(3)}"/></g>`;
 
 const N = 8, TOP = [.27, .26], MIDDLE = [.45, .07], POINT = [0, -.42, 0];
 const on = ([r, y], i) => { const a = i / N * Math.PI * 2; return [Math.sin(a) * r, y, Math.cos(a) * r]; };

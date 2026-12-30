@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { mesh, cream } from './paper.js';
 import { CROWNS, HUES } from './crowns.js';
+import { RINGS, METAL } from './rings.js';
 import { cut, tint, FACES, LINES, EDGE } from './gem.js';
 
 const COLOR = { red: '#e2453c', blue: '#4391e6', big: '#9a62dc', dragon: '#3fa56d', little: '#62c4bd', gold: '#f4bd38', old: '#b27a45', moon: '#dfe6ff', black: '#37314f', star: '#ffd95e', magic: '#c46bea', lost: '#c9d6ff' };
@@ -14,7 +15,7 @@ export function trinket(name) {
   const [how, what] = split(name), g = new T.Group(), color = colorOf(name);
   const m = (c = color, flat = true) => new T.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: .35, flatShading: flat, side: T.DoubleSide }), gold = COLOR.gold;
   const put = (geo, mat, x = 0, y = 0, z = 0) => mesh(geo, mat, g, x, y, z);
-  if (what === 'gem') for (const [light, at] of cut()) { const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(at, 3)); geo.rotateX(.24); geo.computeVertexNormals(); put(geo, m(tint(color, light))); }   // tipped, so its top shows
+  if (what === 'gem') stone(put, m, color, 1, .24);     // tipped, so its top shows
   if (what === 'egg') {
     put(new T.SphereGeometry(.36, 18, 14), m(color, false)).scale.y = 1.32;
     if (how === 'dragon') for (let i = 0; i < 18; i++) { const y = -.3 + (i % 6) * .13, a = i * 2.4, r = .37 * Math.sqrt(Math.max(.05, 1 - (y / .48) ** 2)); put(new T.OctahedronGeometry(.07), m('#a6e07c'), Math.cos(a) * r, y, Math.sin(a) * r); }
@@ -22,7 +23,7 @@ export function trinket(name) {
   }
   if (what === 'cup') { put(new T.LatheGeometry([[0, -.42], [.24, -.42], [.24, -.36], [.06, -.3], [.06, -.1], [.3, .05], [.35, .42], [.29, .42], [.24, .1], [0, .02]].map(p => new T.Vector2(...p)), 14), m()); for (const x of [-1, 1]) put(new T.TorusGeometry(.13, .035, 6, 14), m(), x * .38, .2, 0); }
   if (what === 'coin') { const c = put(new T.CylinderGeometry(.4, .4, .09, 24), m()); c.rotation.x = Math.PI / 2; put(star(.22), m(how === 'old' ? '#7d5330' : '#fff0b0'), 0, 0, -.04).scale.z = 1.9; }
-  if (what === 'ring') { put(new T.TorusGeometry(.3, .06, 8, 24), m(gold)); if (how === 'moon') { const s = new T.Shape(); s.absarc(0, 0, .2, .6, 5.7, false); s.absarc(.1, 0, .15, 5.4, .9, true); put(new T.ExtrudeGeometry(s, { depth: .08, bevelEnabled: false }), m(), 0, .46, -.04); } else put(new T.OctahedronGeometry(.16), m(how === 'gold' ? '#fff0b0' : color), 0, .4, 0); }
+  if (what === 'ring') ring(how, put, m);
   if (what === 'wand') { const w = new T.Group(); g.add(w); w.rotation.z = -.5; mesh(new T.CylinderGeometry(.045, .06, .95, 8), m(how === 'star' ? '#f7f0ff' : color), w, 0, -.12, 0); if (how === 'black') mesh(new T.CylinderGeometry(.065, .065, .14, 8), cream, w, 0, .34, 0); else mesh(star(how === 'magic' ? .2 : .27), m(COLOR.star), w, 0, .42, -.04); if (how === 'magic') for (const [x, y] of [[-.24, .6], [.26, .55], [.22, .2]]) mesh(new T.OctahedronGeometry(.06), m('#ffe6ff'), w, x, y, 0); }
   if (what === 'fish') {
     put(new T.SphereGeometry(.4, 18, 12), m(color, false)).scale.set(1, .66, .42);
@@ -33,6 +34,33 @@ export function trinket(name) {
   if (what === 'crown') crown(how, put, m);
   g.scale.setScalar(how === 'big' ? 1.45 : how === 'little' ? .72 : what === 'crown' ? .92 : 1.05);
   return g;
+}
+
+/** A cut gem (js/gem.js), size times as big, tipped forward, then leaned and moved. */
+function stone(put, m, color, size, tip = 0, lean = 0, x = 0, y = 0) {
+  for (const [light, at] of cut()) { const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(at, 3)); geo.scale(size, size, size).rotateX(tip).rotateZ(lean); geo.computeVertexNormals(); put(geo, m(tint(color, light)), x, y, 0); }
+}
+
+/* The rings, the same three as js/rings.js draws flat. The hoop stands up, .3 round, with what's on it at the top. */
+function ring(how, put, m) {
+  const c = METAL[how], band = (thick, wide) => { put(new T.TorusGeometry(.3, thick, 10, 40), m(c.band, false)).scale.z = wide; };
+  const solid = (shape, depth, round = .025) => new T.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: round, bevelSize: round, bevelSegments: 2, curveSegments: 14 }).translate(0, 0, -depth / 2);
+  if (how === 'red') {                                   // a big cut gem in four claws, and a little one on each side
+    band(.05, 1.5); stone(put, m, c.stone, .56, 0, 0, 0, .56);
+    for (const s of [-1, 1]) { stone(put, m, c.stone, .24, 0, -s * .75, s * .255, .285); for (const z of [-1, 1]) { const claw = put(new T.CylinderGeometry(.022, .03, .34, 7), m(c.band, false), s * .125, .47, z * .125); claw.rotation.set(z * .42, 0, -s * .42); put(new T.SphereGeometry(.034, 8, 6), m(c.band, false), s * .178, .62, z * .178); } }
+    put(new T.CylinderGeometry(.1, .06, .1, 12), m(c.dark, false), 0, .35, 0);
+  }
+  if (how === 'gold') {                                  // three strands in a braid, with a heart
+    class Strand extends T.Curve { constructor(p) { super(); this.p = p; } getPoint(t, to = new T.Vector3()) { const a = t * Math.PI * 2, b = a * 7 + this.p, r = .3 + Math.cos(b) * .042; return to.set(Math.sin(a) * r, Math.cos(a) * r, Math.sin(b) * .06); } }
+    [0, 1, 2].forEach(i => put(new T.TubeGeometry(new Strand(i * Math.PI * 2 / 3), 84, .042, 6, true), m(i ? c.band : c.dark, false)));
+    const h = new T.Shape(); h.moveTo(0, -.2); h.bezierCurveTo(-.32, .02, -.24, .24, -.11, .23); h.quadraticCurveTo(-.02, .22, 0, .12); h.quadraticCurveTo(.02, .22, .11, .23); h.bezierCurveTo(.24, .24, .32, .02, 0, -.2);
+    put(solid(h, .1), m(c.stone), 0, .5, 0);
+  }
+  if (how === 'moon') {                                  // a crescent round a blue stone, and little lights along the band
+    band(.042, 1.5); const s = new T.Shape(); s.absarc(0, 0, .23, .7 + .74, .7 - .74 + Math.PI * 2, false); s.absarc(.0765, .0644, .17, .7 - 1.995 + Math.PI * 2, .7 + 1.995, true);   // the two arcs meet at its tips
+    put(solid(s, .06, .014), m(c.moon), -.03, .56, 0); put(new T.SphereGeometry(.115, 16, 12), m(c.stone, false), .06, .635, 0);
+    for (const a of [.75, 1.15, 1.55]) for (const s of [-1, 1]) put(new T.SphereGeometry(.03, 8, 6), m('#fff8e0', false), s * Math.sin(a) * .345, Math.cos(a) * .345, 0);
+  }
 }
 
 /* The crowns, the same three as js/crowns.js draws flat. put, m: from trinket. */
@@ -118,10 +146,9 @@ export function inkTrinket(g, name) {
   if (what === 'egg') round(0, 0, .68, .92);
   if (what === 'cup') shape([[-.75, -.8], [.75, -.8], [.5, .15], [.12, .35], [.12, .65], [.45, .85], [-.45, .85], [-.12, .65], [-.12, .35], [-.5, .15]]);
   if (what === 'coin') { round(0, 0, .85); g.beginPath(); g.arc(0, 0, .5, 0, 7); g.stroke(); }
-  if (what === 'ring') { g.lineWidth = .5; g.beginPath(); g.arc(0, .25, .55, 0, 7); g.stroke(); g.lineWidth = .24; g.strokeStyle = COLOR.gold; g.stroke(); g.lineWidth = .16; g.strokeStyle = '#3f2614'; round(0, -.55, .32); }
   if (what === 'wand') { shape([[-.75, .8], [-.55, .95], [.4, -.35], [.2, -.5]]); g.fillStyle = how === 'black' ? '#fff6de' : COLOR.star; round(.42, -.55, .34); }
   if (what === 'fish') { shape([[.3, 0], [.95, -.55], [.95, .55]]); round(-.2, 0, .72, .48); g.fillStyle = '#3f2614'; g.beginPath(); g.arc(-.5, -.08, .09, 0, 7); g.fill(); }
-  if (what === 'crown') { g.lineWidth = .13; for (const [d, fill, line] of CROWNS[how]) { const p = new Path2D(d); g.fillStyle = fill; g.fill(p, 'evenodd'); if (line) g.stroke(p); } }
+  if (what === 'crown' || what === 'ring') { g.lineWidth = .13; for (const [d, fill, line] of (what === 'ring' ? RINGS : CROWNS)[how]) { const p = new Path2D(d); if (fill !== 'none') { g.fillStyle = fill; g.fill(p, 'evenodd'); } if (line) g.stroke(p); } }
 }
 
 /** Its mark on a map, around 0, 0. A spent one is only a faint trace. */
