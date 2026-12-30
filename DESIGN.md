@@ -280,6 +280,7 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
 - **Stickers** (`js/stickers.js`, pictures in `js/stickerart.js`) are on the book's other page: the ones they have in full color, the rest
   as faint outlines with the name underneath, to read. The first map, and 5, 10 and 25; a gold star; all three of a kind
   of treasure, eight of those; finishing at each harder level; and finishing after three or more wrong paths. Never taken away.
+- Where they don't all fit on the screen, the stickers have pages, like the maps. The book opens to the first new one.
 - New stickers go on the finished map's card. She cheers, but **never says their names**. One that's earned when a trap sends
   treasure home waits in the book, which sparkles on its stand until it's opened.
 - **Sharing** (`js/share.js`): a finished map, from its card or the book, or a sticker, tapped in the book, as a picture to send to
