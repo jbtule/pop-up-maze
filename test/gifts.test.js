@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { DECOR, KINDS, OLD, PLACES, SIGNS, many, offer, pileOf } from '../js/gifts.js';
 import { SPOTS, pictureOf, thing } from '../js/things.js';
 import { ART } from '../js/animals.js';
+import { OBJECTS } from '../js/objects.js';
 import { TREASURES } from '../js/treasure.js';
 import { allSpoken } from '../js/spoken.js';
 import { memoryStorage, openStore } from '../js/store.js';
@@ -18,7 +19,7 @@ test('every sign has a picture and a recording, and no two are the same', () => 
 });
 
 test('gifts are for the house, not toys or anyone from the labyrinth, and one given before is still theirs', () => {
-  const everyone = [...Object.keys(ART), 'ball', 'kite', 'drum']; assert.ok(everyone.length > 3);
+  const everyone = [...Object.keys(ART), ...Object.keys(OBJECTS), 'ball', 'kite']; assert.ok(everyone.length > 3);
   for (const s of DECOR) assert.ok(!s.split(' ').some(w => everyone.includes(w) || w === 'box'), s);
   const ls = memoryStorage(), open = () => { const store = openStore(ls); return openProgress(store.player(store.active())); }, own = openStore(ls).player('first');
   own.set('gifts', [{ sign: 'a big cat', x: 300, y: 700 }]); assert.deepEqual(open().gifts, [{ sign: 'a big cat', x: 300, y: 700 }]);

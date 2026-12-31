@@ -4,6 +4,7 @@ import * as T from 'three';
 import { halo } from './halo.js';
 import { W, DROP, SLIDE, slideAt } from './lines.js';
 import { ART } from './animals.js';
+import { OBJECTS } from './objects.js';
 import { CLOUD, SUN } from './daytime.js';
 export const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
 const PI=Math.PI;
@@ -35,7 +36,7 @@ const gleam=new T.SpriteMaterial({map:halo([255,233,166],[255,217,112],204),tran
 /** A drawing, w by h, as a texture n across. */
 const drawing=async(svg,w,h,n)=>{const im=new Image(),m=Math.round(n*h/w);im.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${m}" viewBox="0 0 ${w} ${h}">${svg}</svg>`);await im.decode();return tex(n,m,g=>g.drawImage(im,0,0,n,m))};
 export const beast={};
-await Promise.all(Object.entries(ART).map(async([k,s])=>{const t=await drawing(`<g stroke="#fffaf4" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">${s}</g>`,180,180,512);beast[k]=mat({map:t,emissiveMap:t,alphaTest:.5,side:T.DoubleSide,emissive:'#8a86a8'})}));
+await Promise.all(Object.entries({...ART,...OBJECTS}).map(async([k,s])=>{const t=await drawing(`<g stroke="#fffaf4" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">${s}</g>`,180,180,512);beast[k]=mat({map:t,emissiveMap:t,alphaTest:.5,side:T.DoubleSide,emissive:'#8a86a8'})}));
 
 /* ---- sky, hung on strings; it travels with the reader ---- */
 export const sky=new T.Group();scene.add(sky);

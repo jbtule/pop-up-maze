@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CLUES, allSentences, chooseClue, newMemory, onlyLiked, rest } from '../js/clue.js';
 import { TREASURES, pickTreasure } from '../js/treasure.js';
+import { ART } from '../js/animals.js';
+import { OBJECTS } from '../js/objects.js';
 import { levelOf, wordsOf, CLASS, INFINITY, LEVELS, NEW } from '../js/words.js';
 import { drawChoices, seeded } from '../js/maze.js';
 
@@ -140,6 +142,12 @@ test('a path is only liked when the clue says we like that very thing, so it is 
   let like = 0;
   for (const c of CLUES) { assert.ok(!onlyLiked(c.text, c.good), c.text); if (c.kind === 'like') { like++; assert.ok(onlyLiked(c.text, c.bad), c.text); } }
   assert.ok(like > 100);
+});
+
+test('there is a new word at every infinity tower up to the 25th, and each has something to show', () => {
+  assert.equal(NEW.length, 24); assert.equal(new Set(NEW).size, 24);
+  const shown = [...Object.keys(ART), ...Object.keys(OBJECTS)], doors = NEW.filter(w => !shown.includes(w)); assert.deepEqual(doors, ['black', 'pink', 'brown', 'white', 'orange', 'purple']);
+  for (const w of NEW) assert.ok(CLUES.some(c => c.good === (doors.includes(w) ? w + ' door' : w)), w);
 });
 
 test('each new word turns up in nearly every maze, and is sometimes the way and sometimes not', () => {
