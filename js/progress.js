@@ -4,7 +4,7 @@ import { lookFor } from './infinity.js';
 import { APART, TREASURES, pickTreasure } from './treasure.js';
 import { chooseClue, newMemory, rest } from './clue.js';
 import { riseOf } from './lines.js';
-import { OLD, PLACES, SIGNS, offer } from './gifts.js';
+import { OLD, PLACES, SIGNS, offer, typesOf } from './gifts.js';
 import { starred, wrongTurns, mapsOf, shrinkMaps, addMap } from './atlas.js';
 import { earned, isSticker } from './stickers.js';
 import { note, openTally } from './tally.js';
@@ -76,7 +76,7 @@ export function openProgress(own) {
   function award(at = false, when = Date.now()) {
     const before = Math.max(gifts.length - (run?.gift ? 1 : 0), maps.length), done = {
       wins: before + (at ? 1 : 0), best: Math.max(level - 1, at ? level : 0, ...maps.map(m => m.level || 0)), forever: foreverMaps() + (at && level === INFINITY ? 1 : 0),
-      clean: maps.some(starred) || (at && !run.spent.length), traps: at ? traps : 0, home: at ? [...home, ...treasuresOf(run)] : home,
+      clean: maps.some(starred) || (at && !run.spent.length), traps: at ? traps : 0, home: at ? [...home, ...treasuresOf(run)] : home, types: typesOf(gifts),
     }, fresh = earned(done, stickers.map(s => s.id));
     if (fresh.length) { stickers = [...stickers, ...fresh.map(id => ({ id, seen: false, ...(when && { at: when }) }))]; own.set('stickers', stickers); }
     return fresh;
@@ -188,7 +188,7 @@ export function openProgress(own) {
     take(i) {
       if (run.gift || !run.offer?.[i]) return run.gift;
       run.gift = run.offer[i]; gifts = [...gifts, { sign: run.gift }];
-      own.set('gifts', gifts); save();
+      own.set('gifts', gifts); save(); award();          // a sticker for it waits in the book: the map's card has been and gone
       return run.gift;
     },
     /** They moved a decoration, to a spot on the cottage's page. */

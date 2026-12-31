@@ -32,6 +32,12 @@ const number = n => scroll(`<text x="60" y="73" text-anchor="middle" font-family
 const forever = n => scroll(`<path d="M60 48C55.5 41 49 43 49 48S55.5 55 60 48S71 41 71 48S64.5 55 60 48Z" fill="none" stroke="#7b4fc0" stroke-width="3.5"/><text x="60" y="77" text-anchor="middle" font-family="Nunito,ui-rounded,system-ui,sans-serif" font-weight="800" font-size="25" fill="${INK}">${n}</text>`);
 /** A level's own tower (js/towers.js). */
 const tower = n => { const { top } = TOWERS[n - 1], k = 76 / (47 - top); return `<g transform="translate(${60 - 15 * k} ${60 - (47 + top) / 2 * k}) scale(${k})">${towerArt(n, INK, 3 / k)}</g>`; };
+/* For the cottage's things: the cottage, some of what's in it, and more than it can hold. */
+const house = (y, roof) => shape(`M34 ${y}H86V${y + 38}H34Z`, '#fbe3bd') + (roof ? shape(`M24 ${y + 3}L60 ${y - 31}L96 ${y + 3}Z`, '#d9694f') : '') + shape(`M43 ${y + 38}V${y + 23}A8 8 0 0 1 59 ${y + 23}V${y + 38}Z`, '#8a5a3a') + shape(`M66 ${y + 13}H79V${y + 26}H66Z`, '#ffd75e');
+const lamp = (x, y) => shape(`M${x} ${y}V${y + 45}M${x - 9} ${y + 45}H${x + 9}`, 'none') + shape(`M${x - 8} ${y - 16}H${x + 8}L${x + 14} ${y + 3}H${x - 14}Z`, '#ffd75e');
+const chair = shape('M50 82V90M78 82V90', 'none') + shape('M50 40Q64 31 78 40V68H50Z', '#d8483c') + shape('M43 57Q50 53 51 64H77Q78 53 85 57V83H43Z', '#e8776a');
+const pot = shape('M96 71C96 58 100 54 104 50C106 58 104 64 98 71M94 71C93 60 90 56 85 54C85 62 88 67 92 71', '#6fb868') + shape('M86 71H102L99 89H89Z', '#c9764a');
+const burst = shape('M60 57V38M53 57L44 42M67 57L76 42', 'none') + starAt(60, 28, 13) + shape('M33 24A12 12 0 1 0 45 40A10 10 0 0 1 33 24Z', '#ffe9a0') + dot(83, 43, 3.6, '#c9764a') + shape('M70 41Q74 37 74 31Q75 21 83 20Q91 21 92 31Q92 37 96 41Z', GOLD);
 const heart = 'M60 94C22 68 24 34 44 32C54 31 60 41 60 45C60 41 66 31 76 32C96 34 98 68 60 94Z';
 const ART = {
   map1: ['#8fd0c0', () => scroll(`<path d="M37 74V48H58V66H72V48H83" fill="none" stroke="#d8483c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`)],
@@ -41,6 +47,7 @@ const ART = {
   gem: ['#cfe3ff', () => many('gem')], egg: ['#d6efc4', () => many('egg')], cup: ['#ffe3b0', () => many('cup')], coin: ['#bfe6e2', () => many('coin')],
   ring: ['#f7cfe0', () => many('ring')], wand: ['#c9c2f2', () => many('wand')], fish: ['#a8dcec', () => many('fish')], crown: ['#f5b9a8', () => many('crown')],
   forever1: ['#6a5fc4', () => `<g transform="translate(35.4 19) scale(1.64)">${towerArt(INFINITY, INK, 1.8)}</g>`], ...Object.fromEntries([[5, '#f3a78f'], [10, '#a9b8f0'], [25, '#d9a7e6']].map(([n, c]) => ['forever' + n, [c, () => forever(n)]])),
+  cozy5: ['#b9e0c0', () => house(56, true)], cozy10: ['#ffd0b8', () => `<g transform="translate(8.4 8) scale(.84)">${shape('M18 90Q60 82 106 90Q60 101 18 90Z', '#6f8fd6') + lamp(31, 44) + chair + pot}</g>`], cozyall: ['#8f7fd8', () => burst + house(58, false)],
   hard2: ['#ffd98f', () => tower(2)], hard3: ['#f3a78f', () => tower(3)], hard4: ['#8fd0f0', () => tower(4)],
 };
 /** Its picture. have: whether it's theirs, or only an outline of it. */
