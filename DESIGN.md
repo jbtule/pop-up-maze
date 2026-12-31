@@ -203,12 +203,12 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
   big bubbles that float around the room until they're popped. The rug flies. A chair wakes up and gallops around the room, and what it
   passes jumps. Ropes with flowers come down to a bench, and it swings. A plant grows into a beanstalk, up to a castle on a cloud. A vase grows a different flower
   for each tap, seven of them, and then the petals all fly off and it starts again. Some change the whole room for a few seconds: the clock
-  brings the day, the bed brings the dark, the moon makes everything float, turning on a lamp starts a short dance party with colored lights, the bell makes everything hop. Some set off others: the jug
+  changes night to day or day to night, the bed brings the dark, the moon makes everything float, turning on a lamp starts a short dance party with colored lights, the bell makes everything hop. Some set off others: the jug
   makes every plant grow, the fan blows out the candles and pushes the bubbles. It all goes back where it was. With reduced motion there
   are only the sounds, and lights still go on and off.
 - **The clock brings the day, for one maze (a secret).** Once it's tapped, the window stays bright, the hill is in daylight, the title says
-  Sunlit Maze, and so is the next maze, through any traps, until its center. Then it's night again. A maze they're already in stays as it
-  is. By day there's a paper sun where the moon hangs, clouds for some of the stars, and the lanterns are out (`js/daytime.js`). Everything
+  Sunlit Maze, and so is the next maze, through any traps, until its center. Then it's night again. Tapped by day, it brings the night back. A maze they're
+  already in changes too. By day there's a paper sun where the moon hangs, clouds for some of the stars, and the lanterns are out (`js/daytime.js`). Everything
   that differs is in one place for each scene: `daylight` in `js/paper.js` and in `js/hill.js`. The clues, paths and map are the same. It's day in the
   tower's windows too, on the stairs and behind her. `?day` starts there, for testing.
 - **The dragon egg hatches (a secret)** (`js/dragon.js`). In its nest it's the biggest egg, and whole the first time they see
@@ -228,7 +228,7 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
 - **Princess Bagel comes for the lost crown (a secret)** (`js/cat.js`). Once it's on its pillow, it turns out to be hers: a fluffy cream cat with pearls sits in the window wearing it. She talks about bagels and being royal (Kokoro's `bf_isabella`,
   picked by ear), by the same rules as Sir Beninard. She says the crown is still theirs, and it still counts. Her patchwork toy mouse is on the pillow in its place, and in the pile of crowns it's there instead of the one she's wearing. Her portrait hangs beside the castle's stairs, with her name.
 - **By day the cats are asleep.** While it's day in the cottage, each is curled up in its own spot, breathing, with z's going up. If they bring the
-  day with the clock while they're in there, the cats fold down and pop up asleep. Tapped, one purrs, opens one eye and goes back to sleep. It only talks at night. With reduced motion they're still.
+  day with the clock while they're in there, the cats fold down and pop up asleep, and awake again if they bring back the night. Tapped, one purrs, opens one eye and goes back to sleep. It only talks at night. With reduced motion they're still.
 - **Only one of these happens on a visit:** a new cat first, then the egg, then the witch. What has to wait comes on the first visit after one more maze.
 - **Tapping a treasure place opens a screen of its own** (`js/hoard.js`) with all the treasure of that kind they ever brought home in one
   pile, one for each found (up to 140), and how many of each. Once the egg has hatched, one of the dragon eggs is the empty shell, and once the witch has been, one umbrella is in with the wands. They can drag it, throw it, tap one to make it jump, and tip the device to

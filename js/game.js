@@ -498,7 +498,7 @@ for (const end of ['pointerup', 'pointercancel']) gl.domElement.addEventListener
   if (e.pointerId !== held?.id) return;
   const moved = held.thing && cottage.letGo(), far = held.far; held = null;
   if (moved) { for (const m of moved.put) me.put(m.sign, m.x, m.y); if (moved.fell) setTimeout(sfx.thud, 300); else sfx.thud(); }
-  else if (!far && end === 'pointerup') { const hit = cottage.tap(...at(e), calm); if (hit?.what === 'talker') catTalks(hit.who); else if (hit) sfx.tapped(hit.what, hit.n); if (hit?.what === 'clock') { me.dawn(); cottage.daylight(me.day); if (me.day && !calm && talker !== 'rack') quietCat(); } if (hit?.kind) lookIn(hit.kind); if (hit?.what === 'book') setTimeout(() => { if (place === cottage) quietCat(), openBook(me, calm, cottage.looked); }, calm ? 0 : 250); }
+  else if (!far && end === 'pointerup') { const hit = cottage.tap(...at(e), calm); if (hit?.what === 'talker') catTalks(hit.who); else if (hit) sfx.tapped(hit.what, hit.n); if (hit?.what === 'clock') { me.turn(); cottage.daylight(me.day); if (me.day && talker !== 'rack') quietCat(); } if (hit?.kind) lookIn(hit.kind); if (hit?.what === 'book') setTimeout(() => { if (place === cottage) quietCat(), openBook(me, calm, cottage.looked); }, calm ? 0 : 250); }
 });
 // A cat says something (js/cat.js), in a bubble over its head, or the enchantress does, in one over the rack. Tapped again before it's done, it carries on.
 let chats = 0, chatting = false, talker = 'sir';

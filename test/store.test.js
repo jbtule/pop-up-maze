@@ -337,8 +337,9 @@ test('a cat who was there before the game kept track of them holds nothing up', 
 test('the clock brings the day for one maze: the next one, through any traps, until its center', () => {
   const ls = memoryStorage(), own = () => { const s = openStore(ls); return s.player(s.active()); }, me = () => openProgress(own()), maze = planMaze({ choices: 15, random: seeded(1) });
   const step = right => { const m = me(); m.ask(); m.pick(m.run.maze.rooms[m.run.k].exits.findIndex(e => (right ? e.right : !e.right && !e.treasure))); }, win = () => { while (me().run.k < 15) step(true); me().finish(); };
-  assert.equal(me().day, false); me().start(maze); me().dawn();
-  assert.equal(me().day, false); win();                                   // it was night when they set off, so it stays night
+  assert.equal(me().day, false); me().turn(); assert.equal(me().day, true); me().turn(); assert.equal(me().day, false);      // and back to night
+  me().start(maze); me().turn(); assert.equal(me().day, true); me().turn(); assert.equal(me().day, false);      // the maze they're in, as well
+  win(); assert.equal(me().day, false); me().turn();
   assert.equal(me().day, true); me().start(maze); assert.equal(me().day, true);
   step(true); step(false); assert.equal(me().run, null); assert.equal(me().day, true);   // a trap: the new maze is sunlit too
   me().start(maze); win(); assert.equal(me().day, false); me().start(maze); assert.equal(me().day, false);

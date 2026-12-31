@@ -114,8 +114,11 @@ export function openProgress(own) {
     get run() { return run; },
     /** Whether it's day: in this maze, or in the next one if they aren't in one. */
     get day() { return run ? !!run.day : own.get('day') === true; },
-    /** The clock was tapped at home: the next maze is a sunlit one, until its center. The one they're in stays as it is. */
-    dawn() { own.set('day', true); },
+    /** The clock was tapped at home: night turns to day, or day to night, in the maze they're in as well. Day lasts until a center. */
+    turn() {
+      const day = !this.day; if (day) own.set('day', true); else own.clear('day');
+      if (run) { if (day) run.day = true; else delete run.day; save(); }
+    },
     get gifts() { return gifts; },
     /** The mazes they've finished, oldest first. */
     get maps() { return maps; },
