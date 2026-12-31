@@ -11,8 +11,11 @@ export const LEVELS = [
   [],                                                    // the infinity tower: everything so far, and a new tower for every maze
 ];
 export const INFINITY = LEVELS.length;
-/** The infinity tower's own words. One more joins with each maze finished there: with 3, they're on level INFINITY + 3 as far as clues go. */
-export const NEW = ['bat', 'black', 'hen', 'pink', 'fox', 'brown', 'bug'];
+/** The infinity tower's own words. With 3 of them, they're on level INFINITY + 3 as far as clues go. */
+export const NEW = ['bat', 'black', 'hen', 'pink', 'fox', 'brown', 'bug', 'duck', 'white', 'crab', 'orange', 'cow', 'goat', 'purple', 'snake', 'skunk'];
+const EACH = 7;                                            // this many join one by one, and the rest after every other maze, so the last is there for the 25th
+/** How many of them there are, once they've finished that many mazes there. */
+export const newWords = done => Math.min(NEW.length, done <= EACH ? done : EACH + Math.floor((done - EACH + 1) / 2));
 
 const at = new Map([...LEVELS.flatMap((words, i) => words.map(w => [w, i + 1])), ...NEW.map((w, i) => [w, INFINITY + 1 + i])]);
 export const wordsOf = text => text.toLowerCase().match(/[a-z]+/g);

@@ -290,11 +290,12 @@ approved: `design/enchantress.jpg` (and `.svg`). She has no name yet.
   tower for every maze, mixed from 5 bottoms, 4 top rooms, 7 roofs, 4 tips and 8 sets of colors. It stays the same until that maze
   is finished, even after a trap, and looks nothing like the one before. A finished map keeps its own tower, with an ∞ beside it. To choose it,
   and in Stats and on its sticker, it's **a rainbow tower**, which stands for all of them. The enchantress's room is one of the four.
-- **The infinity tower's own words** join one at a time, one for each maze finished there: bat, black, hen, pink, fox, brown, bug
-  (`NEW` in `js/words.js`). They go in the same kinds of clues as everything else, but never in a room with treasure. The newest
-  animal comes up more often, as a right path no more than any other. Their recordings are only saved on a device once someone there reaches the
+- **The infinity tower's own words** join one at a time (`NEW` in `js/words.js`). First one for each maze finished there: bat, black, hen, pink, fox, brown, bug.
+  Then one for every other maze: duck, white, crab, orange, cow, goat, purple, snake, skunk, so the last is there for the 25th. They go in the same kinds of clues as everything else, but never in a room with treasure. The newest
+  one comes up more often, as a right path no more than any other. Their recordings are only saved on a device once someone there reaches the
   infinity tower. Each is as unlike the others as it can be, so the only way to miss one is not to read it: the bat hangs upside
-  down (the owl doesn't), and the fox is red with a white face (the cat is orange).
+  down (the owl doesn't), and the fox is red with a white face (the cat is orange). No bee, ant or snail, since each could be called a bug,
+  and no fish, since Sir Beninard says it.
 - **Stickers** (`js/stickers.js`, pictures in `js/stickerart.js`) are on the book's other page: the ones they have in full color, the rest
   as faint outlines with the name underneath, to read. The first map, and 5, 10 and 25; a gold star; all three of a kind
   of treasure, eight of those; 5, 10 and all 19 types of decoration, where two colors of one thing are one type; finishing at each harder level; and finishing after three or more

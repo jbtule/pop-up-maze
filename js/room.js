@@ -6,7 +6,7 @@ import { FANS, ENTRY, W, riseOf, ahead, placeRoom, exitLine } from './lines.js';
 import { AW, AH, H, V, dirOf, mat, cream, cap, ivyM, beast, mesh, archPath, wall, floor, sides, passage, stoneAt, pieces, clock, lantern, hinge, newSet, noSwing } from './paper.js';
 
 const PI = Math.PI;
-export const DOOR={red:'#d6453f',blue:'#3f7fd0',green:'#3f9a5b',yellow:'#eab63a',black:'#26242c',pink:'#f283b6',brown:'#7d4a24'};
+export const DOOR={red:'#d6453f',blue:'#3f7fd0',green:'#3f9a5b',yellow:'#eab63a',black:'#26242c',pink:'#f283b6',brown:'#7d4a24',white:'#ece7d8',orange:'#ee7d1f',purple:'#8a4fd0'};
 
 // Every branch is built by the same steps whether it's right or wrong. Keep it that way.
 export function room(maze,k,y,items){
