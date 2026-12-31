@@ -100,10 +100,10 @@ async function fit(it, far = 24) {
 function snore({ parts, t }, now) {
   for (let i = 0; i < 3; i++) { const z = parts['z' + i], q = (now / 4.8 + i / 3) % 1; show(z); z.to(t.doze[0] + 26 + q * 34 + Math.sin(q * 9) * 5, t.doze[1] - q * 78); z.m.scale.setScalar(.5 + q * .6); z.m.material.opacity = Math.min(1, q * 6, (1 - q) * 3); }
 }
-/* By day the cats are asleep. One that sees the day come folds down, and pops up again curled up. */
+/* By day the cats are asleep. One that sees the day come, or go, folds down, and pops up again curled up, or awake. */
 const FOLDS = .6;
 function settle(it, p, calm) {
-  const now = sun === 1; it.asleep ??= now; if (it.asleep !== now && it.turned === undefined) it.turned = clock;
+  const now = sun > .5; it.asleep ??= now; if (it.asleep !== now && it.turned === undefined) it.turned = clock;
   const k = it.turned === undefined ? 1 : calm ? 1 : Math.min(1, (clock - it.turned) / FOLDS);
   if (k >= .5 && it.turned !== undefined) it.asleep = now; if (k === 1) it.turned = undefined;
   p.material.map = it.asleep ? it.napping : it.awake;
@@ -260,7 +260,7 @@ export function tap(u, v, calm) {
   const it = under(u, v); if (!it) return null;
   const { t, what } = it;
   if (what === 'place') { it.trick = clock; return { what: t.what, kind: it.kind }; }
-  if (what === 'talker') { it.trick = clock; return it.asleep || (sunny && !calm) ? { what: 'purr' } : { what, who: it.who }; }     // asleep by day, so it only stirs
+  if (what === 'talker') { it.trick = clock; return it.asleep || sunny ? { what: 'purr' } : { what, who: it.who }; }     // asleep by day, so it only stirs
   if (what === 'harp' && clock - it.trick < TRICKS.harp[0] - .3) return null;  // let it finish its line
   if (['chair', 'bench', 'plant'].includes(what) && !calm && clock - it.trick < TRICKS[what][0]) return null;     // and these, what they're doing
   if (what === 'lamp' && it.lit && spell('lamp')) return null;             // the party's still on
@@ -280,10 +280,10 @@ export function tap(u, v, calm) {
 }
 /** Sparks as its castle arrives. */
 const sprout = it => later(TRICKS.plant[0] * .4, () => bits.sparks(it.x, CLOUDS - 60, 13, 14));
-/* What changes the whole room for a while: the clock brings the day and takes it away again, the bed brings the dark,
+/* What changes the whole room for a while: the bed brings the dark,
    the moon makes everything float, and a lamp starts a dance party. When each began. */
-const SPELL = { clock: -99, bed: -99, moon: -99, lamp: -99 }, LASTS = { clock: 6, bed: 5, moon: 5, lamp: PARTY.beats * PARTY.beat };
-/** Whether it's day outside. If it is, the window stays bright once the clock has brought it. */
+const SPELL = { bed: -99, moon: -99, lamp: -99 }, LASTS = { bed: 5, moon: 5, lamp: PARTY.beats * PARTY.beat };
+/** Whether it's day outside. The clock changes it, and the window follows. */
 export const daylight = on => { sunny = on; };
 /** How strong it is now, from 0 to 1. */
 const spell = what => { const k = (clock - SPELL[what]) / LASTS[what]; return k > 0 && k < 1 ? Math.min(1, k * 5, (1 - k) * 5) : 0; };
@@ -346,7 +346,7 @@ export function tick(dt, calm) {
   clock += dt;
   if (passer && passes && !calm) passer.children[0].position.set(Math.sin(clock * .5) * .06, Math.sin(clock * 1.3) * .035, 0);
   if (glide) { const k = Math.min(1, Math.max(0, clock - glide.at)), e = k * k * (3 - 2 * k), g = glide; move(g.by * (e - g.done) / (frame[2] - frame[0])); g.done = e; if (k === 1) glide = null; }
-  const t = clock - shown; if (sunny && spell('clock') === 1) sun = 1; const bright = Math.max(sun, spell('clock'));
+  const t = clock - shown; sun = calm ? +sunny : Math.max(0, Math.min(1, sun + (sunny ? dt : -dt) / 1.2)); const bright = sun;
   things.forEach(({ o }, i) => { o.rotation.x = -Math.PI / 2 * (1 - spring((t - .1 - Math.min(i, 12) * .06) / .55)); });
   flames.forEach(([f, o], i) => { f.material.opacity = (calm ? o : o + Math.sin(clock * 2.3 + i * 2) * .06) * (1 - bright * .7); f.renderOrder = spell('bed') ? 2.4 : -28.2; });
   if (day) { const a = bright; day.visible = a > 0; day.children[0].material.opacity = a; const b = spell('bed'); const c = spell('lamp'); dark.visible = b + c > 0; dark.material.opacity = Math.max(b * .66, c * .62);
