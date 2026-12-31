@@ -61,6 +61,7 @@ const STANDING = on(`<g stroke="${edge}" stroke-width="3" stroke-linejoin="round
 export const scene = new T.Scene(), cam = new T.Camera();
 backdrop(scene, ['#241f4d', '#2d2759', '#241f4d']);
 scene.add(new T.HemisphereLight('#ffffff', '#9a88b0', 1.7)); { const l = new T.DirectionalLight('#fff0cf', 1.5); l.position.set(3, 6, 8); scene.add(l); }
+let bedtime = false;                                      // the bed was tapped on this visit, so the cats are asleep until the next
 let sunny = false, sun = 0;                              // whether it's day outside, and how much of it is in the window yet
 let clock = 0, shown = -9, frame = ROOM, pan = 0, reach = 0, things = [], here = new T.Group(), flames = [], disco = [], fire = null, day = null, dark = null, passer = null, glints = [], fresh = false;
 scene.add(here);
@@ -100,10 +101,10 @@ async function fit(it, far = 24) {
 function snore({ parts, t }, now) {
   for (let i = 0; i < 3; i++) { const z = parts['z' + i], q = (now / 4.8 + i / 3) % 1; show(z); z.to(t.doze[0] + 26 + q * 34 + Math.sin(q * 9) * 5, t.doze[1] - q * 78); z.m.scale.setScalar(.5 + q * .6); z.m.material.opacity = Math.min(1, q * 6, (1 - q) * 3); }
 }
-/* By day the cats are asleep. One that sees the day come, or go, folds down, and pops up again curled up, or awake. */
+/* The cats are asleep by day, and once the bed's been tapped. One that sees the day come, or go, folds down, and pops up again curled up, or awake. */
 const FOLDS = .6;
 function settle(it, p, calm) {
-  const now = sun > .5; it.asleep ??= now; if (it.asleep !== now && it.turned === undefined) it.turned = clock;
+  const now = bedtime || sun > .5; it.asleep ??= now; if (it.asleep !== now && it.turned === undefined) it.turned = clock;
   const k = it.turned === undefined ? 1 : calm ? 1 : Math.min(1, (clock - it.turned) / FOLDS);
   if (k >= .5 && it.turned !== undefined) it.asleep = now; if (k === 1) it.turned = undefined;
   p.material.map = it.asleep ? it.napping : it.awake;
@@ -193,7 +194,7 @@ export async function dress({ home, gifts, stickers, level, look, egg, witch }) 
 }
 /** They've looked at their new stickers, so the book stops sparkling. */
 export function looked() { fresh = false; }
-export function open(calm) { SPELL.lamp = -99; sun = +sunny; for (const it of things) it.asleep = it.turned = undefined; shown = calm ? -9 : clock; }
+export function open(calm) { SPELL.lamp = -99; sun = +sunny; bedtime = false; for (const it of things) it.asleep = it.turned = undefined; shown = calm ? -9 : clock; }
 
 export function resize(w, h) {
   if (w >= h * .95) { frame = frameOf(ROOM, w, h); reach = 0; return; }
@@ -260,11 +261,12 @@ export function tap(u, v, calm) {
   const it = under(u, v); if (!it) return null;
   const { t, what } = it;
   if (what === 'place') { it.trick = clock; return { what: t.what, kind: it.kind }; }
-  if (what === 'talker') { it.trick = clock; return it.asleep || sunny ? { what: 'purr' } : { what, who: it.who }; }     // asleep by day, so it only stirs
+  if (what === 'talker') { it.trick = clock; return it.asleep || sunny || bedtime ? { what: 'purr' } : { what, who: it.who }; }     // asleep, so it only stirs
   if (what === 'harp' && clock - it.trick < TRICKS.harp[0] - .3) return null;  // let it finish its line
   if (['chair', 'bench', 'plant'].includes(what) && !calm && clock - it.trick < TRICKS[what][0]) return null;     // and these, what they're doing
   if (what === 'lamp' && it.lit && spell('lamp')) return null;             // the party's still on
   it.trick = clock; it.n = (it.n ?? -1) + 1; if (LIGHTS.includes(what)) it.lit = !it.lit;
+  if (what === 'bed') bedtime = true;
   if (what === 'vase') { it.grown = ((it.grown ?? 0) + 1) % (BOUQUET + 1); it.grew = clock; }     // another flower, or it's full and starts again
   let drunk = false; const party = what === 'lamp' && it.lit && !spell('lamp'); if (party) SPELL.lamp = clock;           // with reduced motion, the lights only stand still
   if (what === 'fan') { bits.blow(); for (const o of things) if (o.what === 'candle' && o.lit) { o.lit = false; if (!calm) later(.5, () => bits.burst('candle', spotOn(o), depthOf(o), o.size, o.t, 0, false)); } }
