@@ -6,11 +6,12 @@ import { RINGS, METAL } from './rings.js';
 import { FISHES, SCALES } from './fish.js';
 import { WANDS, MAGIC } from './wands.js';
 import { CUPS, GLAZE } from './cups.js';
+import { COINS, MINT, SIZE } from './coins.js';
 import { cut, tint, FACES, LINES, EDGE } from './gem.js';
 
 const COLOR = { red: '#e2453c', blue: '#4391e6', big: '#9a62dc', dragon: '#3fa56d', little: '#62c4bd', gold: '#f4bd38', old: '#b27a45', moon: '#dfe6ff', black: '#37314f', star: '#ffd95e', magic: '#c46bea', lost: '#c9d6ff' };
 const split = name => name.split(' ');
-export const colorOf = name => { const [how, what] = split(name); return what === 'crown' ? HUES[how].body : how === 'big' ? { gem: COLOR.big, egg: '#f0b9c8', coin: COLOR.gold, fish: SCALES.big.body }[what] : COLOR[how]; };
+export const colorOf = name => { const [how, what] = split(name); return what === 'crown' ? HUES[how].body : how === 'big' ? { gem: COLOR.big, egg: '#f0b9c8', coin: MINT.big.body, fish: SCALES.big.body }[what] : COLOR[how]; };
 const star = r => { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, d = i % 2 ? r * .45 : r; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * d, Math.cos(a) * d); } return new T.ExtrudeGeometry(s, { depth: .08, bevelEnabled: false }); };
 
 /** About as big as the prototype's gem. "Big" and "little" ones really are. */
@@ -25,7 +26,7 @@ export function trinket(name) {
     else put(new T.CylinderGeometry(.365, .365, .07, 18), cream);
   }
   if (what === 'cup') cup(how, put, m);
-  if (what === 'coin') { const c = put(new T.CylinderGeometry(.4, .4, .09, 24), m()); c.rotation.x = Math.PI / 2; put(star(.22), m(how === 'old' ? '#7d5330' : '#fff0b0'), 0, 0, -.04).scale.z = 1.9; }
+  if (what === 'coin') coin(how, put, m);
   if (what === 'ring') ring(how, put, m);
   if (name === 'magic wand') magicWand(g, m);
   else if (what === 'wand') { const w = new T.Group(); g.add(w); w.rotation.z = -.5; mesh(new T.CylinderGeometry(.045, .06, .95, 8), m(how === 'star' ? '#f7f0ff' : color), w, 0, -.12, 0); if (how === 'black') mesh(new T.CylinderGeometry(.065, .065, .14, 8), cream, w, 0, .34, 0); else mesh(star(.27), m(COLOR.star), w, 0, .42, -.04); }
@@ -38,6 +39,28 @@ export function trinket(name) {
 /** A cut gem (js/gem.js), size times as big, tipped forward, then leaned and moved. */
 function stone(put, m, color, size, tip = 0, lean = 0, x = 0, y = 0) {
   for (const [light, at] of cut()) { const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(at, 3)); geo.scale(size, size, size).rotateX(tip).rotateZ(lean); geo.computeVertexNormals(); put(geo, m(tint(color, light)), x, y, 0); }
+}
+
+/** The shapes in a flat drawing's path, which has only M, L, Q, C and Z in it, k times as big. */
+function shapesOf(d, k) {
+  const all = []; let s;
+  for (const [, c, rest] of d.matchAll(/([MLQCZ])([^MLQCZ]*)/g)) {
+    const n = (rest.match(/-?[\d.]+/g) ?? []).map((v, i) => v * (i % 2 ? -k : k));
+    if (c === 'M') { s = new T.Shape(); all.push(s); s.moveTo(n[0], n[1]); for (let i = 2; i < n.length; i += 2) s.lineTo(n[i], n[i + 1]); }
+    if (c === 'L') for (let i = 0; i < n.length; i += 2) s.lineTo(n[i], n[i + 1]);
+    if (c === 'Q') for (let i = 0; i < n.length; i += 4) s.quadraticCurveTo(...n.slice(i, i + 4));
+    if (c === 'C') for (let i = 0; i < n.length; i += 6) s.bezierCurveTo(...n.slice(i, i + 6));
+  }
+  return all;
+}
+/* The coins, the same three as js/coins.js draws flat, struck in relief on both sides. */
+function coin(how, put, m) {
+  const R = .42, THICK = .09;
+  COINS[how].forEach(([d, color, , high], i) => {
+    const cut = depth => new T.ExtrudeGeometry(shapesOf(d, R), { depth, bevelEnabled: false, curveSegments: i ? 4 : 10 });
+    if (!i) { put(cut(THICK).translate(0, 0, -THICK / 2), m(color)); return; }
+    const face = () => cut(high * .16).translate(0, 0, THICK / 2); put(sewn([face(), face().rotateY(Math.PI)]), m(color));
+  });
 }
 
 /* The cups, the same three as js/cups.js draws flat: all goblets. They stand at -.42. */
@@ -217,8 +240,7 @@ export function inkTrinket(g, name) {
   g.fillStyle = colorOf(name); g.strokeStyle = '#3f2614'; g.lineWidth = .16;
   if (what === 'gem') { for (const [d, light] of FACES) { g.fillStyle = tint(colorOf(name), light); g.fill(new Path2D(d)); } g.lineWidth = .06; g.stroke(new Path2D(LINES)); g.lineWidth = .15; g.stroke(new Path2D(EDGE)); }
   if (what === 'egg') round(0, 0, .68, .92);
-  if (what === 'coin') { round(0, 0, .85); g.beginPath(); g.arc(0, 0, .5, 0, 7); g.stroke(); }
-  if (what === 'crown' || what === 'ring' || what === 'fish' || what === 'wand' || what === 'cup') { g.lineWidth = .13; for (const [d, fill, line] of { crown: CROWNS, ring: RINGS, fish: FISHES, wand: WANDS, cup: CUPS }[what][how]) { const p = new Path2D(d); if (fill !== 'none') { g.fillStyle = fill; g.fill(p, 'evenodd'); } if (line) g.stroke(p); } }
+  if (what === 'crown' || what === 'ring' || what === 'fish' || what === 'wand' || what === 'cup' || what === 'coin') { g.save(); if (what === 'coin') g.scale(SIZE[how], SIZE[how]); g.lineWidth = .13; for (const [d, fill, line] of { crown: CROWNS, ring: RINGS, fish: FISHES, wand: WANDS, cup: CUPS, coin: COINS }[what][how]) { const p = new Path2D(d); if (fill !== 'none') { g.fillStyle = fill; g.fill(p, 'evenodd'); } if (line) g.stroke(p); } g.restore(); }
 }
 
 /** Its mark on a map, around 0, 0. A spent one is only a faint trace. */

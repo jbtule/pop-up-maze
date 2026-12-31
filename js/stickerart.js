@@ -8,6 +8,7 @@ import { ringSvg } from './rings.js';
 import { fishSvg } from './fish.js';
 import { wandSvg } from './wands.js';
 import { cupSvg } from './cups.js';
+import { coinSvg } from './coins.js';
 import { TOWERS, towerArt } from './towers.js';
 import { INFINITY } from './words.js';
 
@@ -20,7 +21,7 @@ const GEM = {
   gem: c => gemSvg(c, 16.5, INK, 3),
   egg: c => shape('M0 -17C8 -17 13 -4 13 3A13 13 0 0 1 -13 3C-13 -4 -8 -17 0 -17Z', c),
   cup: (c, how) => cupSvg(how, 0, 0, 17, INK, 2.4),
-  coin: c => dot(0, 0, 15, c) + `<circle r="8" fill="none" stroke="${INK}" stroke-width="2.4"/>`,
+  coin: (c, how) => coinSvg(how, 0, 0, 17.5, INK, 2.4),
   ring: (c, how) => ringSvg(how, 0, 0, 17.5, INK, 2.4),
   wand: (c, how) => wandSvg(how, 0, 0, 18, INK, 2.4),
   fish: (c, how) => fishSvg(how, 0, 0, 18, INK, 2.4),
