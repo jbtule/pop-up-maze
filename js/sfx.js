@@ -203,6 +203,7 @@ const HOME = {
   jug: (t, drunk) => { [0, .13, .25, .36, .46, .55].forEach((d, i) => tone('sine', 300 + i * 55, 420 + i * 70, t + d, .08, .28)); if (drunk) HOME.plant(t + .9); },
   pot: t => [0, .18, .3, .5, .62].forEach((d, i) => tone('sine', [140, 190, 160, 230, 180][i], [230, 300, 250, 360, 290][i], t + d, .1, .36)), harp: (t, n = 0) => TUNE[n % TUNE.length].forEach((s, i, all) => { const m = [60, 62, 64, 65, 67, 69][s], end = i === all.length - 1; bell(m, t + i * BEAT, .4, end ? 2.2 : 1.1); bell(m + 12, t + i * BEAT + .01, .13, .8); if (!(i % 2)) bell(m - 12, t + i * BEAT, .16, 1.3); }),
   fan: t => [0, .3, .6].forEach(d => noise(t + d, .24, .22, 'bandpass', 600, .5, 1400)),
+  purr: t => [0, .95].forEach((d, j) => { for (let i = 0; i < 17; i++) { const at = t + d + i * .045, up = Math.sin((i + 1) / 18 * Math.PI); noise(at, .034, .34 * up, 'lowpass', j ? 260 : 340); tone('triangle', j ? 58 : 66, 48, at, .034, .22 * up); } }),   // breathing in, then out
   cat: t => slide(t, [520, 760, 700, 430], .13, .22), dog: t => [0, .26].forEach(d => { tone('sawtooth', 260, 130, t + d, .12, .22); noise(t + d, .08, .2, 'lowpass', 1000); }),
   pig: t => [0, .2, .36].forEach(d => { tone('sawtooth', 150, 110, t + d, .1, .2); noise(t + d, .1, .2, 'bandpass', 700); }),
   frog: t => [0, .3].forEach(d => slide(t + d, [140, 300, 180], .07, .3, 'square')), owl: t => [0, .32].forEach((d, i) => tone('sine', 400, 350, t + d, i ? .5 : .2, .4)),
