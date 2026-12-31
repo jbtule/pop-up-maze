@@ -205,7 +205,7 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
   passes jumps. Ropes with flowers come down to a bench, and it swings. A plant grows into a beanstalk, up to a castle on a cloud. A vase grows a different flower
   for each tap, seven of them, and then the petals all fly off and it starts again. Some change the whole room for a few seconds: the clock
   changes night to day or day to night, the bed brings the dark, the moon makes everything float, turning on a lamp starts a short dance party with colored lights, the bell makes everything hop. Some set off others: the jug
-  makes every plant grow, the fan blows out the candles and pushes the bubbles. It all goes back where it was. With reduced motion there
+  makes every plant grow, the fan blows out any candle nearby, about a third of the room, and pushes the bubbles. It all goes back where it was. With reduced motion there
   are only the sounds, and lights still go on and off.
 - **The clock brings the day, for one maze (a secret).** Once it's tapped, the window stays bright, the hill is in daylight, the title says
   Sunlit Maze, and so is the next maze, through any traps, until its center. Then it's night again. Tapped by day, it brings the night back. A maze they're
