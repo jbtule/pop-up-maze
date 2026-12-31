@@ -31,6 +31,10 @@ const shuffle = (list, random) => { const a = [...list]; for (let i = a.length -
 const shared = (a, b) => a.split(' ').some(w => w !== 'a' && w !== 'in' && b.split(' ').includes(w));
 
 export const what = sign => sign.split(' ').at(-1);
+/** Every type of decoration there is, whatever its color. */
+export const TYPES = [...new Set(DECOR.map(what))];
+/** How many of those types are at home. */
+export const typesOf = gifts => TYPES.filter(t => gifts.some(g => what(g.sign) === t)).length;
 
 const WAIT = { '-1': 3.5, '-2': 1.5 };                       // next to 2 for each one at home
 /** Three signs to pick from: a place for a kind of treasure they've found if one is still missing, the kind they have most of, and decorations. Each is a different

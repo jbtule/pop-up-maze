@@ -8,7 +8,8 @@ import { INFINITY, LEVELS, NEW } from '../js/words.js';
 import { isLook } from '../js/infinity.js';
 import { TREASURES } from '../js/treasure.js';
 import { riseOf } from '../js/lines.js';
-import { PLACES, SIGNS } from '../js/gifts.js';
+import { DECOR, OLD, PLACES, SIGNS, TYPES, typesOf } from '../js/gifts.js';
+import { earned } from '../js/stickers.js';
 import { unpackMap } from '../js/atlas.js';
 
 const maze = seed => planMaze({ choices: 15, random: seeded(seed) });
@@ -332,6 +333,22 @@ test('a cat who was there before the game kept track of them holds nothing up', 
   const ls = memoryStorage(), s = openStore(ls), own = s.player(s.active());
   own.set('home', ['dragon egg', ...TREASURES.filter(t => t.endsWith(' fish'))]); own.set('gifts', [{ sign: PLACES.egg }, { sign: PLACES.fish }]); own.set('egg', 1); own.set('hatches', true);
   assert.deepEqual(openProgress(own).visit(), { egg: true, witch: false });
+});
+
+test('stickers for the cottage count types of decoration, not colors, places or old toys', () => {
+  assert.equal(TYPES.length, 19); const of = signs => typesOf(signs.map(sign => ({ sign })));
+  assert.equal(of(['a red rug', 'a blue rug', 'a star rug', 'a big clock']), 2); assert.equal(of([...Object.values(PLACES), ...OLD]), 0); assert.equal(of(DECOR), 19);
+  const ids = n => earned({ home: [], types: n }, []).filter(id => id.startsWith('cozy'));
+  assert.deepEqual([4, 5, 9, 10, 18, 19].map(n => ids(n).length), [0, 1, 1, 2, 2, 3]);
+});
+test('a decoration that earns a sticker does it as it is picked, and it waits in the book unseen', () => {
+  const ls = memoryStorage(), own = () => { const s = openStore(ls); return s.player(s.active()); }, of = () => openProgress(own()).stickers.filter(s => s.id === 'cozy5');
+  own().set('gifts', ['a red rug', 'a big clock', 'a red bed', 'a big pot'].map(sign => ({ sign })));
+  const m = openProgress(own()); m.start(planMaze({ choices: 15, random: seeded(3) }));
+  while (m.run.k < 15) { m.ask(); m.pick(m.run.maze.rooms[m.run.k].exits.findIndex(e => e.right)); }
+  m.arrive(); const signs = m.offer(seeded(1)); assert.equal(of().length, 0);
+  m.take(signs.findIndex(s => TYPES.includes(s.split(' ').at(-1)) && !/rug|clock|bed|pot/.test(s)));
+  assert.equal(of().length, 1); assert.equal(of()[0].seen, false); assert.ok(of()[0].at > 0);
 });
 
 test('the clock brings the day for one maze: the next one, through any traps, until its center', () => {
