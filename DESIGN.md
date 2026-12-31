@@ -228,7 +228,8 @@ Inside the cottage (`js/cottage.js`), one room seen from the front like a dollho
 - **Princess Bagel comes for the lost crown (a secret)** (`js/cat.js`). Once it's on its pillow, it turns out to be hers: a fluffy cream cat with pearls sits in the window wearing it. She talks about bagels and being royal (Kokoro's `bf_isabella`,
   picked by ear), by the same rules as Sir Beninard. She says the crown is still theirs, and it still counts. Her patchwork toy mouse is on the pillow in its place, and in the pile of crowns it's there instead of the one she's wearing. Her portrait hangs beside the castle's stairs, with her name.
 - **By day the cats are asleep.** While it's day in the cottage, each is curled up in its own spot, breathing, with z's going up. If they bring the
-  day with the clock while they're in there, the cats fold down and pop up asleep, and awake again if they bring back the night. Tapped, one purrs, opens one eye and goes back to sleep. It only talks at night. With reduced motion they're still.
+  day with the clock while they're in there, the cats fold down and pop up asleep, and awake again if they bring back the night. Tapped, one purrs, opens one eye and goes back to sleep. It only talks at night. Tapping the bed puts them to sleep too, and they stay asleep, even
+  after its dark has passed, until they go out and come in again. With reduced motion they're still.
 - **Only one of these happens on a visit:** a new cat first, then the egg, then the witch. What has to wait comes on the first visit after one more maze.
 - **Tapping a treasure place opens a screen of its own** (`js/hoard.js`) with all the treasure of that kind they ever brought home in one
   pile, one for each found (up to 140), and how many of each. Once the egg has hatched, one of the dragon eggs is the empty shell, and once the witch has been, one umbrella is in with the wands. They can drag it, throw it, tap one to make it jump, and tip the device to
