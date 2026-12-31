@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CLUES, allSentences, chooseClue, newMemory, onlyLiked, rest } from '../js/clue.js';
 import { TREASURES, pickTreasure } from '../js/treasure.js';
-import { levelOf, wordsOf, CLASS, INFINITY, LEVELS, NEW, newWords } from '../js/words.js';
+import { ART } from '../js/animals.js';
+import { OBJECTS } from '../js/objects.js';
+import { levelOf, wordsOf, CLASS, INFINITY, LEVELS, NEW } from '../js/words.js';
 import { drawChoices, seeded } from '../js/maze.js';
 
 const T = `(${TREASURES.join('|')})`;
@@ -142,9 +144,10 @@ test('a path is only liked when the clue says we like that very thing, so it is 
   assert.ok(like > 100);
 });
 
-test('new words join one by one for seven mazes, then every other one, and the last is there for the 25th', () => {
-  assert.deepEqual(Array.from({ length: 27 }, (_, done) => newWords(done)), [0, 1, 2, 3, 4, 5, 6, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 16, 16]);
-  assert.equal(NEW.length, 16); assert.equal(NEW[newWords(8) - 1], 'duck'); assert.equal(NEW[newWords(24) - 1], 'skunk');
+test('there is a new word at every infinity tower up to the 25th, and each has something to show', () => {
+  assert.equal(NEW.length, 24); assert.equal(new Set(NEW).size, 24);
+  const shown = [...Object.keys(ART), ...Object.keys(OBJECTS)], doors = NEW.filter(w => !shown.includes(w)); assert.deepEqual(doors, ['black', 'pink', 'brown', 'white', 'orange', 'purple']);
+  for (const w of NEW) assert.ok(CLUES.some(c => c.good === (doors.includes(w) ? w + ' door' : w)), w);
 });
 
 test('each new word turns up in nearly every maze, and is sometimes the way and sometimes not', () => {

@@ -14,10 +14,11 @@ import { INFINITY, levelOf, wordsOf } from './words.js';
 import { TREASURES } from './treasure.js';
 
 const DOORS = ['red door', 'blue door', 'green door', 'yellow door', 'black door', 'pink door', 'brown door', 'white door', 'orange door', 'purple door'], SIZED = ['cat', 'dog', 'pig', 'frog', 'owl'], BEASTS = [...SIZED, 'bat', 'hen', 'fox', 'bug', 'duck', 'crab', 'cow', 'goat', 'snake', 'skunk'];
+const OBJECTS = ['hat', 'log', 'bus', 'web', 'tent', 'drum', 'ship', 'cake'];          // js/objects.js
 const WAYS = ['up', 'down'], isWay = t => WAYS.includes(t);
 const beastOf = t => BEASTS.find(b => t.split(' ').includes(b));
 const levelFor = t => levelOf('the ' + t);
-const THINGS = [...DOORS, ...BEASTS, ...WAYS, 'cave', ...SIZED.flatMap(b => [`${b} in the box`, `big ${b}`, `little ${b}`])];
+const THINGS = [...DOORS, ...BEASTS, ...WAYS, 'cave', ...OBJECTS, ...SIZED.flatMap(b => [`${b} in the box`, `big ${b}`, `little ${b}`])];
 const LONGEST = [7, 10, 13, Infinity];                    // words in an ordinary clue, by level
 const FROM = { said: 2, saw: 2, like: 2, not: 3, bad: 3, trap: 3, 'left out': 4, side: 4 };
 
@@ -117,7 +118,7 @@ export function allSentences() {
 /** lately: things to leave out, as they were right not long ago. */
 export function fillRoom(level, count, random = Math.random, boxes = true, lately = []) {
   const pick = a => a[Math.floor(random() * a.length)], known = THINGS.filter(t => levelFor(t) <= level && !lately.includes(t));
-  const doors = known.filter(t => t.endsWith('door')), beasts = known.filter(t => BEASTS.includes(t)), items = [];
+  const doors = known.filter(t => t.endsWith('door')), beasts = known.filter(t => BEASTS.includes(t)), objects = known.filter(t => OBJECTS.includes(t)), items = [];
   const add = t => { if (items.length < count && items.every(i => together(i, t))) items.push(t); };
   // Look-alikes first, so one word is rarely enough
   const sizes = SIZED.filter(b => known.includes(`big ${b}`) && known.includes(`little ${b}`)), boxed = known.filter(t => t.endsWith('box')), ways = WAYS.filter(t => known.includes(t)), pairs = [];
@@ -127,8 +128,8 @@ export function fillRoom(level, count, random = Math.random, boxes = true, latel
   if (boxes && boxed.length > 1) pairs.push(() => shuffle(boxed, random).slice(0, 2));
   for (const t of pick(pairs)()) add(t);
   if (count === 4 && random() < .6) for (const t of pick(pairs)()) add(t);
-  const newest = level > INFINITY ? [...beasts, ...doors].filter(t => levelFor(t) === level) : [], plain = [...beasts, ...beasts, ...doors, ...ways, ...known.filter(t => t === 'cave')];
-  const singles = [...plain, ...Array(Math.max(5, Math.round(plain.length / 4))).fill(newest).flat()];   // so a new word isn't missed, however many there are
+  const newest = level > INFINITY ? [...beasts, ...objects, ...doors].filter(t => levelFor(t) === level) : [], plain = [...beasts, ...beasts, ...objects, ...objects, ...doors, ...ways, ...known.filter(t => t === 'cave')];
+  const singles = [...plain, ...Array(Math.max(5, Math.round(plain.length / 3))).fill(newest).flat()];   // so a new word isn't missed, however many there are
   while (items.length < count) add(pick(singles));
   return shuffle(items, random);
 }

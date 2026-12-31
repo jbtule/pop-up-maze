@@ -1,5 +1,5 @@
 // What one player has done, and the maze they're in, saved as it happens. No DOM and no drawing.
-import { INFINITY, LEVELS, newWords } from './words.js';
+import { INFINITY, LEVELS, NEW } from './words.js';
 import { lookFor } from './infinity.js';
 import { APART, TREASURES, pickTreasure } from './treasure.js';
 import { chooseClue, newMemory, rest } from './clue.js';
@@ -149,7 +149,7 @@ export function openProgress(own) {
     /** The clue for the room they're coming to. It's saved before they see it, so coming back can't get them another. */
     ask(random = Math.random) {
       if (!run.clue) {
-        run.clue = chooseClue(level === INFINITY ? level + newWords(foreverMaps()) : level, run.maze.rooms[run.k].exits, memory, random, pickTreasure([...home, ...treasuresOf(run)], random, memory.gems));
+        run.clue = chooseClue(level === INFINITY ? level + Math.min(NEW.length, foreverMaps()) : level, run.maze.rooms[run.k].exits, memory, random, pickTreasure([...home, ...treasuresOf(run)], random, memory.gems));
         if (run.clue.treasure) memory.gems = [...(memory.gems ?? []), run.clue.treasure].slice(-APART);
         own.set('memory', memory); save();
       }
