@@ -3,7 +3,7 @@
 import { svgOf } from './crowns.js';
 export const MINT = {
   old: { body: '#b8703f', rim: '#8a4c28', light: '#d9935c', green: '#4fa994', pale: '#8fd3bd' },
-  big: { body: '#bcc6dc', rim: '#8e9ab8', light: '#e4eaf6', pale: '#ffffff', dark: '#56617f', blue: '#7fb4e6' },
+  big: { body: '#bcc6dc', rim: '#8e9ab8', light: '#e4eaf6', pale: '#ffffff', dark: '#56617f' },
   gold: { body: '#f9c840', rim: '#dd9a2c', light: '#ffe58f', pale: '#fff6d0' },
 };
 const { old, big, gold } = MINT, f = n => +n.toFixed(3), K = .5523;
@@ -23,7 +23,7 @@ export const COINS = {
   big: [[dot(0, 0, .98), big.rim, 1, 0], [dot(0, 0, .75), big.body, 0, .08, 1], [beads(24, .865, .062), big.light, 0, .18],
     ['M-.43 .1L-.45 -.32L-.17 -.17Q0 -.22 .17 -.17L.45 -.32L.43 .1L.53 .2L.41 .25L.46 .37L.31 .37Q.19 .49 0 .49Q-.19 .49 -.31 .37L-.46 .37L-.41 .25L-.53 .2Z', big.light, 1, .24], [both('M.38 -.2L.25 -.13L.36 -.02Z'), big.rim, 0, .28],
     ['M-.24 -.17L-.31 -.52Q-.19 -.48 -.12 -.36Q-.09 -.52 0 -.61Q.09 -.52 .12 -.36Q.19 -.48 .31 -.52L.24 -.17Q0 -.24 -.24 -.17Z', big.pale, 0, .32, 1], [dot(0, -.39, .045) + dot(-.2, -.34, .035) + dot(.2, -.34, .035), big.dark, 0, .36], [dot(0, -.64, .05) + dot(-.31, -.54, .045) + dot(.31, -.54, .045), big.rim, 0, .36],
-    [dot(-.18, .09, .105) + dot(.18, .09, .105), big.pale, 0, .26], [dot(-.17, .1, .078) + dot(.19, .1, .078), big.blue, 0, .28], [dot(-.165, .105, .04) + dot(.195, .105, .04), big.dark, 0, .3], [dot(-.19, .075, .024) + dot(.17, .075, .024), big.pale, 0, .32],
+    [both('M.07 .15Q.18 -.01 .29 .15L.255 .165Q.18 .06 .105 .165Z'), big.dark, 0, .28],          // her eyes are shut, smiling: open ones stared
     ['M-.06 .22L.06 .22L0 .29Z' + both('M0 .28Q.06 .37 .13 .31L.15 .34Q.06 .43 0 .33Z') + both('M.28 .23L.55 .19L.55 .21L.28 .25ZM.28 .29L.54 .31L.54 .33L.28 .31Z'), big.dark, 0, .28],
     [[-3, -2, -1, 0, 1, 2, 3].map(i => dot(i * .105, .59 - i * i * .017, .05)).join(''), big.pale, 0, .32]],
   // new from the mint: a ridged edge, and a star
