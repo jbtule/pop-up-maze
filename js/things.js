@@ -5,6 +5,8 @@ const HUE = { red: ['#d6453f', '#a92f35'], blue: ['#3f7fd0', '#2c5ca3'], green: 
 const wood = '#8a5a38', dark = '#5b3b2a', pale = '#fbecc6', none = 'stroke="none"', line = (d, c, w = 4) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
 const MARK = { star: '<path d="M0 -24L6 -8L23 -7L10 4L14 20L0 11L-14 20L-10 4L-23 -7L-6 -8Z" fill="#ffd95e" stroke="none"/>', moon: '<path d="M6 -23Q-20 -18 -20 1Q-20 22 8 23Q14 22 17 18Q-2 14 -2 0Q-2 -14 15 -19Q12 -23 6 -23Z" fill="#fff1c4" stroke="none"/>' };
 /* Each returns [width, height, svg]. a, b: its paper and the shaded side of it. mark: a star or moon on it. */
+/** A candle's flame. In the cottage it's a piece of its own, so it can go out. */
+const FLAME = `<path d="M55 6Q78 36 55 56Q32 36 55 6Z" fill="#f7a13a"/><path d="M55 26Q65 42 55 52Q45 42 55 26Z" fill="#fff1b8" ${none}/>`;
 const DRAW = {
   rug: (a, b, mark) => [260, 74, `<path d="M52 8H208L256 66H4Z" fill="${a}"/><path d="M66 18H194L224 56H36Z" fill="none" stroke="${pale}" stroke-width="4"/>${mark ? `<g transform="translate(130 37) scale(1 .62)">${MARK[mark]}</g>` : `<path d="M130 24L160 37L130 50L100 37Z" fill="${pale}" ${none}/>`}${line('M4 66L0 73M30 66L27 73M56 66L54 73M82 66L81 73M108 66V73M134 66V73M160 66L161 73M186 66L188 73M212 66L215 73M238 66L242 73M256 66L260 73', pale, 3)}`],
   lamp: (a, b, mark) => [120, 210, `<circle cx="60" cy="62" r="58" fill="#ffe9a6" opacity=".35" ${none}/><path d="M54 90H66V188H54Z" fill="${wood}"/><path d="M26 206Q28 186 60 186Q92 186 94 206Z" fill="${dark}"/><path d="M36 18H84L108 96H12Z" fill="${a}"/><path d="M16 84H104L108 96H12Z" fill="${b}" ${none}/>${mark ? `<g transform="translate(60 54)">${MARK[mark]}</g>` : `<path d="M50 26L42 78M70 26L78 78" fill="none" stroke="${pale}" stroke-width="3" opacity=".7"/>`}`],
@@ -19,7 +21,7 @@ const DRAW = {
   table: () => [250, 150, `<path d="M36 48H58L50 144H34ZM192 48H214L216 144H200Z" fill="${dark}"/><path d="M28 44H222V66Q174 84 125 66Q76 84 28 66Z" fill="${wood}"/><path d="M8 26H242V46H8Z" fill="#a9764d"/><path d="M78 24H172L182 72L157 58L125 76L93 58L68 72Z" fill="#fffaf4"/><path d="M125 34l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2Z" fill="#8b5fb0" ${none}/>`],
   bench: (a, b) => [250, 130, `<path d="M20 72H44V124H24ZM206 72H230L226 124H206Z" fill="${dark}"/><path d="M6 8Q6 2 14 2Q24 2 24 12V74H6ZM226 12Q226 2 236 2Q244 2 244 8V74H226Z" fill="${wood}"/><path d="M6 62H244V84H6Z" fill="${wood}"/><path d="M24 46Q24 36 36 36H214Q226 36 226 46V64H24Z" fill="${a}"/><path d="M24 54H226V64H24Z" fill="${b}" ${none}/><path d="M34 12H78Q84 30 78 46H34Q28 30 34 12ZM172 12H216Q222 30 216 46H172Q166 30 172 12Z" fill="${pale}"/>`],
   vase: (a, b) => [140, 210, `${line('M70 112Q66 70 34 46M70 112V30M70 112Q76 74 108 54', '#3f9a5b', 6)}<path d="M66 92Q44 94 36 78Q56 74 66 92ZM74 84Q92 86 102 72Q82 66 74 84Z" fill="#5fbd7a"/>${[[34, 42, '#f2a7b8'], [70, 26, '#ffe08a'], [108, 50, '#c9a4e8']].map(([x, y, c]) => `<g fill="${c}">${[0, 1, 2, 3, 4].map(i => `<circle cx="${(x + 13 * Math.sin(i * 1.2566)).toFixed(1)}" cy="${(y - 13 * Math.cos(i * 1.2566)).toFixed(1)}" r="10" stroke-width="3"/>`).join('')}</g><circle cx="${x}" cy="${y}" r="8" fill="#f4bd38" ${none}/>`).join('')}<path d="M48 104H92Q88 124 104 142Q120 164 98 204H42Q20 164 36 142Q52 124 48 104Z" fill="${a}"/><path d="M30 160Q70 176 110 160Q112 172 107 184Q70 196 33 184Q28 172 30 160Z" fill="${pale}" ${none}/><path d="M46 100H94V112H46Z" fill="${b}"/>`],
-  candle: (a, b) => [110, 180, `<path d="M55 6Q78 36 55 56Q32 36 55 6Z" fill="#f7a13a"/><path d="M55 26Q65 42 55 52Q45 42 55 26Z" fill="#fff1b8" ${none}/><path d="M55 54V68" stroke="${dark}" stroke-width="5"/><path d="M36 66H74V148H36Z" fill="${a}"/><path d="M36 66H74V80Q68 98 62 82Q56 74 50 92Q42 104 36 84Z" fill="${pale}" ${none}/><path d="M62 88H74V148H62Z" fill="${b}" ${none} opacity=".6"/><path d="M8 142H102Q98 172 55 172Q12 172 8 142Z" fill="#f4bd38"/><path d="M92 148Q108 144 104 158Q100 166 88 162" fill="none" stroke="#c98f22" stroke-width="6"/>`],
+  candle: (a, b) => [110, 180, `${FLAME}<path d="M55 54V68" stroke="${dark}" stroke-width="5"/><path d="M36 66H74V148H36Z" fill="${a}"/><path d="M36 66H74V80Q68 98 62 82Q56 74 50 92Q42 104 36 84Z" fill="${pale}" ${none}/><path d="M62 88H74V148H62Z" fill="${b}" ${none} opacity=".6"/><path d="M8 142H102Q98 172 55 172Q12 172 8 142Z" fill="#f4bd38"/><path d="M92 148Q108 144 104 158Q100 166 88 162" fill="none" stroke="#c98f22" stroke-width="6"/>`],
   star: (a, b) => [150, 190, `${line('M75 0V46', '#cfcbe8', 4)}<path d="M75 40L96 90L148 94L108 128L122 180L75 152L28 180L42 128L2 94L54 90Z" fill="${a}"/><path d="M75 40L96 90L75 116ZM148 94L108 128L75 116ZM122 180L75 152V116ZM28 180L42 128L75 116ZM2 94L54 90L75 116Z" fill="${b}" ${none}/>`],
   moon: (a, b) => [140, 200, `${line('M84 0V40', '#cfcbe8', 4)}<path d="M96 38Q22 46 22 114Q22 184 98 190Q128 190 136 178Q80 168 80 114Q80 62 130 48Q116 38 96 38Z" fill="${a}"/><path d="M22 114Q22 184 98 190Q128 190 136 178Q60 176 40 90Q22 98 22 114Z" fill="${b}" ${none}/><path d="M50 96Q58 88 66 96" fill="none" stroke="#38225e" stroke-width="5"/><path d="M44 132Q54 146 70 142" fill="none" stroke="#38225e" stroke-width="5"/><path d="M112 88l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2Z" fill="${pale}"/>`],
   flag: (a, b, mark) => [140, 180, `${line('M24 30L70 6L116 30', '#cfcbe8', 4)}<path d="M10 26H130V38H10Z" fill="${wood}"/><path d="M22 38H118V172L70 142L22 172Z" fill="${a}"/><path d="M34 40V150L70 128L106 150V40" fill="none" stroke="${pale}" stroke-width="4"/>${mark ? `<g transform="translate(70 84) scale(1.15)">${MARK[mark]}</g>` : `<path d="M70 56L90 84L70 112L50 84Z" fill="${pale}" ${none}/><path d="M70 68L81 84L70 100L59 84Z" fill="${b}" ${none}/>`}`],
@@ -71,6 +73,7 @@ const PARTS = {
   desk: (a, b) => [[28, 54, 74, 24], [28, 84, 74, 24], [28, 114, 74, 24], [116, 46, 102, 24]].flatMap(([x, y, w, h], i) => [['hole' + i, x, y, w, h, [x + w / 2, y], `<path d="M${x + 2} ${y + 2}H${x + w - 2}V${y + h - 2}H${x + 2}Z" fill="#241a2e" ${none}/>`],
     ['drawer' + i, x - 4, y - 4, w + 8, h + 8, [x + w / 2, y], `<path d="M${x} ${y}H${x + w}V${y + h}H${x}Z" fill="${a}"/><circle cx="${x + w / 2}" cy="${y + h / 2}" r="5" fill="#f4bd38" ${none}/>`]]),
   table: () => [['cake', 70, -86, 110, 114, [125, 26], `<path d="M72 14H178V24H72Z" fill="#dfe8ff"/><path d="M82 -22H168V14H82Z" fill="#f6d9a8"/><path d="M82 -4H168V4H82Z" fill="#e8557a" ${none}/><path d="M80 -34H170V-18Q160 -6 152 -18Q143 -4 134 -18Q125 -6 116 -18Q107 -4 98 -18Q90 -6 80 -18Z" fill="#fff3f7"/><path d="M121 -58H129V-34H121Z" fill="#7fc4ee"/><path d="M125 -80Q137 -66 125 -58Q113 -66 125 -80Z" fill="#f7a13a" stroke-width="2"/>`]],
+  candle: () => [['flame', 26, 0, 58, 62, [55, 56], FLAME]],
   harp: () => [['string', 0, 0, 12, 160, [6, 0], '<path d="M6 2V158" stroke="#fff6c9" stroke-width="6"/>']],
 };
 /** The harp's strings, longest first: x, top and bottom. */
@@ -78,8 +81,13 @@ export const STRINGS = [[52, 34, 194], [66, 44, 182], [80, 46, 168], [94, 44, 15
 /** Where each treasure goes on its place: the middle of its foot, in the place's own page, first found first. */
 export const SPOTS = { case: [[62, 108], [125, 108], [188, 108]], nest: [[58, 80], [108, 88], [184, 82]], shelf: [[62, 76], [125, 76], [188, 76]], chest: [[72, 92], [120, 92], [168, 92]], tree: [[38, 98], [104, 52], [174, 82]], rack: [[63, 118], [115, 118], [167, 118]], pillow: [[62, 60], [110, 56], [158, 60]], bowl: [[52, 42], [100, 30], [148, 42]] };
 
+/** Whether the fan's wind gets from one spot in the cottage to another. It's about a third of the room. */
+const WIND = 380;
+export const inWind = (from, to) => Math.hypot(to.x - from.x, to.y - from.y) < WIND;
+
 const SIZE = { big: 1.3, little: .72 };
-/** A gift by its sign: { what, w, h, svg, size }. size: how big it stands next to others. */
+const edged = svg => `<g stroke="#fffaf4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${svg}</g>`;
+/** A gift by its sign: { what, w, h, svg, size }. size: how big it stands next to others. bare: without the pieces that aren't always there. */
 export function thing(sign) {
   const words = sign.split(' for ')[0].split(' '), how = words[1], boxed = words.includes('box'), what = words.findLast(w => DRAW[w] || ART[w]);
   if (ART[what]) {
@@ -87,9 +95,9 @@ export function thing(sign) {
     return { what, w: 180, h: 178, size: SIZE[how] ?? 1, svg: `<g stroke="#fffaf4" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">${ART[what]}${box}</g>` };
   }
   const [a, b] = HUE[how] ?? HUE.big, [w, h, svg] = DRAW[what](a, b, MARK[how] && how);
-  return { what, w, h, size: SIZE[how] ?? 1, parts: PARTS[what]?.(a, b), tint: a, svg: `<g stroke="#fffaf4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${svg}</g>` };
+  return { what, w, h, size: SIZE[how] ?? 1, parts: PARTS[what]?.(a, b), tint: a, ...(what === 'candle' && { bare: edged(svg.replace(FLAME, '')) }), svg: edged(svg) };
 }
-/** The same as a whole picture. */
 /** The map book, on the windowsill: closed, with a little maze on its cover. */
 export const BOOK = { w: 132, h: 112, what: 'book', svg: '<path d="M14 96L20 104H126V14L118 8Z" fill="#fdf1d0" stroke="#fffaf0" stroke-width="4" stroke-linejoin="round"/><path d="M20 99H122M121 16V98" stroke="#cbb184" stroke-width="2" fill="none"/><path d="M8 6H114V96H8Z" fill="#7a4fa6" stroke="#fffaf0" stroke-width="4" stroke-linejoin="round"/><path d="M8 6H24V96H8Z" fill="#54337a"/><g fill="none" stroke="#f7c95a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M36 18H102V84H36V30"/><path d="M50 84V46H88V70H64"/><path d="M50 32H88"/></g><circle cx="69" cy="58" r="4.5" fill="#e2453c"/>' };
+/** A gift as a whole picture. */
 export function pictureOf(sign) { const { w, h, svg } = thing(sign); return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="-4 -4 ${w + 8} ${h + 8}">${svg}</svg>`; }

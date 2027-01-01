@@ -7,7 +7,7 @@ import { PLACES, kindOf } from './gifts.js';
 import { brokenEgg } from './dragon.js';
 import { SHAPE, umbrella } from './witches.js';
 import { CATS, catsAt } from './cat.js';
-import { BOOK, BOUQUET, LENGTHS, SPOTS, STRINGS, thing } from './things.js';
+import { BOOK, BOUQUET, LENGTHS, SPOTS, STRINGS, thing, inWind } from './things.js';
 import * as bits from './bits.js';
 import { BEAT, PARTY, TUNE } from './tune.js';
 import { halo } from './halo.js';
@@ -112,9 +112,16 @@ function settle(it, p, calm) {
 }
 /* How they move: p the pieces, k from 0 to 1, n how many times it's been tapped. */
 const show = (...list) => list.forEach(x => { x.m.visible = true; });
+const GUST = .55;                                        // how long a flame holds out in the fan's wind
 const PIECES = {
   clock: (p, k) => { const e = k * k * (3 - 2 * k); show(p.face, p.hour, p.minute); p.minute.m.rotation.z = -e * Math.PI * 8; p.hour.m.rotation.z = -e * Math.PI * 2; },
   desk: (p, k, n) => { const i = n % 4, a = p['drawer' + i], s = Math.min(1, Math.min(k, 1 - k) * 5); show(p['hole' + i], a); a.to(a.px, a.py + s * 13); a.m.scale.setScalar(1 + s * .13); },
+  // it flickers while it's lit. The fan's wind lays it over, one way or the other, and then it's out
+  candle: (p, it, calm) => {
+    const g = (clock - it.blown) / GUST, gust = g >= 0 && g < 1; if (!it.lit && !gust) return;
+    show(p.flame); const { m } = p.flame, t = clock * 5 + it.x; m.rotation.z = calm ? 0 : gust ? -Math.min(1, g * 3) * 1.1 + Math.sin(clock * 40) * .12 : Math.sin(t) * .05 + Math.sin(t * 2.3) * .04;
+    m.scale.set(gust ? 1 - g * .4 : 1, calm ? 1 : gust ? 1.1 - g * .8 : 1 + Math.sin(t * 1.7) * .06, 1);
+  },
   harp: (p, k, n) => { const t = k * TRICKS.harp[0], line = TUNE[n % TUNE.length], i = Math.min(line.length - 1, Math.floor(t / BEAT)), since = t - i * BEAT, [x, y0, y1] = STRINGS[line[i]]; if (since > .9) return; show(p.string); p.string.m.scale.y = (y1 - y0) / 160; p.string.to(x + Math.sin(since * 75) * 5 * Math.max(0, 1 - since * 1.6), y0); },
   talker: (p, k, n, who, it) => {
     if (it.asleep) { if (clock - it.trick > .25 && clock - it.trick < 1.3) show(p.peek); return snore(it, clock); }
@@ -185,8 +192,8 @@ export async function dress({ home, gifts, stickers, level, look, egg, witch }) 
     const t = thing(g.sign), home = START[t.what], put = Number.isFinite(g.x) && Number.isFinite(g.y), lead = home && !first.has(t.what);
     if (lead) first.add(t.what);
     const at = put ? [g.x, g.y] : lead ? home : MORE[i % MORE.length].map((v, j) => v - Math.floor(i / MORE.length) * (j ? 9 : 34)); if (!put && !lead) i++;
-    const o = await picture(g.sign, page(t), t.w + 8, t.h + 8, 24, { x: at[0], y: at[1] + 4, scale: t.size * SMALL });
-    const it = { o, sign: g.sign, x: at[0], y: at[1], free: true, t, size: t.size * SMALL, what: t.what }; if (t.parts) await fit(it); next.add(o); list.push(it);
+    const o = await picture(g.sign + (t.bare ? ' bare' : ''), page(t.bare ? { ...t, svg: t.bare } : t), t.w + 8, t.h + 8, 24, { x: at[0], y: at[1] + 4, scale: t.size * SMALL });
+    const it = { o, sign: g.sign, x: at[0], y: at[1], free: true, t, size: t.size * SMALL, what: t.what, lit: t.what === 'candle' }; if (t.parts) await fit(it); next.add(o); list.push(it);
   }
   if (my !== turn) return;                               // someone else's by now
   next.add(heap(home.filter(t => !kept.includes(t)), 96, 780, 20, 150));
@@ -265,11 +272,11 @@ export function tap(u, v, calm) {
   if (what === 'harp' && clock - it.trick < TRICKS.harp[0] - .3) return null;  // let it finish its line
   if (['chair', 'bench', 'plant'].includes(what) && !calm && clock - it.trick < TRICKS[what][0]) return null;     // and these, what they're doing
   if (what === 'lamp' && it.lit && spell('lamp')) return null;             // the party's still on
-  it.trick = clock; it.n = (it.n ?? -1) + 1; if (LIGHTS.includes(what)) it.lit = !it.lit;
+  it.trick = clock; it.n = (it.n ?? -1) + 1; if (LIGHTS.includes(what)) it.lit = !it.lit; it.blown = -99;
   if (what === 'bed') bedtime = true;
   if (what === 'vase') { it.grown = ((it.grown ?? 0) + 1) % (BOUQUET + 1); it.grew = clock; }     // another flower, or it's full and starts again
   let drunk = false; const party = what === 'lamp' && it.lit && !spell('lamp'); if (party) SPELL.lamp = clock;           // with reduced motion, the lights only stand still
-  if (what === 'fan') { bits.blow(); for (const o of things) if (o.what === 'candle' && o.lit) { o.lit = false; if (!calm) later(.5, () => bits.burst('candle', spotOn(o), depthOf(o), o.size, o.t, 0, false)); } }
+  if (what === 'fan') { bits.blow(); for (const o of things) if (o.what === 'candle' && o.lit && inWind(it, o)) { o.lit = false; if (!calm) o.blown = clock; if (!calm) later(GUST, () => bits.burst('candle', spotOn(o), depthOf(o), o.size, o.t, 0, false)); } }
   if (!calm) {
     if (what === 'jug') for (const o of things) if (o.what === 'vase' || (o.what === 'plant' && !(clock + .9 - o.trick < TRICKS.plant[0]))) { if (o.what === 'plant') drunk = true; later(.9, () => { o.trick = clock; if (o.what === 'plant') sprout(o); }); }     // a drink for the flowers
     if (what === 'bell') for (const o of things) if (o.free && o !== it) o.hop = clock + .1 + Math.hypot(o.x - it.x, o.y - it.y) / 900;       // everything jumps as it hears it
@@ -338,7 +345,7 @@ function perform(it, calm) {
   if (it.what === 'talker') settle(it, p, calm);
   const party = spell('lamp');
   if (party && !calm && (it.free || (it.what === 'talker' && !it.asleep))) { const b = (clock - SPELL.lamp) / PARTY.beat * Math.PI, side = Math.round(it.x) % 2 ? 1 : -1; p.position.y += Math.abs(Math.sin(b)) * 24 * party * u; p.rotation.z += Math.sin(b) * side * .1 * party; p.scale.y *= 1 - (1 - Math.abs(Math.sin(b))) * .07 * party; }
-  if (it.parts) { for (const q of Object.values(it.parts)) { q.m.visible = false; q.m.renderOrder = p.renderOrder + q.under; } if (it.what === 'vase') PIECES.vase(it.parts, calm || it.grew === undefined ? 1 : Math.min(1, (clock - it.grew) / TRICKS.vase[0]), it.n, null, it); else if ((k < 1 || it.what === 'talker') && !calm) PIECES[it.what](it.parts, k, it.n, it.who, it); else if (it.asleep) snore(it, 1.9); }
+  if (it.parts) { for (const q of Object.values(it.parts)) { q.m.visible = false; q.m.renderOrder = p.renderOrder + q.under; } if (it.what === 'candle') PIECES.candle(it.parts, it, calm); else if (it.what === 'vase') PIECES.vase(it.parts, calm || it.grew === undefined ? 1 : Math.min(1, (clock - it.grew) / TRICKS.vase[0]), it.n, null, it); else if ((k < 1 || it.what === 'talker') && !calm) PIECES[it.what](it.parts, k, it.n, it.who, it); else if (it.asleep) snore(it, 1.9); }
   if (it.drop) { const f = Math.min(1, (clock - it.drop.at) / .35); p.position.y += (it.y - it.drop.from) * (1 - f * f) * u; if (f === 1) it.drop = null; }
   if (lift?.it === it && lift.moved) p.scale.multiplyScalar(1.07);
   if (LIGHTS.includes(it.what)) { it.shine ??= glowAt(705, -169, 1, 1, 0, it.o); it.shine.position.set(0, (it.t.h - (it.what === 'lamp' ? 60 : 36)) * it.size * u, .02); it.shine.scale.setScalar((it.what === 'lamp' ? 420 : 260) * it.size * u); if (it.what === 'lamp') it.shine.material.color.setHSL(calm ? .12 : (clock * .22) % 1, party * .9, 1 - party * .35); it.shine.renderOrder = spell('bed') || party ? 2.5 : p.renderOrder + .5; it.shine.material.opacity += ((it.lit ? .85 : 0) - it.shine.material.opacity) * .2; }

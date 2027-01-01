@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DECOR, KINDS, OLD, PLACES, SIGNS, many, offer, pileOf } from '../js/gifts.js';
-import { SPOTS, pictureOf, thing } from '../js/things.js';
+import { SPOTS, inWind, pictureOf, thing } from '../js/things.js';
 import { ART } from '../js/animals.js';
 import { OBJECTS } from '../js/objects.js';
 import { TREASURES } from '../js/treasure.js';
@@ -117,4 +117,10 @@ test('a pile has everything they found, with one hatched egg, one umbrella and o
   assert.deepEqual(pile('wand', 3, 1), ['1 black wand', '1 star wand', '1 magic wand']); assert.deepEqual(pile('wand', 3, 2), ['1 black wand', '1 star wand', '1 magic wand', '1 umbrella']);
   assert.deepEqual(pile('gem', 3, 2, ['red gem']), ['1 red gem']);
   assert.deepEqual(pile('crown', 0, 0, ['lost crown', 'gold crown', 'lost crown']), ['1 gold crown', '1 lost crown', '1 toy mouse']); assert.deepEqual(pile('crown', 0, 0, ['lost crown']), ['1 toy mouse']); assert.deepEqual(pile('crown', 0, 0, ['star crown']), ['1 star crown']);
+});
+
+test('a candle in the cottage can be out, and the fan only reaches the ones nearby', () => {
+  for (const s of ['a red candle', 'a big candle', 'a little candle']) { const t = thing(s), flame = t.parts.find(p => p[0] === 'flame'); assert.ok(t.svg.includes(flame[6]) && !t.bare.includes(flame[6]), s); assert.equal(t.bare.length, t.svg.length - flame[6].length); }
+  assert.equal(thing('a red vase').bare, undefined);
+  assert.ok(inWind({ x: 500, y: 700 }, { x: 800, y: 600 })); assert.ok(!inWind({ x: 200, y: 700 }, { x: 800, y: 700 })); assert.ok(!inWind({ x: 500, y: 780 }, { x: 500, y: 380 }));
 });
